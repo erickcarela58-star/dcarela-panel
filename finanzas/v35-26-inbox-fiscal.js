@@ -1,5 +1,5 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.66';
-import { loadFacturadorSales } from './data-source.js?v=35.66';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.67';
+import { loadFacturadorSales } from './data-source.js?v=35.67';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -8,7 +8,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.66';
+} from './apple-motion.mjs?v=35.67';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -753,7 +753,9 @@ async function apiCall(payload) {
 
 async function loadInbox(forceRefreshRates = false, opts = {}) {
   const finance = window.DcarelaFinanzasActions?.getSnapshot?.().state;
-  if (uiState.mode === 'live' && (finance?.fiscalProvisional || finance?.ledgerReadAt || (finance?.loading && !finance.data))) return;
+  // El libro financiero puede estar en modo lectura desde Servicios. El buzón
+  // sigue disponible en ese modo y contiene los cierres ya sincronizados.
+  if (uiState.mode === 'live' && finance?.loading && !finance.data) return;
   const force = Boolean(opts?.force);
   while (uiState.inboxInFlight) {
     if (!force) return uiState.inboxInFlight;
@@ -2259,7 +2261,7 @@ function renderModalRoot() {
     titleText = 'Centro de avisos financieros';
     titleHtml = `${ae('🔔', 18)} <span>Centro de avisos financieros</span>`;
     const c = data.counts || {};
-    bodyHtml = `
+    bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los avisos: ${esc(uiState.error)}</div>` : ''}
       <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Cortes TPV y Caja</b><div style="font-size:12px;opacity:.75">${c.cuts || 0} pendientes · ${data.recentCuts?.length || 0} cierres sincronizados</div></div><button type="button" class="primary-btn" data-jump-modal="cuts">Ver cortes</button></div>
       <div class="v3526-list-row"><div><b>${ae('💳', 14)} Consumos y compras USD</b><div style="font-size:12px;opacity:.75">Tasa web del banco vinculado + auto-débito</div></div><button type="button" class="primary-btn" data-jump-modal="consumptions">${c.consumptions || 0} revisar</button></div>
       <div class="v3526-list-row"><div><b>${ae('⏰', 14)} Alertas de pagos</b><div style="font-size:12px;opacity:.75">Vencimientos de hoy y próximos</div></div><button type="button" class="primary-btn" data-jump-modal="alerts">${c.paymentAlerts || 0} ver</button></div>
@@ -2282,7 +2284,7 @@ function renderModalRoot() {
       </div>
     ` : '';
 
-    bodyHtml = pendingCuts.length ? `${summaryBanner}${pendingCuts.map((cut) => {
+    bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}${pendingCuts.length ? `${summaryBanner}${pendingCuts.map((cut) => {
       const review = assessCut(cut, snap.business);
       const custom = getEffectiveCutEntry(cut);
       const canConfirmCard = canConfirmCutInUi(cut, review);
@@ -2321,7 +2323,7 @@ function renderModalRoot() {
           <button type="button" class="secondary-btn" data-review-cut="${esc(cut.id)}">${canConfirmCard ? 'Ver detalle' : 'Revisar corte'}</button>
         </div>
       </div>
-    `; }).join('')}` : `<div class="notice">No hay cortes pendientes de revisión en esta sucursal.</div>`;
+    `; }).join('')}` : `<div class="notice">No hay cortes pendientes de revisión en esta sucursal.</div>`}`;
     const recentCuts = data.recentCuts || [];
     if (recentCuts.length) bodyHtml += `
       <h3 style="margin:22px 0 8px">Cierres registrados por Caja</h3>
@@ -3455,7 +3457,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.66';
+    sc.src = './v35-26-category-emojis.js?v=35.67';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

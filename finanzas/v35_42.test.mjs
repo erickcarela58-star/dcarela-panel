@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(DIR, file), 'utf8');
 
 test('v35.42 service worker avoids mid-session skipWaiting when active worker already exists', async () => {
   const swCode = read('sw.js');
-  assert.match(swCode, /const CACHE = 'dcarela-finanzas-v35-66'/);
+  assert.match(swCode, /const CACHE = 'dcarela-finanzas-v35-67'/);
 
   function bootSw(hasActiveWorker) {
     const handlers = {};
@@ -80,7 +80,7 @@ test('v35.42 HTML pre-paint theme script reads dcarela-mm-theme correctly for Ce
 
 test('v35.51 eliminates unsolicited reloads and scopes button updates cleanly in app.js', () => {
   const appJs = read('app.js');
-  assert.match(appJs, /const APP_VERSION='35\.66';/);
+  assert.match(appJs, /const APP_VERSION='35\.67';/);
 
   // 1) No automatic visibilitychange background reload
   assert.doesNotMatch(appJs, /addEventListener\('visibilitychange'/);
@@ -242,7 +242,7 @@ test('v35.51 confirma cortes de forma optimista + force-reload sin raza de concu
   assert.ok(startIdx >= 0 && endIdx > startIdx, 'loadInbox function bounds not found');
   const loadInboxSrc = inboxJs.slice(startIdx, endIdx);
 
-  function harness({ mode = 'demo', user = null, apiDelayMs = 0 } = {}) {
+  function harness({ mode = 'demo', user = null, apiDelayMs = 0, financeState = {} } = {}) {
     let apiCount = 0;
     let ribbonUpdates = 0;
     let scheduleCount = 0;
@@ -264,7 +264,7 @@ test('v35.51 confirma cortes de forma optimista + force-reload sin raza de concu
       uiState,
       normalizeInbox: (v) => v,
       linker: () => ({ buildDemoInboxData: () => ({ ok: true, ecosystem: { database: { connected: true } } }) }),
-      window: { DcarelaFirebase: { getCurrentUser: () => user } },
+      window: { DcarelaFirebase: { getCurrentUser: () => user }, DcarelaFinanzasActions: { getSnapshot: () => ({ state: financeState }) } },
       apiCall: async ({ action }) => {
         apiCount += 1;
         if (apiDelayMs) await new Promise((r) => setTimeout(r, apiDelayMs));
@@ -306,6 +306,11 @@ test('v35.51 confirma cortes de forma optimista + force-reload sin raza de concu
   assert.equal(live.uiState.inboxInFlight, null);
   assert.equal(live.uiState.loading, false);
   assert.equal(live.stats().apiCount, 6, 'p1 sent 3 calls and forced p3 sent 3 fresh calls (p2 reused p1)');
+
+  // La copia del libro en Servicios no debe ocultar cortes recibidos por la API.
+  const copied = harness({ mode: 'live', user: { uid: 'u1' }, financeState: { ledgerReadAt: '2026-11-21T10:14:22.806Z' } });
+  await copied.ctx.loadInbox();
+  assert.equal(copied.stats().apiCount, 3, 'la lectura del buzón sigue activa con libro copiado');
 });
 
 test('v35.52 formatea COP como Col$, convierte COP/EUR a DOP sin 1:1 y filtra notificaciones de consumo fuera de Pendientes de Correo', () => {
