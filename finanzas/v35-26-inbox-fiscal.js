@@ -1,5 +1,6 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.68';
-import { loadFacturadorSales } from './data-source.js?v=35.68';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.69';
+import { loadFacturadorSales } from './data-source.js?v=35.69';
+import { readInvoiceCaptures, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.69';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -8,7 +9,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.68';
+} from './apple-motion.mjs?v=35.69';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -703,6 +704,7 @@ function normalizeInbox(raw) {
     counts,
     cuts,
     recentCuts,
+    ...readInvoiceCaptures(src),
     consumptions,
     paymentAlerts,
     subscriptions,
@@ -838,9 +840,9 @@ function updateLiveRibbonDOM() {
   } else if (s.hasOpenShift) {
     rightEl.textContent = 'Base + Turno abierto + CRM';
   } else if (s.bridgeOnline) {
-    rightEl.textContent = 'Base Firebase + CRM en línea';
+    rightEl.textContent = 'Base + CRM en línea';
   } else if (s.connected) {
-    rightEl.textContent = 'Base Firebase · Caja y CRM listos';
+    rightEl.textContent = 'Base · Caja y CRM listos';
   }
 }
 
@@ -980,9 +982,40 @@ function enhanceHeaderAndQuickActions() {
   });
 }
 
+function renderReviewCard() {
+  const view = currentViewKey();
+  const copy = reviewCardText(uiState.data);
+  let card = document.getElementById('v3569ReviewCard');
+  const anchor = view === 'home'
+    ? document.querySelector('main.page .metric-grid')
+    : (view === 'finance' ? document.querySelector('main.page .finance-view-body .section-head') : null);
+  if (!copy || !anchor) {
+    card?.remove();
+    return;
+  }
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'v3569ReviewCard';
+    card.className = 'v3526-cut-action-card';
+  }
+  if (card.nextElementSibling !== anchor) anchor.parentElement.insertBefore(card, anchor);
+  const sig = `${view}:${copy.title}:${copy.detail}`;
+  if (card.dataset.sig === sig) return;
+  card.dataset.sig = sig;
+  card.innerHTML = `
+    <div class="v3526-cut-action-copy">
+      <div class="v3526-cut-action-title">${ae('📑', 15)} <span>${esc(copy.title)}</span></div>
+      <div class="v3526-cut-action-sub">${esc(copy.detail)}</div>
+    </div>
+    <button type="button" class="secondary-btn v3526-cut-action-btn">Ver lista</button>
+  `;
+  card.querySelector('button').onclick = () => openModal('review');
+}
+
 function renderInboxStrip() {
   // Never render the legacy pill strip; mount an unobtrusive Confirmar Corte action card when cuts await confirmation
   document.getElementById('v3526InboxStrip')?.remove();
+  renderReviewCard();
 
   const view = currentViewKey();
   const snap = appSnapshot();
@@ -1590,7 +1623,7 @@ function renderCajaCrmHost() {
     sectionHtml = `
       <div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('🗄️', 17)} Base de datos · Firestore</h3>
+          <h3>${ae('🗄️', 17)} Base de datos</h3>
           <span class="v3526-tag ${dbInfo.connected ? 'ok' : 'warn'}">${esc(dbInfo.projectId || 'erikccarela')}</span>
         </div>
         <div class="v3526-kpi-row">
@@ -2263,11 +2296,19 @@ function renderModalRoot() {
     const c = data.counts || {};
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los avisos: ${esc(uiState.error)}</div>` : ''}
       <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Cortes TPV y Caja</b><div style="font-size:12px;opacity:.75">${c.cuts || 0} pendientes · ${data.recentCuts?.length || 0} cierres sincronizados</div></div><button type="button" class="primary-btn" data-jump-modal="cuts">Ver cortes</button></div>
+      <div class="v3526-list-row"><div><b>${ae('📑', 14)} Por revisar: facturas y cortes</b><div style="font-size:12px;opacity:.75">Lista de solo lectura; no registra nada</div></div><button type="button" class="secondary-btn" data-jump-modal="review">Ver lista</button></div>
       <div class="v3526-list-row"><div><b>${ae('💳', 14)} Consumos y compras USD</b><div style="font-size:12px;opacity:.75">Tasa web del banco vinculado + auto-débito</div></div><button type="button" class="primary-btn" data-jump-modal="consumptions">${c.consumptions || 0} revisar</button></div>
       <div class="v3526-list-row"><div><b>${ae('⏰', 14)} Alertas de pagos</b><div style="font-size:12px;opacity:.75">Vencimientos de hoy y próximos</div></div><button type="button" class="primary-btn" data-jump-modal="alerts">${c.paymentAlerts || 0} ver</button></div>
       <div class="v3526-list-row"><div><b>${ae('✉️', 14)} Correos y Códigos Cash</b><div style="font-size:12px;opacity:.75">Transferencias y retiros detectados</div></div><button type="button" class="secondary-btn" data-jump-route="mail">${c.mailAttention || 0} abrir</button></div>
       <div class="v3526-list-row"><div><b>${ae('📑', 14)} Libros Fiscales y Hermes</b><div style="font-size:12px;opacity:.75">Compras 606 y Ventas 607</div></div><button type="button" class="secondary-btn" data-jump-route="books">${c.fiscalReview || 0} abrir</button></div>
     `;
+  } else if (type === 'review') {
+    titleText = 'Por revisar';
+    titleHtml = `${ae('📑', 18)} <span>Por revisar</span>`;
+    bodyHtml = renderReviewQueueHtml(
+      { data: uiState.data, error: uiState.error, copyAt: snap.state?.copyAt || null },
+      { esc, money: fmtMoney },
+    );
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
@@ -3457,7 +3498,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.68';
+    sc.src = './v35-26-category-emojis.js?v=35.69';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);
