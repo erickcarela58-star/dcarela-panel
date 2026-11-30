@@ -41,7 +41,10 @@ export async function idToken(force=false){
 export async function api(path,body){await ready();return rawApi(path,body,await idToken());}
 export function onAuth(callback,error){listeners.add(callback);ready().then(()=>callback(auth.currentUser)).catch(e=>error?.(e));return()=>listeners.delete(callback);}
 export async function login(email,password){save(await rawApi('/v1/auth/login',{email,password,deviceKey:device()}));authReady=Promise.resolve(auth.currentUser);return {user:auth.currentUser};}
-export async function logout(){try{if(session)await rawApi('/v1/auth/logout',{},await idToken());}finally{save(null);}}
+export async function logout(){try{if(session){
+  let token=session.idToken;try{token=await idToken();}catch{/* Sin permiso vigente: el token de renovación basta para revocar. */}
+  if(session)await rawApi('/v1/auth/logout',{refreshToken:session.refreshToken},token);
+}}finally{save(null);}}
 globalThis.addEventListener?.('storage',event=>{if(event.key===SESSION){try{session=JSON.parse(event.newValue);}catch{session=null;}auth.currentUser=user(session?.user);for(const callback of listeners)callback(auth.currentUser);}});
 export class Timestamp{constructor(seconds,nanoseconds){this.seconds=seconds;this.nanoseconds=nanoseconds;}static now(){return this.fromMillis(Date.now());}static fromMillis(ms){return new Timestamp(Math.floor(ms/1000),Math.floor((ms%1000)*1e6));}static fromDate(date){return this.fromMillis(date.getTime());}toMillis(){return this.seconds*1000+this.nanoseconds/1e6;}toDate(){return new Date(this.toMillis());}toJSON(){return {seconds:this.seconds,nanoseconds:this.nanoseconds};}isEqual(t){return t?.seconds===this.seconds&&t?.nanoseconds===this.nanoseconds;}}
 export function encode(value){
