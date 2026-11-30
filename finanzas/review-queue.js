@@ -83,7 +83,8 @@ export function pendingReviewCuts(data) {
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-export function reviewCardText(data) {
+// `cutsAlone`: en solo lectura no hay tarjeta de cortes, así que los pendientes por sí solos también llevan a esta lista.
+export function reviewCardText(data, { cutsAlone = false } = {}) {
   if (!data) return null;
   const cuts = pendingReviewCuts(data).length;
   const cutsText = plural(cuts, 'corte por revisar', 'cortes por revisar');
@@ -91,7 +92,9 @@ export function reviewCardText(data) {
     return { title: 'Facturas captadas sin leer', detail: `No se sabe cuántas hay · ${cutsText}` };
   }
   const total = data.invoiceCapturesTotal ?? data.invoiceCaptures?.length ?? 0;
-  if (!total) return null;
+  if (!total) {
+    return cutsAlone && cuts ? { title: cutsText, detail: 'Solo lectura: no se mueve dinero' } : null;
+  }
   return { title: plural(total, 'factura captada por revisar', 'facturas captadas por revisar'), detail: `Sin registrar como gasto · ${cutsText}` };
 }
 

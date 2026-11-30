@@ -896,6 +896,18 @@ function openNativePrefilled(opts) {
   window.DcarelaFinanzasActions?.openPrefilledEntry?.(opts);
 }
 
+// La ventana de cortes solo ofrece acciones con permiso de escritura comprobado; sin ese dato queda en solo lectura. La demo solo simula.
+function cutActionsAllowed() {
+  return uiState.mode === 'demo' || appSnapshot().canWriteCuts === true;
+}
+
+function syncCutModalAccess() {
+  const type = uiState.activeModal?.type;
+  if (type !== 'cuts' && type !== 'cut-review') return;
+  const root = document.getElementById('v3526ModalRoot');
+  if (root && root.dataset.cutActions !== String(cutActionsAllowed())) renderModalRoot();
+}
+
 function closeModal() {
   uiState.activeModal = null;
   uiState.modalSerial = (uiState.modalSerial || 0) + 1;
@@ -984,7 +996,7 @@ function enhanceHeaderAndQuickActions() {
 
 function renderReviewCard() {
   const view = currentViewKey();
-  const copy = reviewCardText(uiState.data);
+  const copy = reviewCardText(uiState.data, { cutsAlone: !cutActionsAllowed() });
   let card = document.getElementById('v3569ReviewCard');
   const anchor = view === 'home'
     ? document.querySelector('main.page .metric-grid')
@@ -1019,7 +1031,9 @@ function renderInboxStrip() {
 
   const view = currentViewKey();
   const snap = appSnapshot();
-  const pendingCuts = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+  const pendingCuts = cutActionsAllowed()
+    ? (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed')
+    : [];
   const existingCard = document.getElementById('v3526CutActionCard');
 
   if (!pendingCuts.length || (view !== 'home' && view !== 'finance')) {
@@ -1088,7 +1102,7 @@ function renderInboxStrip() {
   ) {
     uiState.autoCutPrompted = true;
     setTimeout(() => {
-      if (!uiState.activeModal && !appSnapshot().state?.modal && currentViewKey() === 'home' && Number(uiState.data?.counts?.cuts || 0) > 0) {
+      if (!uiState.activeModal && !appSnapshot().state?.modal && cutActionsAllowed() && currentViewKey() === 'home' && Number(uiState.data?.counts?.cuts || 0) > 0) {
         openModal('cuts');
       }
     }, 360);
@@ -1655,7 +1669,7 @@ function renderCajaCrmHost() {
             <button type="button" class="secondary-btn compact" data-eco-sub="caja">Ver POS</button>
           </div>
         ` : `<p class="soft-note" style="margin:6px 0 0">No hay turno de Caja abierto en este momento.</p>`}
-        ${Number(caja.pendingCutsCount || 0) > 0 ? `<div class="v3526-btn-row"><button type="button" class="primary-btn compact" data-eco-open-cuts="1">${ae('🧾', 13)} Confirmar ${Number(caja.pendingCutsCount)} corte(s)</button></div>` : ''}
+        ${Number(caja.pendingCutsCount || 0) > 0 ? `<div class="v3526-btn-row"><button type="button" class="primary-btn compact" data-eco-open-cuts="1">${ae('🧾', 13)} ${cutActionsAllowed() ? 'Confirmar' : 'Ver'} ${Number(caja.pendingCutsCount)} corte(s)</button></div>` : ''}
       </div>
 
       <div class="v3526-card">
@@ -1879,7 +1893,7 @@ function renderCajaCrmHost() {
     };
   });
   host.querySelectorAll('[data-eco-open-cuts]').forEach((b) => {
-    b.onclick = () => openModal('cuts');
+    b.onclick = () => openModal(cutActionsAllowed() ? 'cuts' : 'review');
   });
   host.querySelector('#v3526ClientSearchInput')?.addEventListener('input', (ev) => {
     uiState.clientSearch = ev.target.value || '';
@@ -2271,6 +2285,20 @@ function investigateBankRateForMovement(bankKey, isFxMovement = true) {
   };
 }
 
+function recentCutsHtml(data) {
+  const recentCuts = data.recentCuts || [];
+  if (!recentCuts.length) return '';
+  return `
+      <h3 style="margin:22px 0 8px">Cierres registrados por Caja</h3>
+      <p class="soft-note" style="margin:0 0 12px">Historial sincronizado. Estos cierres no se vuelven a confirmar ni a sumar desde aquí.</p>
+      ${recentCuts.map((cut) => `<div class="v3526-list-row">
+        <div><b>${esc(String(cut.closed_at || '').slice(0, 10))} · ${esc(cut.branch_name || 'Caja')}</b>
+          <div style="font-size:12px;opacity:.75">${esc(formatCutTime12h(cut.closed_at || ''))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin acuse de nube'}</div></div>
+        <div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos, 'DOP')}</strong>
+          <div class="${cut.difference_centavos ? 'expense-text' : 'income-text'}" style="font-size:12px">Dif. ${fmtMoney(cut.difference_centavos, 'DOP')}</div></div>
+      </div>`).join('')}`;
+}
+
 function renderModalRoot() {
   const existingRoot = document.getElementById('v3526ModalRoot');
   const prevModalType = existingRoot?.dataset?.modalType || '';
@@ -2289,6 +2317,8 @@ function renderModalRoot() {
   let titleHtml = '';
   let titleText = '';
   let bodyHtml = '';
+  const isCutModal = type === 'cuts' || type === 'cut-review';
+  const cutActions = isCutModal && cutActionsAllowed();
 
   if (type === 'alerts-hub') {
     titleText = 'Centro de avisos financieros';
@@ -2309,6 +2339,12 @@ function renderModalRoot() {
       { data: uiState.data, error: uiState.error, copyAt: snap.state?.copyAt || null },
       { esc, money: fmtMoney },
     );
+  } else if (isCutModal && !cutActions) {
+    titleText = 'Cortes de Caja';
+    titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
+    bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
+      <div class="notice" role="status">Solo lectura: desde aquí no se registra ningún corte ni se mueve dinero. Los pendientes están en «Por revisar».</div>
+      <button type="button" class="secondary-btn full" data-jump-modal="review">Ver «Por revisar»</button>${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
@@ -2365,16 +2401,7 @@ function renderModalRoot() {
         </div>
       </div>
     `; }).join('')}` : `<div class="notice">No hay cortes pendientes de revisión en esta sucursal.</div>`}`;
-    const recentCuts = data.recentCuts || [];
-    if (recentCuts.length) bodyHtml += `
-      <h3 style="margin:22px 0 8px">Cierres registrados por Caja</h3>
-      <p class="soft-note" style="margin:0 0 12px">Historial sincronizado. Estos cierres no se vuelven a confirmar ni a sumar desde aquí.</p>
-      ${recentCuts.map((cut) => `<div class="v3526-list-row">
-        <div><b>${esc(String(cut.closed_at || '').slice(0, 10))} · ${esc(cut.branch_name || 'Caja')}</b>
-          <div style="font-size:12px;opacity:.75">${esc(formatCutTime12h(cut.closed_at || ''))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin acuse de nube'}</div></div>
-        <div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos, 'DOP')}</strong>
-          <div class="${cut.difference_centavos ? 'expense-text' : 'income-text'}" style="font-size:12px">Dif. ${fmtMoney(cut.difference_centavos, 'DOP')}</div></div>
-      </div>`).join('')}`;
+    bodyHtml += recentCutsHtml(data);
   } else if (type === 'cut-review') {
     const cut = data.cuts.find((x) => x.id === payload?.id);
     if (!cut) { closeModal(); return; }
@@ -2668,6 +2695,7 @@ function renderModalRoot() {
   root.id = 'v3526ModalRoot';
   root.className = 'v3526-modal-backdrop';
   root.dataset.modalType = nextModalType;
+  root.dataset.cutActions = isCutModal ? String(cutActions) : '';
   root.innerHTML = `
     <section class="v3526-modal-sheet" role="dialog" aria-modal="true" aria-label="${esc(titleText)}">
       <div class="sheet-grab"></div>
@@ -2722,6 +2750,10 @@ function bindModalEvents(root, payload) {
 
   async function submitCutDecision(cut, decision, note = '', btn = null, { stayOpenIfRemaining = true, manualAmountCentavos = null, acceptDiscrepancy = false } = {}) {
     if (!cut) return false;
+    if (!cutActionsAllowed()) {
+      showToast('Solo lectura: no se envió nada y no se movió dinero.', true);
+      return false;
+    }
     const review = assessCut(cut, appSnapshot().business);
     const hasManualAmount = manualAmountCentavos !== null && manualAmountCentavos !== undefined;
     if (hasManualAmount && (!Number.isSafeInteger(manualAmountCentavos) || manualAmountCentavos < 0)) {
@@ -3521,6 +3553,7 @@ async function init() {
     window.addEventListener('dcarela:finanzas-rendered', (ev) => {
       const d = ev?.detail || {};
       lastRenderedAt = Date.now();
+      if (!appSnapshot().state?.loading) syncCutModalAccess();
       if (d.modalOnly || d.themeOnly || d.filterOnly || d.statsTypeOnly || d.searchResultsOnly) return;
       const snapBiz = appSnapshot().business || '';
       const bizChanged = Boolean(snapBiz && snapBiz !== lastBiz);
