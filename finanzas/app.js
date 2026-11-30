@@ -1,9 +1,9 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,sessionBusinesses} from './data-source.js?v=35.67';
-import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.67';
-import {fixture as demoFixture} from './demo-data.js?v=35.67';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.67';
-const APP_VERSION='35.67';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,sessionBusinesses} from './data-source.js?v=35.68';
+import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.68';
+import {fixture as demoFixture} from './demo-data.js?v=35.68';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.68';
+const APP_VERSION='35.68';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -29,7 +29,7 @@ const branchDisplayName=(id=state.business)=>branches[id]||LIVE_BRANCH_NAMES[id]
 const FINANCE_VIEWS=[['diario','Día'],['calendario','Calendario'],['semana','Semana'],['mes','Mes'],['ano','Año'],['personalizado','Personalizado'],['resumen','Resumen'],['estadisticas','Estadísticas']];
 const state={business:defaultBranchId,loading:true,error:'',authRequired:params.get('login')==='1'&&!isLive,loginBusy:false,loginError:'',loginEmail:'',data:null,liveConn:null,tab:initialTab,route:'',financeView:'diario',
  month:today.slice(0,7),day:today,year:today.slice(0,4),customFrom:`${initialMonth}-01`,customTo:today,theme:localStorage.getItem('dcarela-mm-theme')==='dark'?'dark':'light',
- currency:'DOP',fiscalProvisional:false,ledgerReadAt:null,statsType:'gasto',modal:null,accountId:null,movementId:null,accountDraft:null,historyLoaded:!isLive,historyLoading:false,
+ currency:'DOP',fiscalProvisional:false,ledgerReadAt:null,copyAt:null,statsType:'gasto',modal:null,accountId:null,movementId:null,accountDraft:null,historyLoaded:!isLive,historyLoading:false,
  search:{query:'',type:'',category:'',from:`${initialMonth}-01`,to:initialMonthEnd,accountIds:[]},searched:false,
  entryType:'gasto',entryDigits:'',entryAccount:'',entryDest:'',entryCategory:'',entryNote:'',entryDate:today,entryCurrency:'DOP',entryRate:'',entryLink:null,entryLinkDismissed:false,
  commitmentForm:defaultCommitmentForm(),debtDeleteReason:'',
@@ -184,12 +184,14 @@ async function load(opts={}){
  }
  try{
   if(params.get('fail')==='1')throw new Error('Error de lectura simulado: no se pudo obtener el libro financiero.');
-  const {fiscalOnly,ledgerReadAt,serverOffline}=await getFinanceAvailability();
+  const {fiscalOnly,ledgerReadAt,serverOffline,copyAt,sessionError}=await getFinanceAvailability();
   if(serial!==loadSerial)return;
   if(serverOffline){
-   state.error='El servidor principal (Servicios) está desconectado temporalmente. Reintenta en unos segundos.';
+   state.error='El servidor principal (Servicios) está desconectado temporalmente y no hay una copia disponible. Reintenta en unos segundos.';
    return;
   }
+  state.copyAt=copyAt||null;
+  if(sessionError){state.data=null;state.error=sessionError;return;}
   state.fiscalProvisional=fiscalOnly;
   state.ledgerReadAt=ledgerReadAt;
   if(fiscalOnly){
@@ -244,6 +246,7 @@ async function load(opts={}){
  }
 }
 function liveRibbonText(){
+ if(state.copyAt)return 'Copia sin conexión · solo lectura';
  const eco=window.DcarelaInboxFiscal?.getEcosystemSummary?.();
  const onlineDevices=eco?.onlineDevices??(state.liveConn?.devices||[]).filter(d=>d?.status==='activa'&&d?.last_seen_at&&(Date.now()-Date.parse(d.last_seen_at))<600000).length;
  const hasShift=Boolean(eco?.hasOpenShift||state.liveConn?.openShifts?.length);
@@ -257,7 +260,7 @@ function liveRibbonText(){
 function renderHeader(){return `<header class="topbar"><div class="brand-block"><img class="brand-logo" src="./icons/dcarela-logo.png" width="38" height="38" alt="Logo D’ Carela ${esc(branchDisplayName())}"><div><div class="brand-title">D’ Carela</div><div class="brand-sub">${isPlazaBranch()?'PLAZA ARTESANAL':'CENTRAL'} · FINANZAS</div></div></div><div class="top-actions">
  <button class="round-button theme-toggle" data-do="theme" aria-label="Cambiar a tema ${state.theme==='dark'?'claro':'oscuro'}" title="Cambiar a tema ${state.theme==='dark'?'claro':'oscuro'}">${ico(state.theme==='dark'?'sun':'moon')}</button>
  <button class="round-button${appRefreshing?' is-spinning':''}${appUpdateWaiting?' has-update':''}" data-do="refresh" aria-label="Buscar actualización de la app y actualizar datos" title="Actualizar app, base de datos, Caja y CRM (v${APP_VERSION})">${ico('refresh')}</button>
- </div></header>${!isLive?`<div class="demo-ribbon"><span><span class="dot"></span><strong>PROTOTIPO</strong> · ${esc(branchDisplayName())}</span><span>Sin conexión real</span></div>`:emulatorWritesAllowed()?`<div class="demo-ribbon"><span>Emulador Firebase aislado</span><span>Datos ficticios</span></div>`:state.ledgerReadAt?`<div class="demo-ribbon"><span>Libro en Servicios · ${esc(branchDisplayName())}</span><span>Copiado el ${esc(new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(state.ledgerReadAt)))}</span></div>`:`<div class="demo-ribbon"><span>${window.DCARELA_NUBE_URL?'Libro en Servicios':'Libro Firebase'} · ${esc(branchDisplayName())}</span><span id="v3526LiveRibbonRight">${esc(liveRibbonText())}</span></div>`}`}
+ </div></header>${!isLive?`<div class="demo-ribbon"><span><span class="dot"></span><strong>PROTOTIPO</strong> · ${esc(branchDisplayName())}</span><span>Sin conexión real</span></div>`:emulatorWritesAllowed()?`<div class="demo-ribbon"><span>Emulador Firebase aislado</span><span>Datos ficticios</span></div>`:state.copyAt?`<div class="demo-ribbon" role="status"><span><span class="dot"></span><strong>SERVICIOS APAGADO</strong> · solo lectura · ${esc(branchDisplayName())}</span><span>Copia del ${esc(new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(state.copyAt)))}</span></div>`:state.ledgerReadAt?`<div class="demo-ribbon"><span>Libro en Servicios · ${esc(branchDisplayName())}</span><span>Copiado el ${esc(new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(state.ledgerReadAt)))}</span></div>`:`<div class="demo-ribbon"><span>${window.DCARELA_NUBE_URL?'Libro en Servicios':'Libro Firebase'} · ${esc(branchDisplayName())}</span><span id="v3526LiveRibbonRight">${esc(liveRibbonText())}</span></div>`}`}
 function renderBottom(){const nav=[['home','house','Resumen'],['finance','bars','Finanzas'],['debts','clock','Compromisos'],['facturador','receipt','Facturador'],['more','tools','Herramientas']];const selected=state.route?'more':state.tab;
  if(state.authRequired||(isLive&&state.loading&&!state.data))return '';
  return `<nav class="bottom-nav has-facturador" aria-label="Navegación principal">${nav.map(([id,icon,label])=>`<button class="tab-button ${id===selected?'is-active':''}" data-do="tab" data-tab="${id}" ${id===selected?'aria-current="page"':''}><span class="tab-icon">${ico(icon)}</span><span class="tab-label">${label}</span></button>`).join('')}</nav>${state.ledgerReadAt?'':`<button class="fab" data-do="entry" aria-label="Registrar un movimiento" title="Registrar un movimiento">${ico('plus')}</button>`}`}
@@ -2095,7 +2098,7 @@ async function handleSubmit(e){if(e.target.id==='login-form'){
  }
  state.loginEmail=email;state.loginError='';state.loginBusy=true;signingIn=true;render();
  try{const api=window.DcarelaFirebase;if(!api?.signIn)throw new Error('auth/unavailable');await api.signIn(email,password);seenAuthUid=api.getCurrentUser()?.uid;signingIn=false;state.loginBusy=false;await load({reset:true});}
- catch(error){signingIn=false;state.loginBusy=false;state.loginError=String(error?.code||'').startsWith('auth/')?'No se pudo iniciar sesión. Comprueba el correo y la contraseña.':'No se pudo iniciar sesión. Comprueba la conexión e inténtalo de nuevo.';render();}
+ catch(error){signingIn=false;state.loginBusy=false;state.loginError=error?.code==='offline_login_unavailable'?error.message:String(error?.code||'').startsWith('auth/')?'No se pudo iniciar sesión. Comprueba el correo y la contraseña.':'No se pudo iniciar sesión. Comprueba la conexión e inténtalo de nuevo.';render();}
  return;
  }if(e.target.id!=='search-form')return;e.preventDefault();state.search.query=e.target.querySelector('[name="search-query"]').value;
  if(state.search.from>state.search.to){note('El inicio no puede ser posterior al fin.');return}if(state.search.accountIds.length===0){note('Selecciona al menos una cuenta.');return}if(state.search.from<`${initialMonth}-01`)await ensureFullHistory({silentRender:false});state.searched=true;updateSearchResultsInPlace()}

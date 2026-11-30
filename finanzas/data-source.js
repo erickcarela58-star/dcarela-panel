@@ -83,6 +83,27 @@ export async function refreshCancelAvailability(businessId) {
   }
 }
 
+export function isCopyToken(token) {
+  try {
+    return JSON.parse(atob(String(token).split('.')[0].replaceAll('-', '+').replaceAll('_', '/'))).typ === 'dcarela-offline';
+  } catch { return false; }
+}
+
+// La sesión del servidor principal no sirve para leer la copia, y el permiso de la
+// copia no sirve en el principal: se renueva cuando cambia quién responde.
+async function matchSessionSource(copy) {
+  const api = window.DcarelaFirebase;
+  if (!api?.waitForAuthState) return '';
+  try {
+    const user = await api.waitForAuthState(8000);
+    if (!user?.getIdToken) return '';
+    if (isCopyToken(await user.getIdToken()) !== copy) await user.getIdToken(true);
+    return '';
+  } catch (error) {
+    return error?.message || 'No se pudo comprobar la sesión.';
+  }
+}
+
 export async function getFinanceAvailability() {
   const unavailable = {fiscalOnly:false, ledgerReadAt:null};
   if (!isLive || !window.DCARELA_NUBE_URL) return unavailable;
@@ -96,10 +117,18 @@ export async function getFinanceAvailability() {
     const status = await response.json();
     const connected = status.primaryConnected === true;
     localWritesEnabled = connected && status.productionCutover === true;
-    if (!connected) return {fiscalOnly:false, ledgerReadAt:null, serverOffline:true};
-    if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
     const ledgerReadAt = typeof status.financeLedgerReadAt === 'string' && Number.isFinite(Date.parse(status.financeLedgerReadAt))
       ? status.financeLedgerReadAt : null;
+    if (!connected) {
+      const copyAt = status.financeCopy?.generatedAt;
+      if (status.financeFiscalRead !== true || !ledgerReadAt || typeof copyAt !== 'string' || !Number.isFinite(Date.parse(copyAt))) {
+        return {fiscalOnly:false, ledgerReadAt:null, serverOffline:true};
+      }
+      const sessionError = await matchSessionSource(true);
+      return {fiscalOnly:false, ledgerReadAt, copyAt, ...(sessionError ? {sessionError} : {})};
+    }
+    if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
+    await matchSessionSource(false);
     return {fiscalOnly:!ledgerReadAt, ledgerReadAt};
   } catch { return unavailable; }
   finally { clearTimeout(timer); }
