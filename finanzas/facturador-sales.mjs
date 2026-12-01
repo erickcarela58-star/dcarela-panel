@@ -14,8 +14,15 @@ export function summarizeFacturadorSales(rows,{month='',businessId}={}){
   if(sum(subtotal,itbis)!==total)throw new Error('El subtotal y el ITBIS no coinciden con el total del e-CF.');
   const currency=String(row.moneda||'DOP').trim().toUpperCase();if(!/^[A-Z]{3}$/.test(currency))throw new Error('Moneda no verificable.');
   const encf=String(row.encf||'').trim().toUpperCase(),id=encf||String(row.id||'');if(!id)throw new Error('Comprobante sin identificador verificable.');
+  const verificationStatus=norm(row.estado_verificacion);
+  const pendingHermes=row.requiere_verificacion_hermes===true||/pendiente|por.?verificar/.test(verificationStatus);
+  const unconfirmedData=!row.verificado_hermes&&/por confirmar/.test(norm(row.forma_pago)+' '+norm(row.cliente));
+  const verificationLabel=pendingHermes?'Revisión de Hermes pendiente'
+   :unconfirmedData?'Datos por confirmar'
+   :verificationStatus==='verificado_propietario'?'Verificado por el propietario'
+   :row.verificado_hermes?'Verificado':'';
   Object.assign(row,{total_centavos:total,subtotal_centavos:subtotal,itbis_centavos:itbis,moneda:currency,credit:saleKind(row)==='credito',excluded:isExcluded(row),
-   pendingVerification:row.requiere_verificacion_hermes===true||/pendiente|por.?verificar/.test(norm(row.estado_verificacion))||(!row.verificado_hermes&&/por confirmar/.test(norm(row.forma_pago)+' '+norm(row.cliente)))});
+   pendingVerification:pendingHermes||unconfirmedData,verificationLabel});
   const key=String(row.business_id||businessId||'')+'|'+id,prior=unique.get(key);
   if(prior){
    if(['total_centavos','subtotal_centavos','itbis_centavos','moneda','credit','excluded'].some(k=>prior[k]!==row[k]))throw new Error('Hay versiones contradictorias de '+id+'. Pide verificación a Hermes.');

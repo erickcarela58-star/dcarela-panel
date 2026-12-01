@@ -27,8 +27,14 @@ test('un importe ausente, inconsistente o desbordado falla sin presentar un cero
 test('identifica los importes emitidos pendientes de revisión y excluye los descartados',()=>{
  const rows=[row('E32001',11800,{forma_pago:'Por confirmar'}),row('E34001',5900,{requiere_verificacion_hermes:true}),
   row('E32002',11800,{estado:'anulado_irreal',requiere_verificacion_hermes:true})];
- const {groups:[g]}=summarizeFacturadorSales(rows);
+ const {groups:[g],rows:listed}=summarizeFacturadorSales(rows);
  assert.equal(g.total,5900);assert.equal(g.pendingVerificationCount,2);assert.equal(g.pendingVerificationTotal,5900);
+ assert.equal(listed.find(r=>r.id==='E32001').estado,'Emitido');
+ assert.equal(listed.find(r=>r.id==='E32001').verificationLabel,'Datos por confirmar');
+ assert.equal(listed.find(r=>r.id==='E34001').verificationLabel,'Revisión de Hermes pendiente');
+ assert.equal(summarizeFacturadorSales([row('E32099',11800,{
+  forma_pago:'Por confirmar',estado_verificacion:'verificado_propietario',verificado_hermes:true
+ })]).rows[0].verificationLabel,'Verificado por el propietario');
 });
 test('vacío y meses inválidos quedan explícitos',()=>{
  const s=summarizeFacturadorSales([]);assert.equal(s.selectedRecords,0);assert.deepEqual(s.groups,[]);assert.throws(()=>summarizeFacturadorSales([],{month:'2026-13'}),/mes/);
