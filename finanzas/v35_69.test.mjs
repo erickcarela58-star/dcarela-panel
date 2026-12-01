@@ -179,8 +179,8 @@ test('35.69 la ventana Por revisar está conectada al buzón y al centro de avis
   assert.match(inbox, /type === 'review'/);
   assert.match(inbox, /data-jump-modal="review"/);
   assert.match(inbox, /renderReviewCard\(\)/);
-  assert.match(read('sw.js'), /'\.\/review-queue\.js\?v=35\.69'/);
-  assert.match(read('sw.js'), /'\.\/reconcile-guard\.js\?v=35\.69'/);
+  assert.match(read('sw.js'), /'\.\/review-queue\.js\?v=35\.70'/);
+  assert.match(read('sw.js'), /'\.\/reconcile-guard\.js\?v=35\.70'/);
 });
 
 test('35.69 gastos no documentados viene desmarcado, con aviso y pregunta de antes o después del conteo', () => {
