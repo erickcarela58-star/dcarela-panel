@@ -217,3 +217,9 @@ test('35.69 el acceso y las cabeceras de la PWA no muestran el rótulo Firebase'
   const visible = read('app.js') + read('v35-26-inbox-fiscal.js') + read('index.html') + read('plaza.html');
   assert.doesNotMatch(visible, /Firebase CRM|Base Firebase|Libro Firebase|Firebase \(erikccarela\)|Base de datos Firestore|Base de datos · Firestore/);
 });
+
+
+test('Por revisar muestra primero los cortes si también hay correos pendientes', () => {
+  const html = render({ cuts: [cut()], ...readInvoiceCaptures({ invoiceCaptures: [mailCapture()], invoiceCapturesTotal: 1 }) });
+  assert.ok(html.indexOf('Cortes por revisar') < html.indexOf('Facturas y recibos captados'));
+});

@@ -205,8 +205,11 @@ function invoicesSection(data, deps) {
   return sectionHtml(`Facturas y recibos captados (${total ?? items.length})`, clipped + items.map((item) => captureHtml(item, deps)).join(''));
 }
 
-function cutsSection(data, deps) {
+export function renderPendingCutsHtml(data, deps) {
   const cuts = pendingReviewCuts(data);
+  if (!data || (!cuts.length && Number(data.counts?.cuts) > 0)) {
+    return sectionHtml('Cortes por revisar', noteHtml('El detalle de los cortes todavía no está disponible.'));
+  }
   if (!cuts.length) return sectionHtml('Cortes por revisar', noteHtml('No hay cortes por revisar en esta lectura.'));
   return sectionHtml(`Cortes por revisar (${cuts.length})`, cuts.map((cut) => cutHtml(cut, deps)).join(''));
 }
@@ -224,5 +227,8 @@ export function renderReviewQueueHtml({ data, error, copyAt }, deps) {
   const stale = error
     ? `<div class="notice warning" role="alert">No se pudo actualizar (${esc(error)}). Esto es de una lectura anterior.</div>`
     : '';
-  return `${intro}${copy}${stale}${invoicesSection(data, deps)}${cutsSection(data, deps)}`;
+  const cuts = renderPendingCutsHtml(data, deps);
+  const invoices = invoicesSection(data, deps);
+  const sections = pendingReviewCuts(data).length ? cuts + invoices : invoices + cuts;
+  return `${intro}${copy}${stale}${sections}`;
 }

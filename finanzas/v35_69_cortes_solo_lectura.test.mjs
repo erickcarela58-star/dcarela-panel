@@ -66,7 +66,7 @@ const payload = () => ({
     expected_centavos: 500000, counted_centavos: 500000, difference_centavos: 0, transfer_centavos: 300000, amounts_complete: true, status: 'awaiting_confirmation' },
   { kind: 'cash_cut', id: 'c2', business_id: 'dcarela', day: '2026-11-28', closed_at: '2026-11-28T20:10:00-04:00', updated_at: '2026-11-28T20:11:00-04:00',
     expected_centavos: 400000, counted_centavos: 400000, difference_centavos: 0, transfer_centavos: 200000, amounts_complete: true, status: 'awaiting_confirmation' }],
-  recentCuts: [{ id: 'h1', closed_at: '2026-11-27T20:00:00-04:00', branch_name: 'Central', expected_centavos: 100, counted_centavos: 100, difference_centavos: 0, status: 'closed_in_caja' }],
+  recentCuts: [{ id: 'h1', closed_at: '2026-11-28T00:00:00Z', branch_name: 'Central', expected_centavos: 100, counted_centavos: 100, difference_centavos: 0, status: 'closed_in_caja' }],
 });
 
 function open(type, allowed, extra) {
@@ -92,8 +92,11 @@ for (const [name, allowed] of [['sin permiso de escritura', false], ['con el per
     const html = open('cuts', allowed);
     assertNoCutActions(html);
     assert.match(html, /Solo lectura/);
-    assert.match(html, /data-jump-modal="review"/);
-    assert.match(html, /Cierres registrados por Caja/);
+    assert.doesNotMatch(html, /data-jump-modal="review"/);
+    assert.match(html, /Cortes por revisar \(2\)/);
+    assert.ok(html.indexOf('Cortes por revisar') < html.indexOf('Cierres registrados por Caja'));
+    assert.match(html, /2026-11-27 · Central/);
+    assert.doesNotMatch(html, /2026-11-28 · Central/);
   });
 
   test(`35.69 ${name} el detalle de un corte tampoco se puede abrir con acciones`, () => {
@@ -205,4 +208,15 @@ test('35.69 el permiso de cortes es el de escritura real y se revisa al terminar
   assert.match(source, /if \(!appSnapshot\(\)\.state\?\.loading\) syncCutModalAccess\(\);/);
   assert.match(source, /openModal\(cutActionsAllowed\(\) \? 'cuts' : 'review'\)/);
   assert.match(source, /\$\{cutActionsAllowed\(\) \? 'Confirmar' : 'Ver'\} \$\{Number\(caja\.pendingCutsCount\)\} corte/);
+});
+
+
+test('un cierre sin centavos informados no se muestra como RD$0', () => {
+  const input = payload();
+  input.recentCuts.push(
+    { status: 'closed_in_caja', expected_centavos: null, counted_centavos: 0, difference_centavos: 0 },
+    { status: 'closed_in_caja', expected_centavos: '  ', counted_centavos: '0', difference_centavos: 0 },
+    { status: 'closed_in_caja', expected_centavos: 0, counted_centavos: 0, difference_centavos: 0 },
+  );
+  assert.equal(inbox.normalizeInbox(input).recentCuts.length, 2);
 });

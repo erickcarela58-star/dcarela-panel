@@ -1498,6 +1498,26 @@ details.v3526-fiscal-detail { display: block; padding: 0; }
   box-shadow: 0 24px 56px -12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
+.v3526-modal-backdrop:is([data-modal-type="cuts"], [data-modal-type="review"]) {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.v3526-modal-backdrop:is([data-modal-type="cuts"], [data-modal-type="review"]) .v3526-modal-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.v3526-modal-backdrop:is([data-modal-type="cuts"], [data-modal-type="review"]) .v3526-modal-sheet > :not(.v3526-modal-content) {
+  flex: none;
+}
+
+.v3526-modal-backdrop:is([data-modal-type="cuts"], [data-modal-type="review"]) .v3526-modal-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .v3526-btn-row {
   display: flex;
   flex-wrap: wrap;

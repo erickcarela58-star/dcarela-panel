@@ -1,6 +1,6 @@
 import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.69';
 import { loadFacturadorSales } from './data-source.js?v=35.69';
-import { readInvoiceCaptures, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.69';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.69';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -153,6 +153,18 @@ function formatCutTime12h(iso) {
   } catch {
     return '';
   }
+}
+
+const CUT_DATE_IN_RD = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+function formatCutDate(iso) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const ms = parseIsoMsClient(iso);
+  if (!ms) return 'Sin fecha';
+  const parts = Object.fromEntries(CUT_DATE_IN_RD.formatToParts(new Date(ms)).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function parsePesosToCentavos(raw) {
@@ -539,13 +551,14 @@ function normalizeInbox(raw) {
       };
     }) : [];
 
-  const recentCuts = Array.isArray(src.recentCuts) ? src.recentCuts
-    .filter((cut) => cut?.status === 'closed_in_caja'
-      && Number.isSafeInteger(Number(cut.expected_centavos))
-      && Number.isSafeInteger(Number(cut.counted_centavos))
-      && Number.isSafeInteger(Number(cut.difference_centavos))
-      && Number(cut.counted_centavos) - Number(cut.expected_centavos) === Number(cut.difference_centavos))
-    .slice(0, 30) : [];
+  const recentCuts = Array.isArray(src.recentCuts) ? src.recentCuts.flatMap((cut) => {
+    if (cut?.status !== 'closed_in_caja') return [];
+    const amounts = [cut.expected_centavos, cut.counted_centavos, cut.difference_centavos];
+    if (!amounts.every((value) => typeof value === 'number' || (typeof value === 'string' && /^-?\d+$/.test(value.trim())))) return [];
+    const [expected, counted, difference] = amounts.map(Number);
+    if (![expected, counted, difference].every(Number.isSafeInteger) || counted - expected !== difference) return [];
+    return [{ ...cut, expected_centavos: expected, counted_centavos: counted, difference_centavos: difference }];
+  }).slice(0, 30) : [];
 
   const consumptions = Array.isArray(src.consumptions) ? src.consumptions.map((c) => {
     const merchant = c.merchant || c.comercio || 'Consumo tarjeta';
@@ -2292,7 +2305,7 @@ function recentCutsHtml(data) {
       <h3 style="margin:22px 0 8px">Cierres registrados por Caja</h3>
       <p class="soft-note" style="margin:0 0 12px">Historial sincronizado. Estos cierres no se vuelven a confirmar ni a sumar desde aquí.</p>
       ${recentCuts.map((cut) => `<div class="v3526-list-row">
-        <div><b>${esc(String(cut.closed_at || '').slice(0, 10))} · ${esc(cut.branch_name || 'Caja')}</b>
+        <div><b>${esc(formatCutDate(cut.closed_at || ''))} · ${esc(cut.branch_name || 'Caja')}</b>
           <div style="font-size:12px;opacity:.75">${esc(formatCutTime12h(cut.closed_at || ''))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin acuse de nube'}</div></div>
         <div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos, 'DOP')}</strong>
           <div class="${cut.difference_centavos ? 'expense-text' : 'income-text'}" style="font-size:12px">Dif. ${fmtMoney(cut.difference_centavos, 'DOP')}</div></div>
@@ -2343,8 +2356,8 @@ function renderModalRoot() {
     titleText = 'Cortes de Caja';
     titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
-      <div class="notice" role="status">Solo lectura: desde aquí no se registra ningún corte ni se mueve dinero. Los pendientes están en «Por revisar».</div>
-      <button type="button" class="secondary-btn full" data-jump-modal="review">Ver «Por revisar»</button>${recentCutsHtml(data)}`;
+      <div class="notice" role="status">Solo lectura. Los cortes se pueden consultar aquí.</div>
+      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney })}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
@@ -2703,7 +2716,7 @@ function renderModalRoot() {
         <h2 style="margin:0;font-size:17px;display:flex;align-items:center;gap:7px">${titleHtml}</h2>
         <button type="button" class="round-button" id="v3526CloseModalBtn" aria-label="Cerrar">✕</button>
       </div>
-      <div style="margin-top:8px">${bodyHtml}</div>
+      <div class="v3526-modal-content" style="margin-top:8px">${bodyHtml}</div>
     </section>
   `;
   root.addEventListener('click', (ev) => {
