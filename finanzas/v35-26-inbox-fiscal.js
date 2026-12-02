@@ -1,6 +1,6 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.74';
-import { loadFacturadorSales } from './data-source.js?v=35.74';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.74';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.75';
+import { loadFacturadorSales } from './data-source.js?v=35.75';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.75';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -9,7 +9,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.74';
+} from './apple-motion.mjs?v=35.75';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -523,6 +523,7 @@ function normalizeInbox(raw) {
         title: c.title || (c.kind === 'cash_cut' ? 'Cierre de Caja' : `Corte TPV POS ${c.report_code || ''}`),
         date: String(c.date || c.day || c.created_at || '').slice(0, 10),
         cutTime,
+        report_code: String(c.report_code || ''),
         closedAt,
         createdAt,
         systemCentavos: Number(c.systemCentavos ?? c.expected_centavos ?? 0),
@@ -2390,8 +2391,8 @@ function renderModalRoot() {
       { data: uiState.data, error: uiState.error, copyAt, fromCopy: inboxFromCopy },
       { esc, money: fmtMoney },
     );
-    if(canReviewPos&&data.cuts.some(cut=>cut.kind==='pos_cut')){
-      bodyHtml='<button type="button" class="secondary-btn" data-jump-modal="cuts">Abrir revisión de cortes</button>'+bodyHtml;
+    if (uiState.data) {
+      bodyHtml='<button type="button" class="secondary-btn" data-jump-modal="cuts">Ver cortes e historial</button>'+bodyHtml;
     }
   } else if (isCutModal && !cutActions) {
     titleText = 'Cortes de Caja';
@@ -2814,6 +2815,7 @@ function bindModalEvents(root, payload) {
           acknowledge_difference:cut.differenceCentavos!==0});
         if(!res?.ok)throw new Error('El servidor no confirmó la revisión.');
         cut.status=res.status;
+        uiState.resolvedCuts.set(cut.id, {status:res.status, at:Date.now()});
         showToast(res.status==='validated_with_difference'?'Corte validado con diferencia.':'Corte validado.');
         await loadInbox(false,{force:true});
         if(uiState.activeModal?.type==='cuts')renderModalRoot();
@@ -3606,7 +3608,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.74';
+    sc.src = './v35-26-category-emojis.js?v=35.75';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

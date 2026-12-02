@@ -1,21 +1,43 @@
 .bottom-nav.has-facturador{grid-template-columns:repeat(5,minmax(0,1fr))}
 .bottom-nav.has-facturador .tab-button{min-width:0;padding-inline:1px}
 .bottom-nav.has-facturador .tab-label{white-space:nowrap;font-size:clamp(.52rem,2.35vw,.59rem)}
-.facturador-filter{margin-bottom:14px}
+.facturador-heading{align-items:center;margin-bottom:16px;gap:12px}
+.facturador-heading .screen-intro{min-width:0}
+.facturador-heading .round-button{flex:none}
+.facturador-filter{margin-bottom:14px;padding:14px}
 .facturador-filter .field-label{margin-top:0}
 .facturador-filter .btn-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
 .facturador-filter input{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
-.facturador-filter .soft-note{margin-bottom:0}
-.facturador-totals{margin-bottom:12px}
-.facturador-totals .account-large{margin:0 0 12px}
-.facturador-totals .account-large strong{font-size:clamp(1.8rem,7.6vw,2.5rem);overflow-wrap:anywhere}
+.facturador-filter :is(input,button){min-height:42px}
+.facturador-filter .soft-note{margin:8px 0 0}
+.facturador-totals{margin-bottom:16px;padding:16px}
+.facturador-net{display:grid;min-width:0;gap:4px;padding:0 0 14px}
+.facturador-net p{margin:0;color:var(--muted);font-size:.8rem}
+.facturador-net p span{margin-left:6px;color:var(--ink);font-size:.72rem;font-weight:700}
+.facturador-net>strong{font-size:clamp(1.75rem,7vw,2.45rem);line-height:1.12;overflow-wrap:anywhere;letter-spacing:-.04em}
+.facturador-totals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:0}
+.facturador-totals-grid>div{min-width:0;padding:10px 0;border-top:1px solid var(--border)}
+.facturador-totals-grid dt{color:var(--muted);font-size:.75rem}
+.facturador-totals-grid dd{margin:3px 0 0;font-size:.92rem;font-weight:700;overflow-wrap:anywhere}
+.facturador-review-note{margin:6px 0 0;padding:9px 11px;border-radius:9px;background:color-mix(in srgb,currentColor 7%,transparent);color:var(--muted);font-size:.75rem}
+.facturador-sales-list{padding:0 14px}
 .facturador-sale+.facturador-sale{border-top:1px solid var(--line,rgba(140,155,205,.18))}
-.facturador-sale summary{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 0;cursor:pointer;list-style:none}
+.facturador-sale summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 10px;align-items:start;gap:7px 8px;padding:14px 2px;cursor:pointer;list-style:none}
 .facturador-sale summary::-webkit-details-marker{display:none}
-.facturador-sale summary>.row-copy{min-width:0;flex:1}
-.facturador-sale summary>.row-copy b,.facturador-sale summary>.row-copy small{display:block;overflow-wrap:anywhere;white-space:normal}
-.facturador-sale summary>strong{font-size:.85rem;white-space:nowrap;flex-shrink:0}
-.facturador-sale-body{padding-bottom:12px}
+.facturador-sale summary:focus-visible{outline:2px solid currentColor;outline-offset:1px;border-radius:8px}
+.facturador-sale-id,.facturador-sale-amount{min-width:0;overflow-wrap:anywhere}
+.facturador-sale-id b,.facturador-sale-id small{display:block}
+.facturador-sale-id b,.facturador-sale-amount{font-size:.88rem;font-variant-numeric:tabular-nums}
+.facturador-sale-id small{margin-top:3px;color:var(--muted);font-size:.74rem}
+.facturador-sale-amount{text-align:right}
+.facturador-sale-chevron{width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-top:5px;opacity:.68}
+.facturador-sale[open] .facturador-sale-chevron{transform:rotate(225deg);margin-top:8px}
+.facturador-sale-status{display:flex;flex-wrap:wrap;grid-column:1/-1;gap:5px;min-width:0}
+.facturador-pill{display:inline-flex;max-width:100%;padding:3px 7px;border:1px solid var(--border);border-radius:99px;color:var(--muted);font-size:.68rem;line-height:1.2;overflow-wrap:anywhere}
+.facturador-pill-checked{color:var(--income,currentColor)}
+.facturador-pill-pending{color:var(--warning,currentColor)}
+.facturador-sale-body{margin-bottom:12px;padding:6px 10px;background:color-mix(in srgb,currentColor 4%,transparent);border-radius:10px}
 .facturador-sale-body strong{max-width:65%;overflow-wrap:anywhere;text-align:right}
+.facturador-items{padding-left:18px;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
 .facturador-pagination{margin-top:12px}
-@media(max-width:350px){.facturador-filter .btn-pair{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.facturador-sale summary{align-items:flex-start;flex-wrap:wrap}.facturador-sale summary>.row-copy{flex-basis:100%}}
+@media(max-width:350px){.facturador-filter .btn-pair{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.facturador-sale-amount{max-width:7.4rem}}

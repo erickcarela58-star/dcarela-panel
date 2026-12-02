@@ -178,7 +178,7 @@ function cutHtml(cut, { esc, money, allowPosReview = false }) {
   const complete = cut.amountsComplete === true && amounts.every(Number.isSafeInteger)
     && cut.reportedCentavos - cut.systemCentavos === cut.differenceCentavos;
   const lines = [
-    ['Estado', CUT_STATUS[cut.status] || String(cut.status || 'Sin estado')],
+    ['Estado', CUT_STATUS[cut.status] || String(cut.status || 'Sin estado')], ['Código de corte', cut.report_code],
     ['Cajero', cut.cashier], ['Turno', cut.shift],
     ...(complete
       ? [['Esperado', money(cut.systemCentavos, 'DOP')], ['Contado o reportado', money(cut.reportedCentavos, 'DOP')], ['Diferencia', money(cut.differenceCentavos, 'DOP')]]
