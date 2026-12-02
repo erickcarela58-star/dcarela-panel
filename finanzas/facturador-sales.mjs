@@ -4,6 +4,12 @@ const sum=(a,b)=>{const n=a+b;if(!Number.isSafeInteger(n))throw new Error('El to
 const cents=value=>{if(value===null||value===undefined||value===''||typeof value==='boolean')throw new Error('Un e-CF tiene importes no verificables.');const n=Number(value);if(!Number.isSafeInteger(n)||n<0)throw new Error('Un e-CF tiene importes no verificables.');return n;};
 export function saleKind(row){return /^E34/i.test(String(row.encf||'').trim())||/nota.*credito/.test(norm(row.tipo_comprobante))?'credito':'venta';}
 export function isExcluded(row){return row.descartado_irreal===true||row.anulada===true||row.anulado===true||/anul|rechaz|cancel|descart|irreal|borrador/.test(norm(row.estado));}
+function hasMatchingXmlReview(row){
+ const review=row.revision_documental;
+ return review?.fuente==='xml_dgii'&&typeof review.sha256==='string'&&/^[a-f0-9]{64}$/.test(review.sha256)
+  &&Number.isFinite(Date.parse(review.cotejado_at))
+  &&['encf','fecha','total_centavos','itbis_centavos','subtotal_centavos'].every(key=>review[key]===row[key]);
+}
 export function summarizeFacturadorSales(rows,{month='',businessId}={}){
  if(!Array.isArray(rows))throw new Error('No se pudo verificar la lista del Facturador.');
  if(month&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error('Elige un mes válido.');
@@ -23,6 +29,7 @@ export function summarizeFacturadorSales(rows,{month='',businessId}={}){
    :row.verificado_hermes?'Verificado':'';
   Object.assign(row,{total_centavos:total,subtotal_centavos:subtotal,itbis_centavos:itbis,moneda:currency,credit:saleKind(row)==='credito',excluded:isExcluded(row),
    pendingVerification:pendingHermes||unconfirmedData,verificationLabel});
+  row.documentalVerified=hasMatchingXmlReview(row);
   const key=String(row.business_id||businessId||'')+'|'+id,prior=unique.get(key);
   if(prior){
    if(['total_centavos','subtotal_centavos','itbis_centavos','moneda','credit','excluded'].some(k=>prior[k]!==row[k]))throw new Error('Hay versiones contradictorias de '+id+'. Pide verificación a Hermes.');

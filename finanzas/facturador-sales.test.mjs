@@ -39,3 +39,15 @@ test('identifica los importes emitidos pendientes de revisión y excluye los des
 test('vacío y meses inválidos quedan explícitos',()=>{
  const s=summarizeFacturadorSales([]);assert.equal(s.selectedRecords,0);assert.deepEqual(s.groups,[]);assert.throws(()=>summarizeFacturadorSales([],{month:'2026-13'}),/mes/);
 });
+test('el cotejo documental conserva la revisión pendiente y caduca si cambian los importes',()=>{
+ const comprobante={business_id:'dcarela',encf:'E320000000001',fecha:'2026-12-01',estado:'Emitido',
+  total_centavos:11800,itbis_centavos:1800,subtotal_centavos:10000,forma_pago:'Por confirmar',cliente:'Por confirmar',
+  requiere_verificacion_hermes:true};
+ const revision_documental={fuente:'xml_dgii',cotejado_at:'2026-12-02T09:00:00Z',sha256:'a'.repeat(64),
+  encf:comprobante.encf,fecha:comprobante.fecha,total_centavos:11800,itbis_centavos:1800,subtotal_centavos:10000};
+ const first=summarizeFacturadorSales([{...comprobante,revision_documental}],{businessId:'dcarela'}).rows[0];
+ assert.equal(first.documentalVerified,true);
+ assert.equal(first.verificationLabel,'Revisión de Hermes pendiente');
+ const changed=summarizeFacturadorSales([{...comprobante,revision_documental,total_centavos:11900,subtotal_centavos:10100}],{businessId:'dcarela'}).rows[0];
+ assert.equal(changed.documentalVerified,false);
+});
