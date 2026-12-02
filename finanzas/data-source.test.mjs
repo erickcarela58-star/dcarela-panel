@@ -236,6 +236,38 @@ test('el libro cotejado conserva Facturador y bloquea escrituras hasta confirmar
   }
 });
 
+test('los permisos de cortes vuelven después de renovar la sesión de la copia', async () => {
+  const oldLocation={...location},oldUrl=window.DCARELA_NUBE_URL;
+  try {
+    mock();
+    location.hostname='panel.dcarelacompufoto.com';
+    location.protocol='https:';
+    window.DCARELA_NUBE_URL='https://fixture.invalid';
+    const tokenCopy=btoa(JSON.stringify({typ:'dcarela-offline'}))+'.fixture';
+    const active={primaryConnected:true,productionCutover:false,financeFiscalRead:true,financePosCutReview:true,
+      financeCutFiles:true,financeLedgerReadAt:'2026-11-21T10:14:22.806Z'};
+    let token=tokenCopy,confirmed=false;
+    window.DcarelaFirebase.waitForAuthState=async()=>({uid:'fixture',getIdToken:async force=>{
+      if(force&&confirmed) token='primary.fixture';
+      return token;
+    }});
+    assert.match((await getFinanceAvailability(active)).sessionError,/origen de Finanzas/);
+    assert.equal(canReviewPosCuts(),false);
+    confirmed=true;
+    assert.deepEqual(await getFinanceAvailability(active),{fiscalOnly:false,ledgerReadAt:active.financeLedgerReadAt,cutFiles:true});
+    assert.equal(canRegister(),false);
+    assert.equal(canReviewPosCuts(),true);
+    await getFinanceAvailability(null);
+    assert.equal(canReviewPosCuts(),false);
+  } finally {
+    Object.assign(location,oldLocation);
+    if(!('protocol' in oldLocation))delete location.protocol;
+    if(oldUrl===undefined)delete window.DCARELA_NUBE_URL;
+    else window.DCARELA_NUBE_URL=oldUrl;
+    mock();
+  }
+});
+
 test('loadLiveConnectivity consulta dispositivos y turnos filtrados estrictamente por sucursal',async()=>{
   mock({
     getCollection:async(name,filters)=>{

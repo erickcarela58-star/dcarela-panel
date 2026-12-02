@@ -14,6 +14,7 @@ const isOfficialFinance = () => OFFICIAL_FINANCE_HOSTS.has(location.hostname)
   && window.__DCARELA_FIREBASE_CONFIG?.projectId === 'erikccarela';
 let localWritesEnabled = false;
 let localPosCutReviewEnabled = false;
+let availabilitySerial = 0;
 export const canReviewPosCuts = () => isLive && isOfficialFinance() && localPosCutReviewEnabled;
 export const canRegister = () => isLive && (isIsolatedEmulator() ||
   isOfficialFinance() && (!window.DCARELA_NUBE_URL || localWritesEnabled));
@@ -99,29 +100,45 @@ async function matchSessionSource(copy) {
   try {
     const user = await api.waitForAuthState(8000);
     if (!user?.getIdToken) return '';
-    if (isCopyToken(await user.getIdToken()) !== copy) await user.getIdToken(true);
+    if (isCopyToken(await user.getIdToken()) !== copy) {
+      if (isCopyToken(await user.getIdToken(true)) !== copy) return 'La sesión todavía no coincide con el origen de Finanzas.';
+    }
     return '';
   } catch (error) {
     return error?.message || 'No se pudo comprobar la sesión.';
   }
 }
 
-export async function getFinanceAvailability() {
-  const unavailable = {fiscalOnly:false, ledgerReadAt:null};
-  if (!isLive || !window.DCARELA_NUBE_URL) return unavailable;
-  localWritesEnabled = false;
-  localPosCutReviewEnabled = false;
+export async function readFinanceHealth() {
+  if (!isLive || !window.DCARELA_NUBE_URL) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
   try {
     const url = new URL('/healthz', window.DCARELA_NUBE_URL);
     const response = await fetch(url, { cache:'no-store', redirect:'error', signal:controller.signal });
-    if (!response.ok) return unavailable;
-    const status = await response.json();
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
+export function financeHealthKey(status) {
+  if (!status || typeof status.primaryConnected !== 'boolean') return '';
+  return JSON.stringify([status.primaryConnected, status.productionCutover === true, status.financeFiscalRead === true,
+    status.financePosCutReview === true, status.financeCutFiles === true, status.financeLedgerReadAt || null,
+    status.financeCopy?.generatedAt || null]);
+}
+
+export async function getFinanceAvailability(status) {
+  const unavailable = {fiscalOnly:false, ledgerReadAt:null};
+  if (!isLive || !window.DCARELA_NUBE_URL) return unavailable;
+  const serial = ++availabilitySerial;
+  localWritesEnabled = false;
+  localPosCutReviewEnabled = false;
+  try {
+    if (status === undefined) status = await readFinanceHealth();
+    if (!financeHealthKey(status)) return unavailable;
     const cutFiles = status.financeCutFiles === true;
     const connected = status.primaryConnected === true;
-    localWritesEnabled = connected && status.productionCutover === true;
-    localPosCutReviewEnabled = connected && status.financePosCutReview === true;
     const ledgerReadAt = typeof status.financeLedgerReadAt === 'string' && Number.isFinite(Date.parse(status.financeLedgerReadAt))
       ? status.financeLedgerReadAt : null;
     if (!connected) {
@@ -132,11 +149,15 @@ export async function getFinanceAvailability() {
       const sessionError = await matchSessionSource(true);
       return {fiscalOnly:false, ledgerReadAt, copyAt, ...(cutFiles ? {cutFiles} : {}), ...(sessionError ? {sessionError} : {})};
     }
+    const sessionError = await matchSessionSource(false);
+    if (sessionError) return {...unavailable,sessionError};
+    if (serial === availabilitySerial) {
+      localWritesEnabled = status.productionCutover === true;
+      localPosCutReviewEnabled = status.financePosCutReview === true;
+    }
     if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
-    await matchSessionSource(false);
     return {fiscalOnly:!ledgerReadAt, ledgerReadAt, ...(cutFiles ? {cutFiles} : {})};
   } catch { return unavailable; }
-  finally { clearTimeout(timer); }
 }
 
 function adapter() {

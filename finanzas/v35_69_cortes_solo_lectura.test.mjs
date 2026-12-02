@@ -218,7 +218,9 @@ test('la copia de la bandeja no habilita controles aunque el principal haya anun
 });
 
 test('35.69 el permiso de cortes es el de escritura real y se revisa al terminar cada lectura', () => {
-  assert.match(read('app.js'), /canWriteCuts:!isLive\|\|canRegister\(\)/);
+  const app = read('app.js');
+  assert.match(app, /canWriteCuts:!isLive\|\|\(!state\.copyAt&&!state\.financeChecking&&canRegister\(\)\)/);
+  assert.match(app, /canReviewPosCuts:!state\.copyAt&&!state\.financeChecking&&canReviewPosCuts\(\)/);
   const source = read('v35-26-inbox-fiscal.js');
   assert.match(source, /if \(!appSnapshot\(\)\.state\?\.loading\) syncCutModalAccess\(\);/);
   assert.match(source, /openModal\(cutActionsAllowed\(\) \? 'cuts' : 'review'\)/);

@@ -1,7 +1,7 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.76';
-import { loadFacturadorSales } from './data-source.js?v=35.76';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.76';
-import { cutAttachments } from './cut-attachments.js?v=35.76';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.77';
+import { loadFacturadorSales } from './data-source.js?v=35.77';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.77';
+import { cutAttachments } from './cut-attachments.js?v=35.77';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.76';
+} from './apple-motion.mjs?v=35.77';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -939,9 +939,16 @@ function cutActionsAllowed() {
 
 function syncCutModalAccess() {
   const type = uiState.activeModal?.type;
-  if (type !== 'cuts' && type !== 'cut-review') return;
+  if (!['cuts','cut-review','cut-files','review'].includes(type)) return;
+  if (type==='cut-files' && uiState.activeModal.payload?.busy) return;
   const root = document.getElementById('v3526ModalRoot');
-  if (root && root.dataset.cutActions !== String(cutActionsAllowed())) renderModalRoot();
+  if (root && root.dataset.cutConnection !== cutConnectionKey()) renderModalRoot();
+}
+
+function cutConnectionKey() {
+  const snap=appSnapshot();
+  return [cutActionsAllowed(),snap.canReviewPosCuts===true,snap.state?.cutFiles===true,
+    Boolean(uiState.data?.inboxFromCopy || snap.state?.copyAt),Boolean(uiState.error)].join(':');
 }
 
 function closeModal() {
@@ -2351,7 +2358,7 @@ function reviewedCutsHtml(data, showCutFiles = false) {
 }
 
 function currentCutFiles(payload) {
-  return uiState.activeModal?.type==='cut-files' && uiState.activeModal.payload===payload &&
+  return Boolean(payload) && uiState.activeModal?.type==='cut-files' && uiState.activeModal.payload===payload &&
     appSnapshot().business===payload.branch && window.DcarelaFirebase?.getCurrentUser?.()?.uid===payload.uid;
 }
 
@@ -2383,14 +2390,16 @@ function cutFilesBody(payload,snap,fromCopy) {
     ${files||(!payload.busy && payload.loaded?'<p class="soft-note">Este corte aún no tiene adjuntos.</p>':'')}
     ${canAttach && payload.files.length<4 ? `<div class="cut-files-picker"><label class="field-label" for="v3526CutFile">Agregar respaldo</label>
       <input type="file" id="v3526CutFile" accept=".pdf,.jpeg,.jpg,.png" class="field-control" ${payload.busy?'disabled':''}>
+      <p class="soft-note" data-cut-file-selection aria-live="polite" ${payload.selectedFile?'':'hidden'}>${payload.selectedFile?esc(payload.selectedFile.name):''}</p>
       <p class="soft-note">PDF, JPEG o PNG de hasta 5 MB. Máximo cuatro archivos por corte.</p>
-      <button type="button" class="primary-btn" data-cut-file-upload disabled>Guardar adjunto</button></div>` : ''}`;
+      <button type="button" class="primary-btn" data-cut-file-upload ${!payload.selectedFile||payload.busy?'disabled':''}>Guardar adjunto</button></div>` : ''}`;
 }
 
 function renderModalRoot() {
   const existingRoot = document.getElementById('v3526ModalRoot');
   const prevModalType = existingRoot?.dataset?.modalType || '';
   const nextModalType = uiState.activeModal?.type || '';
+  const previousScroll = existingRoot?.querySelector('.v3526-modal-sheet')?.scrollTop || 0;
   existingRoot?.remove();
   if (!uiState.activeModal) return;
   uiState.modalSerial = (uiState.modalSerial || 0) + 1;
@@ -2796,6 +2805,7 @@ function renderModalRoot() {
   root.className = 'v3526-modal-backdrop';
   root.dataset.modalType = nextModalType;
   root.dataset.cutActions = isCutModal ? String(cutActions) : '';
+  root.dataset.cutConnection = cutConnectionKey();
   root.innerHTML = `
     <section class="v3526-modal-sheet" role="dialog" aria-modal="true" aria-label="${esc(titleText)}">
       <div class="sheet-grab"></div>
@@ -2817,6 +2827,7 @@ function renderModalRoot() {
   const sheet = root.querySelector('.v3526-modal-sheet');
   window.DcarelaAppleMotion?.applyApplePress?.(root);
   if (sheet) {
+    if (!isFreshOpen) sheet.scrollTop = previousScroll;
     window.DcarelaAppleMotion?.animateCountUps?.(sheet);
     const h2 = sheet.querySelector('.sheet-header h2');
     const h2Span = h2?.querySelector('span') || h2;
@@ -2884,9 +2895,17 @@ function bindModalEvents(root, payload) {
   const cutFile=root.querySelector('#v3526CutFile');
   const uploadFile=root.querySelector('[data-cut-file-upload]');
   if (cutFile && uploadFile) {
-    cutFile.onchange=()=>{uploadFile.disabled=!cutFile.files?.length;};
+    cutFile.onchange=()=>{
+      if(cutFile.files?.[0])payload.selectedFile=cutFile.files[0];
+      const selection=root.querySelector('[data-cut-file-selection]');
+      if(selection){
+        selection.textContent=payload.selectedFile?.name||'';
+        selection.hidden=!payload.selectedFile;
+      }
+      uploadFile.disabled=!payload.selectedFile;
+    };
     uploadFile.onclick=async()=>{
-      const file=cutFile.files?.[0];
+      const file=payload.selectedFile;
       if (!file || payload.busy || !currentCutFiles(payload) || !appSnapshot().canReviewPosCuts ||
         appSnapshot().state?.copyAt || uiState.data?.inboxFromCopy || payload.fromCopy) return;
       payload.busy=true;
@@ -2897,15 +2916,14 @@ function bindModalEvents(root, payload) {
         const result=await cutAttachments(payload.branch,payload.id,{file});
         payload.busy=false;
         if (!currentCutFiles(payload)) return;
+        payload.selectedFile=null;
         showToast(result.duplicate?'Ese archivo ya estaba adjunto.':'Adjunto guardado en el corte.');
         await loadCutFiles(payload);
       } catch (error) {
         payload.busy=false;
         if (!currentCutFiles(payload)) return;
         showToast(error.message || 'No se pudo guardar el adjunto.',true);
-        uploadFile.disabled=false;
-        cutFile.disabled=false;
-        uploadFile.textContent='Guardar adjunto';
+        renderModalRoot();
       }
     };
   }
@@ -3714,7 +3732,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.76';
+    sc.src = './v35-26-category-emojis.js?v=35.77';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);
@@ -3734,6 +3752,20 @@ async function init() {
     document.addEventListener('visibilitychange', syncBgPaused);
     let lastBiz = appSnapshot().business || '';
     let lastRenderedAt = 0;
+    let checkingLiveCuts=false;
+    window.addEventListener('dcarela:finanzas-connection', async (ev) => {
+      syncCutModalAccess();
+      if (!ev.detail?.ready || checkingLiveCuts || uiState.mode!=='live') return;
+      const auth=window.DcarelaFirebase?.getCurrentUser?.()?.uid;
+      if (!auth) return;
+      checkingLiveCuts=true;
+      try {
+        await loadInbox(false,{force:true});
+        const payload=uiState.activeModal?.payload;
+        if (currentCutFiles(payload)) await loadCutFiles(payload);
+        syncCutModalAccess();
+      } finally { checkingLiveCuts=false; }
+    });
     window.addEventListener('dcarela:finanzas-rendered', (ev) => {
       const d = ev?.detail || {};
       lastRenderedAt = Date.now();

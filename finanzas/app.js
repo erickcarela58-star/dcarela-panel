@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,sessionBusinesses} from './data-source.js?v=35.76';
-import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.76';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.76';
-import {fixture as demoFixture} from './demo-data.js?v=35.76';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.76';
-const APP_VERSION='35.76';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.77';
+import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.77';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.77';
+import {fixture as demoFixture} from './demo-data.js?v=35.77';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.77';
+const APP_VERSION='35.77';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -30,7 +30,7 @@ const branchDisplayName=(id=state.business)=>branches[id]||LIVE_BRANCH_NAMES[id]
 const FINANCE_VIEWS=[['diario','Día'],['calendario','Calendario'],['semana','Semana'],['mes','Mes'],['ano','Año'],['personalizado','Personalizado'],['resumen','Resumen'],['estadisticas','Estadísticas']];
 const state={business:defaultBranchId,loading:true,error:'',authRequired:params.get('login')==='1'&&!isLive,loginBusy:false,loginError:'',loginEmail:'',data:null,liveConn:null,tab:initialTab,route:'',financeView:'diario',
  month:today.slice(0,7),day:today,year:today.slice(0,4),customFrom:`${initialMonth}-01`,customTo:today,theme:localStorage.getItem('dcarela-mm-theme')==='dark'?'dark':'light',
- currency:'DOP',fiscalProvisional:false,ledgerReadAt:null,copyAt:null,statsType:'gasto',modal:null,accountId:null,movementId:null,accountDraft:null,historyLoaded:!isLive,historyLoading:false,
+ currency:'DOP',fiscalProvisional:false,ledgerReadAt:null,copyAt:null,financeChecking:false,statsType:'gasto',modal:null,accountId:null,movementId:null,accountDraft:null,historyLoaded:!isLive,historyLoading:false,
  search:{query:'',type:'',category:'',from:`${initialMonth}-01`,to:initialMonthEnd,accountIds:[]},searched:false,
  entryType:'gasto',entryDigits:'',entryAccount:'',entryDest:'',entryCategory:'',entryNote:'',entryDate:today,entryCurrency:'DOP',entryRate:'',entryLink:null,entryLinkDismissed:false,
  commitmentForm:defaultCommitmentForm(),debtDeleteReason:'',
@@ -68,7 +68,7 @@ function animInt(target,suffix=''){
 const accounts=()=>state.data?.accounts||[];
 const rows=()=>state.data?.movements||[];
 const cats=()=>{const list=state.data?.categories||[];if(!state.data||list.some(c=>c.tipo==='gasto'&&/\bcomida\b/i.test(c.nombre||'')))return list;return [{id:'recon-cat-comida',business_id:state.business,nombre:'Comida',tipo:'gasto',color:'#e07a5f'},...list]};
-const canWriteBranch=()=>!isLive || (canRegister() && state.data?.authorizedBusinesses?.some(b=>b.id===state.business&&['owner','admin'].includes(b.role)));
+const canWriteBranch=()=>!isLive || (!state.copyAt && !state.financeChecking && canRegister() && state.data?.authorizedBusinesses?.some(b=>b.id===state.business&&['owner','admin'].includes(b.role)));
 const account=id=>accounts().find(a=>a.id===id);
 const cat=id=>cats().find(c=>c.id===id);
 // 35.23 (dueño 13/11/2026: «reanima totalmente el pwa. mejora procesos, funciones e iconos»): un ícono por categoría, deducido del
@@ -143,6 +143,7 @@ function setTheme(theme){
  window.dispatchEvent(new CustomEvent('dcarela:finanzas-rendered',{detail:{tab:state.tab,route:state.route,theme:state.theme,modal:state.modal,business:state.business,financeView:state.financeView,themeOnly:true}}));
 }
 let loadSerial=0,lastLoadedAt=0;
+let financeLoadInFlight=false, financeHealthInFlight=false, appliedFinanceHealth='';
 function isEditingField(){
  const el=document.activeElement;
  return Boolean(el&&el.closest?.('#app')&&el.matches?.('input,textarea,select,[contenteditable]'));
@@ -173,11 +174,13 @@ async function ensureFullHistory(opts={}){
 }
 async function load(opts={}){
  const serial=++loadSerial;
+ financeLoadInFlight=true;
  if(opts.reset){state.data=null;state.modal=null;state.currency='DOP';facturadorView=newFacturadorView();}
  const hadData=Boolean(state.data);
  const silent=opts.silent!==false&&hadData;
  const demoLoginPreview=!isLive&&params.get('login')==='1';
  let shouldRender=true;
+ let sourceReady=false;
  if(!silent){
   state.loading=true;state.error='';state.authRequired=demoLoginPreview;state.data=null;state.historyLoaded=!isLive;state.historyLoading=false;render();
  }else{
@@ -185,17 +188,34 @@ async function load(opts={}){
  }
  try{
   if(params.get('fail')==='1')throw new Error('Error de lectura simulado: no se pudo obtener el libro financiero.');
-  const {fiscalOnly,ledgerReadAt,serverOffline,copyAt,sessionError,cutFiles}=await getFinanceAvailability();
+  const health=opts.health===undefined?await readFinanceHealth():opts.health;
   if(serial!==loadSerial)return;
-  state.cutFiles=cutFiles===true;
+  const {fiscalOnly,ledgerReadAt,serverOffline,copyAt,sessionError,cutFiles}=await getFinanceAvailability(health);
+  if(serial!==loadSerial)return;
+  if(!health&&window.DCARELA_NUBE_URL&&state.data){
+   state.financeChecking=true;
+   return;
+  }
   if(serverOffline){
+   state.financeChecking=true;
    state.error='El servidor principal (Servicios) está desconectado temporalmente y no hay una copia disponible. Reintenta en unos segundos.';
    return;
   }
-  state.copyAt=copyAt||null;
-  if(sessionError){state.data=null;state.error=sessionError;return;}
-  state.fiscalProvisional=fiscalOnly;
-  state.ledgerReadAt=ledgerReadAt;
+  if(sessionError){
+   state.financeChecking=true;
+   if(!silent)state.data=null;
+   state.error=sessionError;
+   return;
+  }
+  const acceptSource=()=>{
+   state.copyAt=copyAt||null;
+   state.fiscalProvisional=fiscalOnly;
+   state.ledgerReadAt=ledgerReadAt;
+   state.cutFiles=cutFiles===true;
+   state.financeChecking=Boolean(window.DCARELA_NUBE_URL && navigator.onLine===false);
+   appliedFinanceHealth=financeHealthKey(health);
+   sourceReady=true;
+  };
   if(fiscalOnly){
    const {user,allowed}=await sessionBusinesses();
    if(serial!==loadSerial)return;
@@ -204,6 +224,7 @@ async function load(opts={}){
    for(const branch of allowed)branches[branch.id]=branch.name;
    state.business=defaultBranchId;state.tab='facturador';state.route='';state.data=null;
    state.error='El libro financiero de esta sucursal sigue en conciliación.';
+   acceptSource();
    return;
   }
   const data=await loadFinance(defaultBranchId);
@@ -214,6 +235,7 @@ async function load(opts={}){
   for(const b of data.authorizedBusinesses)branches[b.id]=(!isLive&&DEMO_BRANCH_NAMES[b.id])?DEMO_BRANCH_NAMES[b.id]:b.name;
   for(const a of data.accounts){const balance=core.effectiveAccountBalance(a,data.movements);if(!Number.isSafeInteger(balance))throw new Error('Saldo fuera de rango o sin verificación para una cuenta.')}
   state.data=data;
+  acceptSource();
   if(!hadData||opts.reset)state.currency='DOP';
   state.historyLoaded=!isLive||Boolean(data.fullHistoryLoaded);
   if(!hadData||!state.search.accountIds.length)state.search.accountIds=data.accounts.map(a=>a.id);
@@ -242,10 +264,40 @@ async function load(opts={}){
   }
  }finally{
   if(serial===loadSerial){
+   financeLoadInFlight=false;
    state.loading=false;
-   if(shouldRender)render(silent?{quiet:true,mainOnly:Boolean(state.modal)}:{});
+   if(shouldRender&&!(opts.reconnect&&isEditingField()))render(silent?{quiet:true,mainOnly:Boolean(state.modal)}:{});
+   if(opts.reconnect)announceFinanceConnection(sourceReady);
   }
  }
+}
+function announceFinanceConnection(ready){
+ const ribbon=document.querySelector('#app .demo-ribbon');
+ if(ribbon)ribbon.outerHTML=renderFinanceRibbon();
+ window.dispatchEvent(new CustomEvent('dcarela:finanzas-connection',{detail:{ready}}));
+}
+async function checkFinanceConnection(){
+ if(!isLive||!window.DCARELA_NUBE_URL||document.hidden||financeHealthInFlight||financeLoadInFlight||
+   !window.DcarelaFirebase?.getCurrentUser?.()?.uid)return;
+ financeHealthInFlight=true;
+ const serial=loadSerial;
+ try{
+  const health=await readFinanceHealth();
+  const key=financeHealthKey(health);
+  if(serial!==loadSerial||financeLoadInFlight)return;
+  if(!key){
+   if(state.data&&!state.financeChecking){state.financeChecking=true;announceFinanceConnection(false);}
+   return;
+  }
+  if(key!==appliedFinanceHealth||state.financeChecking){
+   state.financeChecking=true;
+   announceFinanceConnection(false);
+   await load({health,reconnect:true});
+  }else if(health.primaryConnected){
+   const inbox=window.DcarelaInboxFiscal?.getState?.();
+   if(inbox?.data?.inboxFromCopy||inbox?.activeModal?.payload?.fromCopy)announceFinanceConnection(true);
+  }
+ }finally{financeHealthInFlight=false}
 }
 function liveRibbonText(){
  if(state.copyAt)return 'Copia sin conexión · solo lectura';
@@ -259,10 +311,19 @@ function liveRibbonText(){
  if(bridgeOn)return `Base + CRM en línea`;
  return canRegister()?'Base · Caja y CRM listos':'Solo lectura en este origen';
 }
+function renderFinanceRibbon(){
+ if(!isLive)return `<div class="demo-ribbon"><span><span class="dot"></span><strong>PROTOTIPO</strong> · ${esc(branchDisplayName())}</span><span>Sin conexión real</span></div>`;
+ if(emulatorWritesAllowed())return '<div class="demo-ribbon"><span>Emulador Firebase aislado</span><span>Datos ficticios</span></div>';
+ const when=value=>new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(value));
+ if(state.financeChecking)return `<div class="demo-ribbon" role="status"><span>Comprobando conexión · solo lectura</span><span>${esc(branchDisplayName())}</span></div>`;
+ if(state.copyAt)return `<div class="demo-ribbon" role="status"><span><span class="dot"></span><strong>SERVICIOS SIN CONEXIÓN</strong> · solo lectura · ${esc(branchDisplayName())}</span><span>Copia del ${esc(when(state.copyAt))}</span></div>`;
+ if(state.ledgerReadAt)return `<div class="demo-ribbon"><span>Libro en Servicios · ${esc(branchDisplayName())}</span><span>Copiado el ${esc(when(state.ledgerReadAt))}</span></div>`;
+ return `<div class="demo-ribbon"><span>${window.DCARELA_NUBE_URL?'Libro en Servicios':'Libro financiero'} · ${esc(branchDisplayName())}</span><span id="v3526LiveRibbonRight">${esc(liveRibbonText())}</span></div>`;
+}
 function renderHeader(){return `<header class="topbar"><div class="brand-block"><img class="brand-logo" src="./icons/dcarela-logo.png" width="38" height="38" alt="Logo D’ Carela ${esc(branchDisplayName())}"><div><div class="brand-title">D’ Carela</div><div class="brand-sub">${isPlazaBranch()?'PLAZA ARTESANAL':'CENTRAL'} · FINANZAS</div></div></div><div class="top-actions">
  <button class="round-button theme-toggle" data-do="theme" aria-label="Cambiar a tema ${state.theme==='dark'?'claro':'oscuro'}" title="Cambiar a tema ${state.theme==='dark'?'claro':'oscuro'}">${ico(state.theme==='dark'?'sun':'moon')}</button>
  <button class="round-button${appRefreshing?' is-spinning':''}${appUpdateWaiting?' has-update':''}" data-do="refresh" aria-label="Buscar actualización de la app y actualizar datos" title="Actualizar app, base de datos, Caja y CRM (v${APP_VERSION})">${ico('refresh')}</button>
- </div></header>${!isLive?`<div class="demo-ribbon"><span><span class="dot"></span><strong>PROTOTIPO</strong> · ${esc(branchDisplayName())}</span><span>Sin conexión real</span></div>`:emulatorWritesAllowed()?`<div class="demo-ribbon"><span>Emulador Firebase aislado</span><span>Datos ficticios</span></div>`:state.copyAt?`<div class="demo-ribbon" role="status"><span><span class="dot"></span><strong>SERVICIOS APAGADO</strong> · solo lectura · ${esc(branchDisplayName())}</span><span>Copia del ${esc(new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(state.copyAt)))}</span></div>`:state.ledgerReadAt?`<div class="demo-ribbon"><span>Libro en Servicios · ${esc(branchDisplayName())}</span><span>Copiado el ${esc(new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(state.ledgerReadAt)))}</span></div>`:`<div class="demo-ribbon"><span>${window.DCARELA_NUBE_URL?'Libro en Servicios':'Libro financiero'} · ${esc(branchDisplayName())}</span><span id="v3526LiveRibbonRight">${esc(liveRibbonText())}</span></div>`}`}
+ </div></header>${renderFinanceRibbon()}`}
 function renderBottom(){const nav=[['home','house','Resumen'],['finance','bars','Finanzas'],['debts','clock','Compromisos'],['facturador','receipt','Facturador'],['more','tools','Herramientas']];const selected=state.route?'more':state.tab;
  if(state.authRequired||(isLive&&state.loading&&!state.data))return '';
  return `<nav class="bottom-nav has-facturador" aria-label="Navegación principal">${nav.map(([id,icon,label])=>`<button class="tab-button ${id===selected?'is-active':''}" data-do="tab" data-tab="${id}" ${id===selected?'aria-current="page"':''}><span class="tab-icon">${ico(icon)}</span><span class="tab-label">${label}</span></button>`).join('')}</nav>${state.ledgerReadAt?'':`<button class="fab" data-do="entry" aria-label="Registrar un movimiento" title="Registrar un movimiento">${ico('plus')}</button>`}`}
@@ -2164,8 +2225,15 @@ document.addEventListener('change',handleChange);
 document.addEventListener('input',handleInput);
 document.addEventListener('submit',handleSubmit);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.modal)closeModal();const zone=e.target.closest?.('[data-swipe]');if(zone&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();stepSwipe(zone.dataset.swipe,e.key==='ArrowLeft'?1:-1)}});
-// Sin recarga automática al volver a primer plano: evita perder formularios, scroll
-// o estado del usuario. La actualización de datos/versión queda bajo demanda en el botón Actualizar.
+// La comprobación de conexión no recarga la aplicación ni busca una nueva versión.
+if(isLive && window.DCARELA_NUBE_URL){
+ setInterval(checkFinanceConnection,25000);
+ window.addEventListener('focus',checkFinanceConnection);
+ window.addEventListener('online',checkFinanceConnection);
+ window.addEventListener('offline',()=>{
+  if(state.data){state.financeChecking=true;announceFinanceConnection(false);}
+ });
+}
 if('serviceWorker' in navigator&&location.protocol!=='file:'&&!emulatorWritesAllowed()){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{swRegistration=reg;watchAppUpdate(reg);reg.update().catch(()=>{});}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{triggerSingleUpdateReload();});
@@ -2217,5 +2285,5 @@ function applyDemoCut(cut={},opts={}){
 window.DcarelaFinanzasReload=()=>load({silent:Boolean(state.data)});
 window.DcarelaMotionRefresh=(scope,opts)=>{choreographElements(scope,opts);animateCountUps(scope);};
 window.DcarelaAppleMotion={presets:motionPresets,reducedMotion:motionReduced,springProgress:appleSpringProgress,stop:motionStop,stopInside:motionStopInside,motion:appleMotion,reveal:motionReveal,pop:motionPop,glassExpand:motionGlassExpand,revealText:motionRevealText,enterScreen:motionEnterScreen,count:motionCount,animateCountUps,wrapMotionWords,applyApplePress,stopScopeAnimations};
-window.DcarelaFinanzasActions={openTab,openRoute,openPrefilledEntry,applyDemoCut,setTheme,render,checkAndApplyAppUpdate,APP_VERSION,branchDisplayName,isPlazaBranch,getSnapshot:()=>({state,isLive,canWriteCuts:!isLive||canRegister(),canReviewPosCuts:!state.copyAt&&canReviewPosCuts(),accounts:accounts(),categories:cats(),business:state.business,branchAppKind,branchDisplayName:branchDisplayName(),moreItems})};
+window.DcarelaFinanzasActions={openTab,openRoute,openPrefilledEntry,applyDemoCut,setTheme,render,checkAndApplyAppUpdate,APP_VERSION,branchDisplayName,isPlazaBranch,getSnapshot:()=>({state,isLive,canWriteCuts:!isLive||(!state.copyAt&&!state.financeChecking&&canRegister()),canReviewPosCuts:!state.copyAt&&!state.financeChecking&&canReviewPosCuts(),accounts:accounts(),categories:cats(),business:state.business,branchAppKind,branchDisplayName:branchDisplayName(),moreItems})};
 load();
