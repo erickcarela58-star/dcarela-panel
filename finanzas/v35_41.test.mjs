@@ -146,22 +146,22 @@ test('v35.69 updates service worker and asset query strings consistently across 
   const appJs = read('app.js');
   const inboxJs = read('v35-26-inbox-fiscal.js');
 
-  assert.match(appJs, /const APP_VERSION='35.71'/);
-  assert.match(appJs, /\.\/apple-motion\.mjs\?v=35.71/);
-  assert.match(appJs, /\.\/data-source\.js\?v=35.71/);
-  assert.match(appJs, /\.\/demo-data\.js\?v=35.71/);
-  assert.match(inboxJs, /\.\/apple-motion\.mjs\?v=35.71/);
-  assert.match(inboxJs, /\.\/cut-review\.js\?v=35.71/);
-  assert.match(inboxJs, /\.\/data-source\.js\?v=35.71/);
-  assert.match(inboxJs, /v35-26-category-emojis\.js\?v=35.71/);
+  assert.match(appJs, /const APP_VERSION='35.72'/);
+  assert.match(appJs, /\.\/apple-motion\.mjs\?v=35.72/);
+  assert.match(appJs, /\.\/data-source\.js\?v=35.72/);
+  assert.match(appJs, /\.\/demo-data\.js\?v=35.72/);
+  assert.match(inboxJs, /\.\/apple-motion\.mjs\?v=35.72/);
+  assert.match(inboxJs, /\.\/cut-review\.js\?v=35.72/);
+  assert.match(inboxJs, /\.\/data-source\.js\?v=35.72/);
+  assert.match(inboxJs, /v35-26-category-emojis\.js\?v=35.72/);
   assert.match(inboxJs, /uiState\.mode === 'demo' \? normalizeInbox\(linker\(\)\.buildDemoInboxData\(\)\) : normalizeInbox\(/);
-  assert.match(swJs, /\/\/ DCARELA_PWA_VERSION: 35.71/);
-  assert.match(swJs, /const CACHE = 'dcarela-finanzas-v35-71'/);
+  assert.match(swJs, /\/\/ DCARELA_PWA_VERSION: 35.72/);
+  assert.match(swJs, /const CACHE = 'dcarela-finanzas-v35-72'/);
   for (const file of ['app.css', 'apple-motion.css', 'apple-motion.mjs', 'monochrome-glass-v35.css', 'v35-26-motion.css', 'app.js', 'data-source.js', 'demo-data.js', 'v35-26-category-emojis.js', 'v35-26-inbox-fiscal.js', 'cut-review.js']) {
-    assert.ok(swJs.includes(`'./${file}?v=35.71'`), `sw.js missing cache bust for ${file}`);
+    assert.ok(swJs.includes(`'./${file}?v=35.72'`), `sw.js missing cache bust for ${file}`);
   }
   for (const html of [indexHtml, plazaHtml]) {
-    assert.ok(html.includes('v=35.71'), 'HTML missing v=35.71 query params');
+    assert.ok(html.includes('v=35.72'), 'HTML missing v=35.72 query params');
     assert.doesNotMatch(html, /\?v=35\.56\b/);
   }
 });

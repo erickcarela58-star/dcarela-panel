@@ -1,5 +1,5 @@
 /* Lista «Por revisar»: facturas captadas (WhatsApp o correo) y cortes pendientes que trae pwaFinanceInbox.
-   Es de SOLO LECTURA: el HTML no lleva controles, enlaces ni atributos de acción, y todo texto se escapa.
+   La bandeja «Por revisar» es de solo lectura. El modal de cortes puede solicitar un control propio.
    Los nombres de campo del servidor son los de capta-facturas.cjs y correo-captura.cjs. */
 
 const MAX_CAPTURES = 60;
@@ -13,6 +13,7 @@ const CUT_STATUS = {
   mismatch_reported: 'Diferencia reportada',
   awaiting_panel_reconciliation: 'Pendiente de conciliación',
 };
+const completedCuts = new Set(['validated', 'validated_with_difference', 'confirmed']);
 
 const text = (value) => (typeof value === 'string' ? value.trim().slice(0, MAX_TEXT) : '');
 const cents = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : null);
@@ -78,7 +79,7 @@ export function readInvoiceCaptures(source) {
 
 export function pendingReviewCuts(data) {
   return (Array.isArray(data?.cuts) ? data.cuts : [])
-    .filter((cut) => cut && cut.status !== 'validated' && cut.status !== 'confirmed');
+    .filter((cut) => cut && !completedCuts.has(cut.status));
 }
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -171,7 +172,7 @@ function cutTitle(cut) {
   return cut.turnoId ? 'Corte de turno' : String(cut.title || 'Corte');
 }
 
-function cutHtml(cut, { esc, money }) {
+function cutHtml(cut, { esc, money, allowPosReview = false }) {
   const amounts = [cut.systemCentavos, cut.reportedCentavos, cut.differenceCentavos];
   const complete = cut.amountsComplete === true && amounts.every(Number.isSafeInteger)
     && cut.reportedCentavos - cut.systemCentavos === cut.differenceCentavos;
@@ -183,7 +184,10 @@ function cutHtml(cut, { esc, money }) {
       : [['Importes', 'Importes incompletos o que no cuadran: verifique en Caja']]),
   ];
   const when = [cut.date, cut.cutTime].filter(Boolean).join(' · ') || 'Sin fecha';
-  return cardHtml(cutTitle(cut), when, linesHtml(lines, esc), esc);
+  const canReview = allowPosReview && complete && cut.kind === 'pos_cut' && cut.id
+    && cut.updatedAt && ['pending_review','needs_review'].includes(cut.status);
+  const action = canReview ? `<button type="button" class="secondary-btn" data-pos-cut-review="${esc(cut.id)}">${cut.differenceCentavos ? 'Validar con diferencia' : 'Validar corte'}</button>` : '';
+  return cardHtml(cutTitle(cut), when, linesHtml(lines, esc) + action, esc);
 }
 
 const noteHtml = (message) => `<p class="soft-note">${message}</p>`;

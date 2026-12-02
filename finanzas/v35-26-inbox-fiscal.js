@@ -1,6 +1,6 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.71';
-import { loadFacturadorSales } from './data-source.js?v=35.71';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.71';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.72';
+import { loadFacturadorSales } from './data-source.js?v=35.72';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.72';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -9,7 +9,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.71';
+} from './apple-motion.mjs?v=35.72';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -559,6 +559,10 @@ function normalizeInbox(raw) {
     if (![expected, counted, difference].every(Number.isSafeInteger) || counted - expected !== difference) return [];
     return [{ ...cut, expected_centavos: expected, counted_centavos: counted, difference_centavos: difference }];
   }).slice(0, 30) : [];
+  const reviewedCuts = Array.isArray(src.reviewedCuts) ? src.reviewedCuts.filter((cut) =>
+    ['validated','validated_with_difference'].includes(cut?.review_status)
+    && [cut.expected_centavos,cut.counted_centavos,cut.difference_centavos].every(Number.isSafeInteger)
+    && cut.counted_centavos-cut.expected_centavos===cut.difference_centavos).slice(0,60) : [];
 
   const consumptions = Array.isArray(src.consumptions) ? src.consumptions.map((c) => {
     const merchant = c.merchant || c.comercio || 'Consumo tarjeta';
@@ -717,6 +721,8 @@ function normalizeInbox(raw) {
     counts,
     cuts,
     recentCuts,
+    reviewedCuts,
+    reviewedCutsError: src.reviewedCutsError === true,
     ...readInvoiceCaptures(src),
     consumptions,
     paymentAlerts,
@@ -2312,6 +2318,19 @@ function recentCutsHtml(data) {
       </div>`).join('')}`;
 }
 
+function reviewedCutsHtml(data) {
+  if (data.reviewedCutsError) return '<p class="soft-note">No se pudieron cargar los cortes revisados.</p>';
+  if (!data.reviewedCuts?.length) return '';
+  return `<details class="card" style="padding:12px;margin-top:14px">
+    <summary><strong>Cortes revisados (${data.reviewedCuts.length})</strong></summary>
+    ${data.reviewedCuts.map(cut => `<div class="v3526-list-row"><div>
+      <b>${esc(formatCutDate(cut.closed_at || ''))}${cut.report_code ? ' · '+esc(cut.report_code) : ''}</b>
+      <div class="soft-note">${cut.review_status==='validated_with_difference'||cut.difference_centavos ? 'Validado con diferencia' : 'Validado'}</div>
+    </div><div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos,'DOP')}</strong>
+      <div class="${cut.difference_centavos?'expense-text':'income-text'}">Dif. ${fmtMoney(cut.difference_centavos,'DOP')}</div>
+    </div></div>`).join('')}</details>`;
+}
+
 function renderModalRoot() {
   const existingRoot = document.getElementById('v3526ModalRoot');
   const prevModalType = existingRoot?.dataset?.modalType || '';
@@ -2352,12 +2371,16 @@ function renderModalRoot() {
       { data: uiState.data, error: uiState.error, copyAt: snap.state?.copyAt || null },
       { esc, money: fmtMoney },
     );
+    if(snap.canReviewPosCuts&&data.cuts.some(cut=>cut.kind==='pos_cut')){
+      bodyHtml='<button type="button" class="secondary-btn" data-jump-modal="cuts">Abrir revisión de cortes</button>'+bodyHtml;
+    }
   } else if (isCutModal && !cutActions) {
     titleText = 'Cortes de Caja';
     titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
-      <div class="notice" role="status">Solo lectura. Los cortes se pueden consultar aquí.</div>
-      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney })}${recentCutsHtml(data)}`;
+      <div class="notice" role="status">${snap.canReviewPosCuts && !uiState.error ? 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.' : 'Solo lectura. Los cortes se pueden consultar aquí.'}</div>
+      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, allowPosReview: snap.canReviewPosCuts && !uiState.error })}
+      ${reviewedCutsHtml(data)}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
@@ -2414,7 +2437,7 @@ function renderModalRoot() {
         </div>
       </div>
     `; }).join('')}` : `<div class="notice">No hay cortes pendientes de revisión en esta sucursal.</div>`}`;
-    bodyHtml += recentCutsHtml(data);
+    bodyHtml += reviewedCutsHtml(data)+recentCutsHtml(data);
   } else if (type === 'cut-review') {
     const cut = data.cuts.find((x) => x.id === payload?.id);
     if (!cut) { closeModal(); return; }
@@ -2759,6 +2782,27 @@ function bindModalEvents(root, payload) {
   });
   root.querySelectorAll('[data-jump-route]').forEach((b) => {
     b.onclick = () => { closeModal(); openNativeRoute(b.dataset.jumpRoute); };
+  });
+  root.querySelectorAll('[data-pos-cut-review]').forEach(btn=>{
+    btn.onclick=async()=>{
+      if(!appSnapshot().canReviewPosCuts||uiState.error||btn.disabled)return;
+      const cut=uiState.data?.cuts.find(row=>row.id===btn.dataset.posCutReview);
+      if(!cut||cut.kind!=='pos_cut')return;
+      btn.disabled=true;
+      try{
+        const res=await apiCall({action:'pwaReviewPosCut',id:cut.id,observed_updated_at:cut.updatedAt,
+          observed_expected_centavos:cut.systemCentavos,observed_counted_centavos:cut.reportedCentavos,
+          acknowledge_difference:cut.differenceCentavos!==0});
+        if(!res?.ok)throw new Error('El servidor no confirmó la revisión.');
+        cut.status=res.status;
+        showToast(res.status==='validated_with_difference'?'Corte validado con diferencia.':'Corte validado.');
+        await loadInbox(false,{force:true});
+        if(uiState.activeModal?.type==='cuts')renderModalRoot();
+      }catch(err){
+        btn.disabled=false;
+        showToast(err?.message||'No se pudo validar el corte.',true);
+      }
+    };
   });
 
   async function submitCutDecision(cut, decision, note = '', btn = null, { stayOpenIfRemaining = true, manualAmountCentavos = null, acceptDiscrepancy = false } = {}) {
@@ -3543,7 +3587,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.71';
+    sc.src = './v35-26-category-emojis.js?v=35.72';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

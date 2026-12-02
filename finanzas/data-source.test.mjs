@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 globalThis.location = {search:'?mode=live',hostname:'localhost'};
 globalThis.window = {};
 const source = await readFile(new URL('./data-source.js', import.meta.url), 'utf8');
-const {authorizedBusinesses, sessionBusinesses, loadFinance, loadFacturadorSales, loadLiveConnectivity, commitAction, canRegister, canCancelMovement, getTerminalReceipt, getFinanceAvailability, terminalsSupportCancel, refreshCancelAvailability, MIN_CAJA_CANCEL_VERSION} =
+const {authorizedBusinesses, sessionBusinesses, loadFinance, loadFacturadorSales, loadLiveConnectivity, commitAction, canRegister, canReviewPosCuts, canCancelMovement, getTerminalReceipt, getFinanceAvailability, terminalsSupportCancel, refreshCancelAvailability, MIN_CAJA_CANCEL_VERSION} =
   await import(`data:text/javascript,${encodeURIComponent(source)}`);
 
 function mock(overrides={}) {
@@ -216,8 +216,10 @@ test('el libro cotejado conserva Facturador y bloquea escrituras hasta confirmar
     globalThis.fetch=async()=>Response.json(health);
     assert.deepEqual(await getFinanceAvailability(),{fiscalOnly:true,ledgerReadAt:null});
     health.financeLedgerReadAt=ledgerReadAt;
+    health.financePosCutReview=true;
     assert.deepEqual(await getFinanceAvailability(),{fiscalOnly:false,ledgerReadAt});
     assert.equal(canRegister(),false);
+    assert.equal(canReviewPosCuts(),true);
     await assert.rejects(commitAction('fin.movement.create','central','pending-cutover',{requestId:'pending-cutover'}),/PWA oficial/);
     health.productionCutover=true;
     assert.deepEqual(await getFinanceAvailability(),{fiscalOnly:false,ledgerReadAt:null});
@@ -225,6 +227,7 @@ test('el libro cotejado conserva Facturador y bloquea escrituras hasta confirmar
     health.primaryConnected=false;
     await getFinanceAvailability();
     assert.equal(canRegister(),false);
+    assert.equal(canReviewPosCuts(),false);
   } finally {
     Object.assign(location,before.location);
     delete location.protocol;

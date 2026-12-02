@@ -13,6 +13,8 @@ const isOfficialFinance = () => OFFICIAL_FINANCE_HOSTS.has(location.hostname)
   && location.protocol === 'https:'
   && window.__DCARELA_FIREBASE_CONFIG?.projectId === 'erikccarela';
 let localWritesEnabled = false;
+let localPosCutReviewEnabled = false;
+export const canReviewPosCuts = () => isLive && isOfficialFinance() && localPosCutReviewEnabled;
 export const canRegister = () => isLive && (isIsolatedEmulator() ||
   isOfficialFinance() && (!window.DCARELA_NUBE_URL || localWritesEnabled));
 // Caja 1.0.77 no aplica revisiones de estado del mismo ledgerId: una anulación dejaría
@@ -108,6 +110,7 @@ export async function getFinanceAvailability() {
   const unavailable = {fiscalOnly:false, ledgerReadAt:null};
   if (!isLive || !window.DCARELA_NUBE_URL) return unavailable;
   localWritesEnabled = false;
+  localPosCutReviewEnabled = false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
   try {
@@ -117,6 +120,7 @@ export async function getFinanceAvailability() {
     const status = await response.json();
     const connected = status.primaryConnected === true;
     localWritesEnabled = connected && status.productionCutover === true;
+    localPosCutReviewEnabled = connected && status.financePosCutReview === true;
     const ledgerReadAt = typeof status.financeLedgerReadAt === 'string' && Number.isFinite(Date.parse(status.financeLedgerReadAt))
       ? status.financeLedgerReadAt : null;
     if (!connected) {
