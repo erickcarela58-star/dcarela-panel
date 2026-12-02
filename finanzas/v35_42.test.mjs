@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(DIR, file), 'utf8');
 
 test('v35.42 service worker avoids mid-session skipWaiting when active worker already exists', async () => {
   const swCode = read('sw.js');
-  assert.match(swCode, /const CACHE = 'dcarela-finanzas-v35-73'/);
+  assert.match(swCode, /const CACHE = 'dcarela-finanzas-v35-74'/);
 
   function bootSw(hasActiveWorker) {
     const handlers = {};
@@ -80,7 +80,7 @@ test('v35.42 HTML pre-paint theme script reads dcarela-mm-theme correctly for Ce
 
 test('v35.51 eliminates unsolicited reloads and scopes button updates cleanly in app.js', () => {
   const appJs = read('app.js');
-  assert.match(appJs, /const APP_VERSION='35.73';/);
+  assert.match(appJs, /const APP_VERSION='35.74';/);
 
   // 1) No automatic visibilitychange background reload
   assert.doesNotMatch(appJs, /addEventListener\('visibilitychange'/);
@@ -242,7 +242,7 @@ test('v35.51 confirma cortes de forma optimista + force-reload sin raza de concu
   assert.ok(startIdx >= 0 && endIdx > startIdx, 'loadInbox function bounds not found');
   const loadInboxSrc = inboxJs.slice(startIdx, endIdx);
 
-  function harness({ mode = 'demo', user = null, apiDelayMs = 0, financeState = {} } = {}) {
+  function harness({ mode = 'demo', user = null, apiDelayMs = 0, financeState = {}, readings = [], timers = [] } = {}) {
     let apiCount = 0;
     let ribbonUpdates = 0;
     let scheduleCount = 0;
@@ -273,6 +273,14 @@ test('v35.51 confirma cortes de forma optimista + force-reload sin raza de concu
       },
       updateLiveRibbonDOM: () => { ribbonUpdates += 1; },
       scheduleSync: () => { scheduleCount += 1; },
+      appSnapshot: () => ({ business: 'dcarela' }),
+    };
+    if (readings.length) ctx.setTimeout = fn => timers.push(fn);
+    const serverCall = ctx.apiCall;
+    ctx.apiCall = async payload => {
+      const result = await serverCall(payload);
+      if (payload.action === 'pwaFinanceInbox' && readings.length) return readings.shift();
+      return result;
     };
     vm.runInNewContext(loadInboxSrc, ctx);
     return { ctx, uiState, stats: () => ({ apiCount, ribbonUpdates, scheduleCount }) };
@@ -311,6 +319,19 @@ test('v35.51 confirma cortes de forma optimista + force-reload sin raza de concu
   const copied = harness({ mode: 'live', user: { uid: 'u1' }, financeState: { ledgerReadAt: '2026-11-21T10:14:22.806Z' } });
   await copied.ctx.loadInbox();
   assert.equal(copied.stats().apiCount, 3, 'la lectura del buzón sigue activa con libro copiado');
+
+  const timers = [];
+  const retry = harness({ mode: 'live', user: { uid: 'u1' }, timers, readings: [
+    { ok: true, cuts: [{ id: 'c1' }], inboxFromCopy: true }, { ok: true, cuts: [], inboxFromCopy: false },
+  ] });
+  await retry.ctx.loadInbox();
+  assert.equal(retry.uiState.data.inboxFromCopy, true);
+  assert.equal(timers.length, 1);
+  timers.shift()();
+  await retry.uiState.inboxInFlight;
+  assert.equal(retry.uiState.data.inboxFromCopy, false);
+  assert.equal(retry.uiState.data.cuts.length, 0);
+  assert.equal(timers.length, 0);
 });
 
 test('v35.52 formatea COP como Col$, convierte COP/EUR a DOP sin 1:1 y filtra notificaciones de consumo fuera de Pendientes de Correo', () => {

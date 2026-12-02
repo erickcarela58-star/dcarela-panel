@@ -85,18 +85,19 @@ export function pendingReviewCuts(data) {
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 // `cutsAlone`: en solo lectura no hay tarjeta de cortes, así que los pendientes por sí solos también llevan a esta lista.
-export function reviewCardText(data, { cutsAlone = false } = {}) {
+export function reviewCardText(data, { cutsAlone = false, fromCopy = data?.inboxFromCopy } = {}) {
   if (!data) return null;
   const cuts = pendingReviewCuts(data).length;
   const cutsText = plural(cuts, 'corte por revisar', 'cortes por revisar');
+  const detail = fromCopy ? 'Cortes en la copia' : cutsText;
   if (data.invoiceCapturesState === 'error') {
-    return { title: 'Facturas captadas sin leer', detail: `No se sabe cuántas hay · ${cutsText}` };
+    return { title: 'Facturas captadas sin leer', detail: `No se sabe cuántas hay · ${detail}` };
   }
   const total = data.invoiceCapturesTotal ?? data.invoiceCaptures?.length ?? 0;
   if (!total) {
-    return cutsAlone && cuts ? { title: cutsText, detail: 'Solo lectura: no se mueve dinero' } : null;
+    return cutsAlone && cuts ? { title: fromCopy ? `Cortes en la copia (${cuts})` : cutsText, detail: 'Solo lectura: no se mueve dinero' } : null;
   }
-  return { title: plural(total, 'factura captada por revisar', 'facturas captadas por revisar'), detail: `Sin registrar como gasto · ${cutsText}` };
+  return { title: plural(total, 'factura captada por revisar', 'facturas captadas por revisar'), detail: `Sin registrar como gasto · ${detail}` };
 }
 
 function formatWhen(value) {
@@ -209,21 +210,23 @@ function invoicesSection(data, deps) {
   return sectionHtml(`Facturas y recibos captados (${total ?? items.length})`, clipped + items.map((item) => captureHtml(item, deps)).join(''));
 }
 
-export function renderPendingCutsHtml(data, deps) {
+export function renderPendingCutsHtml(data, {fromCopy = data?.inboxFromCopy, ...deps}) {
   const cuts = pendingReviewCuts(data);
+  const title = fromCopy ? 'Cortes en la copia' : 'Cortes por revisar';
   if (!data || (!cuts.length && Number(data.counts?.cuts) > 0)) {
-    return sectionHtml('Cortes por revisar', noteHtml('El detalle de los cortes todavía no está disponible.'));
+    return sectionHtml(title, noteHtml('El detalle de los cortes todavía no está disponible.'));
   }
-  if (!cuts.length) return sectionHtml('Cortes por revisar', noteHtml('No hay cortes por revisar en esta lectura.'));
-  return sectionHtml(`Cortes por revisar (${cuts.length})`, cuts.map((cut) => cutHtml(cut, deps)).join(''));
+  if (!cuts.length) return sectionHtml(title, noteHtml(fromCopy ? 'La copia no contiene cortes por revisar.' : 'No hay cortes por revisar en esta lectura.'));
+  const safeDeps = fromCopy ? {...deps, allowPosReview: false} : deps;
+  return sectionHtml(`${title} (${cuts.length})`, cuts.map(cut => cutHtml(cut, safeDeps)).join(''));
 }
 
-export function renderReviewQueueHtml({ data, error, copyAt }, deps) {
+export function renderReviewQueueHtml({ data, error, copyAt, fromCopy = Boolean(copyAt) || data?.inboxFromCopy }, deps) {
   const { esc } = deps;
   const intro = noteHtml('Solo lectura. Estar en esta lista no registra nada: una factura captada no está registrada como gasto ni entra al 606. Antes de anotar un gasto, compruebe que no esté ya anotado.');
   const copy = copyAt
     ? `<div class="notice" role="status">Copia sin conexión del ${esc(formatWhen(String(copyAt)))}: lo captado después no aparece.</div>`
-    : '';
+    : (fromCopy ? '<div class="notice" role="status">Esta bandeja muestra la copia de Finanzas.</div>' : '');
   if (!data) {
     const cause = error ? `<div class="notice warning" role="alert">${esc(error)}</div>` : '';
     return `${intro}${copy}${cause}${noteHtml('Todavía no se ha podido leer el buzón: no se sabe cuántos hay por revisar.')}`;
@@ -231,7 +234,7 @@ export function renderReviewQueueHtml({ data, error, copyAt }, deps) {
   const stale = error
     ? `<div class="notice warning" role="alert">No se pudo actualizar (${esc(error)}). Esto es de una lectura anterior.</div>`
     : '';
-  const cuts = renderPendingCutsHtml(data, deps);
+  const cuts = renderPendingCutsHtml(data, {...deps, fromCopy});
   const invoices = invoicesSection(data, deps);
   const sections = pendingReviewCuts(data).length ? cuts + invoices : invoices + cuts;
   return `${intro}${copy}${stale}${sections}`;

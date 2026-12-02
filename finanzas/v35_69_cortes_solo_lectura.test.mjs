@@ -193,13 +193,28 @@ test('35.69 con escritura habilitada la tarjeta y la apertura automática siguen
   assert.equal(h.stats().created, 1);
 });
 
-test('35.69 en solo lectura los cortes solos también muestran la tarjeta hacia Por revisar', () => {
+test('en solo lectura los cortes solos siguen visibles y una copia no se presenta como pendiente actual', () => {
   const data = { cuts: [{ id: 'c1', status: 'pending_review' }], invoiceCaptures: [], invoiceCapturesTotal: 0, invoiceCapturesState: 'ok' };
   assert.equal(reviewCardText(data), null);
   assert.match(reviewCardText(data, { cutsAlone: true }).title, /^1 corte por revisar$/);
   assert.match(reviewCardText({ ...data, invoiceCapturesState: 'missing' }, { cutsAlone: true }).title, /^1 corte por revisar$/);
   assert.equal(reviewCardText({ ...data, cuts: [] }, { cutsAlone: true }), null);
-  assert.match(read('v35-26-inbox-fiscal.js'), /reviewCardText\(uiState\.data, \{ cutsAlone: !cutActionsAllowed\(\) \}\)/);
+  assert.equal(reviewCardText({ ...data, inboxFromCopy: true }, { cutsAlone: true }).title, 'Cortes en la copia (1)');
+  const copied = { ...data, inboxFromCopy: true, invoiceCapturesTotal: 12 };
+  assert.equal(reviewCardText(copied).detail, 'Sin registrar como gasto · Cortes en la copia');
+});
+
+test('la copia de la bandeja no habilita controles aunque el principal haya anunciado escritura', () => {
+  open('cuts', true);
+  const state = inbox.getState();
+  const input = payload();
+  input.cuts = input.cuts.map(cut => ({ ...cut, id: `copia-${cut.id}`, kind: 'pos_cut', status: 'pending_review' }));
+  state.data = inbox.normalizeInbox({ ...input, inboxFromCopy: true, inboxCopyAt: '2026-12-02T20:54:00Z' });
+  inbox.openModal('cuts');
+  assertNoCutActions(modalRoot.innerHTML);
+  assert.doesNotMatch(modalRoot.innerHTML, /data-pos-cut-review/);
+  assert.match(modalRoot.innerHTML, /Cortes en la copia \(2\)/);
+  assert.doesNotMatch(modalRoot.innerHTML, /Cortes por revisar \(2\)/);
 });
 
 test('35.69 el permiso de cortes es el de escritura real y se revisa al terminar cada lectura', () => {

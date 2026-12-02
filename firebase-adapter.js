@@ -3015,6 +3015,11 @@
         error.detail = result.detail || null;
         throw error;
       }
+      if (body.action === 'pwaFinanceInbox') {
+        const inboxFromCopy = response.headers.get('X-Dcarela-Source') === 'finance-copy';
+        const stamp = inboxFromCopy ? response.headers.get('X-Dcarela-Copy-At') : null;
+        return { ...result, inboxFromCopy, inboxCopyAt: stamp && Number.isFinite(Date.parse(stamp)) ? stamp : null };
+      }
       return result;
     }
   };

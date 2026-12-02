@@ -1,6 +1,6 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.73';
-import { loadFacturadorSales } from './data-source.js?v=35.73';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.73';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.74';
+import { loadFacturadorSales } from './data-source.js?v=35.74';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.74';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -9,7 +9,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.73';
+} from './apple-motion.mjs?v=35.74';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -717,6 +717,8 @@ function normalizeInbox(raw) {
 
   return {
     ok: true,
+    inboxFromCopy: src.inboxFromCopy === true,
+    inboxCopyAt: src.inboxCopyAt || null,
     cash_reconciled_at: cashReconciledMs > 0 ? new Date(cashReconciledMs).toISOString() : null,
     counts,
     cuts,
@@ -788,6 +790,7 @@ async function loadInbox(forceRefreshRates = false, opts = {}) {
   uiState.ecosystemError = '';
   let run = null;
   let settled = false;
+  let inboxSourceChanged = false;
   const execute = async () => {
     try {
       if (uiState.mode === 'demo') {
@@ -804,7 +807,17 @@ async function loadInbox(forceRefreshRates = false, opts = {}) {
           apiCall({ action: 'pwaPushConfig' }),
         ]);
         if (inboxSettled.status === 'fulfilled') {
-          uiState.data = normalizeInbox(inboxSettled.value);
+          const next = normalizeInbox(inboxSettled.value);
+          inboxSourceChanged = (uiState.data?.inboxFromCopy === true) !== (next.inboxFromCopy === true);
+          uiState.data = next;
+          if (uiState.data.inboxFromCopy && !finance?.copyAt && opts.retryCopy !== false) {
+            const business = appSnapshot().business;
+            setTimeout(() => {
+              if (uiState.data?.inboxFromCopy && appSnapshot().business === business) {
+                loadInbox(false, { retryCopy: false });
+              }
+            }, 2500);
+          }
         } else {
           uiState.error = inboxSettled.reason?.message || 'No se pudo consultar el buzón.';
         }
@@ -827,6 +840,7 @@ async function loadInbox(forceRefreshRates = false, opts = {}) {
       uiState.ecosystemLoading = false;
       updateLiveRibbonDOM();
       scheduleSync();
+      if (inboxSourceChanged && ['review', 'cuts'].includes(uiState.activeModal?.type)) renderModalRoot();
     }
   };
   run = execute();
@@ -917,7 +931,8 @@ function openNativePrefilled(opts) {
 
 // La ventana de cortes solo ofrece acciones con permiso de escritura comprobado; sin ese dato queda en solo lectura. La demo solo simula.
 function cutActionsAllowed() {
-  return uiState.mode === 'demo' || appSnapshot().canWriteCuts === true;
+  const snap = appSnapshot();
+  return uiState.mode === 'demo' || (!uiState.data?.inboxFromCopy && !snap.state?.copyAt && snap.canWriteCuts === true);
 }
 
 function syncCutModalAccess() {
@@ -1015,7 +1030,8 @@ function enhanceHeaderAndQuickActions() {
 
 function renderReviewCard() {
   const view = currentViewKey();
-  const copy = reviewCardText(uiState.data, { cutsAlone: !cutActionsAllowed() });
+  const copy = reviewCardText(uiState.data, { cutsAlone: !cutActionsAllowed(),
+    fromCopy: uiState.data?.inboxFromCopy || Boolean(appSnapshot().state?.copyAt) });
   let card = document.getElementById('v3569ReviewCard');
   const anchor = view === 'home'
     ? document.querySelector('main.page .metric-grid')
@@ -2351,13 +2367,16 @@ function renderModalRoot() {
   let bodyHtml = '';
   const isCutModal = type === 'cuts' || type === 'cut-review';
   const cutActions = isCutModal && cutActionsAllowed();
+  const copyAt = data.inboxCopyAt || snap.state?.copyAt || null;
+  const inboxFromCopy = data.inboxFromCopy || Boolean(copyAt);
+  const canReviewPos = snap.canReviewPosCuts && !inboxFromCopy && !uiState.error;
 
   if (type === 'alerts-hub') {
     titleText = 'Centro de avisos financieros';
     titleHtml = `${ae('🔔', 18)} <span>Centro de avisos financieros</span>`;
     const c = data.counts || {};
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los avisos: ${esc(uiState.error)}</div>` : ''}
-      <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Cortes TPV y Caja</b><div style="font-size:12px;opacity:.75">${c.cuts || 0} pendientes · ${data.recentCuts?.length || 0} cierres sincronizados</div></div><button type="button" class="primary-btn" data-jump-modal="cuts">Ver cortes</button></div>
+      <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Cortes TPV y Caja</b><div style="font-size:12px;opacity:.75">${inboxFromCopy ? 'Datos de la copia' : `${c.cuts || 0} pendientes`} · ${data.recentCuts?.length || 0} cierres sincronizados</div></div><button type="button" class="primary-btn" data-jump-modal="cuts">Ver cortes</button></div>
       <div class="v3526-list-row"><div><b>${ae('📑', 14)} Por revisar: facturas y cortes</b><div style="font-size:12px;opacity:.75">Lista de solo lectura; no registra nada</div></div><button type="button" class="secondary-btn" data-jump-modal="review">Ver lista</button></div>
       <div class="v3526-list-row"><div><b>${ae('💳', 14)} Consumos y compras USD</b><div style="font-size:12px;opacity:.75">Tasa web del banco vinculado + auto-débito</div></div><button type="button" class="primary-btn" data-jump-modal="consumptions">${c.consumptions || 0} revisar</button></div>
       <div class="v3526-list-row"><div><b>${ae('⏰', 14)} Alertas de pagos</b><div style="font-size:12px;opacity:.75">Vencimientos de hoy y próximos</div></div><button type="button" class="primary-btn" data-jump-modal="alerts">${c.paymentAlerts || 0} ver</button></div>
@@ -2368,18 +2387,18 @@ function renderModalRoot() {
     titleText = 'Por revisar';
     titleHtml = `${ae('📑', 18)} <span>Por revisar</span>`;
     bodyHtml = renderReviewQueueHtml(
-      { data: uiState.data, error: uiState.error, copyAt: snap.state?.copyAt || null },
+      { data: uiState.data, error: uiState.error, copyAt, fromCopy: inboxFromCopy },
       { esc, money: fmtMoney },
     );
-    if(snap.canReviewPosCuts&&data.cuts.some(cut=>cut.kind==='pos_cut')){
+    if(canReviewPos&&data.cuts.some(cut=>cut.kind==='pos_cut')){
       bodyHtml='<button type="button" class="secondary-btn" data-jump-modal="cuts">Abrir revisión de cortes</button>'+bodyHtml;
     }
   } else if (isCutModal && !cutActions) {
     titleText = 'Cortes de Caja';
     titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
-      <div class="notice" role="status">${snap.canReviewPosCuts && !uiState.error ? 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.' : 'Solo lectura. Los cortes se pueden consultar aquí.'}</div>
-      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, allowPosReview: snap.canReviewPosCuts && !uiState.error })}
+      <div class="notice" role="status">${canReviewPos ? 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.' : (inboxFromCopy ? 'Copia de Finanzas · solo lectura.' : 'Solo lectura. Los cortes se pueden consultar aquí.')}</div>
+      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos })}
       ${reviewedCutsHtml(data)}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
@@ -2785,7 +2804,7 @@ function bindModalEvents(root, payload) {
   });
   root.querySelectorAll('[data-pos-cut-review]').forEach(btn=>{
     btn.onclick=async()=>{
-      if(!appSnapshot().canReviewPosCuts||uiState.error||btn.disabled)return;
+      if(!appSnapshot().canReviewPosCuts||uiState.data?.inboxFromCopy||uiState.error||btn.disabled)return;
       const cut=uiState.data?.cuts.find(row=>row.id===btn.dataset.posCutReview);
       if(!cut||cut.kind!=='pos_cut')return;
       btn.disabled=true;
@@ -3587,7 +3606,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.73';
+    sc.src = './v35-26-category-emojis.js?v=35.74';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);
