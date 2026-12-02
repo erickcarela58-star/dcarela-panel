@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,sessionBusinesses} from './data-source.js?v=35.75';
-import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.75';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.75';
-import {fixture as demoFixture} from './demo-data.js?v=35.75';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.75';
-const APP_VERSION='35.75';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,sessionBusinesses} from './data-source.js?v=35.76';
+import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.76';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.76';
+import {fixture as demoFixture} from './demo-data.js?v=35.76';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.76';
+const APP_VERSION='35.76';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -185,8 +185,9 @@ async function load(opts={}){
  }
  try{
   if(params.get('fail')==='1')throw new Error('Error de lectura simulado: no se pudo obtener el libro financiero.');
-  const {fiscalOnly,ledgerReadAt,serverOffline,copyAt,sessionError}=await getFinanceAvailability();
+  const {fiscalOnly,ledgerReadAt,serverOffline,copyAt,sessionError,cutFiles}=await getFinanceAvailability();
   if(serial!==loadSerial)return;
+  state.cutFiles=cutFiles===true;
   if(serverOffline){
    state.error='El servidor principal (Servicios) está desconectado temporalmente y no hay una copia disponible. Reintenta en unos segundos.';
    return;

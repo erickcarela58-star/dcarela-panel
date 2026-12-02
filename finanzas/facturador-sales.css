@@ -40,4 +40,9 @@
 .facturador-sale-body strong{max-width:65%;overflow-wrap:anywhere;text-align:right}
 .facturador-items{padding-left:18px;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
 .facturador-pagination{margin-top:12px}
+.cut-files-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.cut-files-link{max-width:100%;white-space:normal;margin-top:4px}
+.cut-files-picker{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px}
+.cut-files-picker .field-label{margin-top:0}
+.cut-files-picker .field-control{max-width:100%;height:auto;min-height:42px}
 @media(max-width:350px){.facturador-filter .btn-pair{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.facturador-sale-amount{max-width:7.4rem}}

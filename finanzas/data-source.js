@@ -118,6 +118,7 @@ export async function getFinanceAvailability() {
     const response = await fetch(url, { cache:'no-store', redirect:'error', signal:controller.signal });
     if (!response.ok) return unavailable;
     const status = await response.json();
+    const cutFiles = status.financeCutFiles === true;
     const connected = status.primaryConnected === true;
     localWritesEnabled = connected && status.productionCutover === true;
     localPosCutReviewEnabled = connected && status.financePosCutReview === true;
@@ -129,11 +130,11 @@ export async function getFinanceAvailability() {
         return {fiscalOnly:false, ledgerReadAt:null, serverOffline:true};
       }
       const sessionError = await matchSessionSource(true);
-      return {fiscalOnly:false, ledgerReadAt, copyAt, ...(sessionError ? {sessionError} : {})};
+      return {fiscalOnly:false, ledgerReadAt, copyAt, ...(cutFiles ? {cutFiles} : {}), ...(sessionError ? {sessionError} : {})};
     }
     if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
     await matchSessionSource(false);
-    return {fiscalOnly:!ledgerReadAt, ledgerReadAt};
+    return {fiscalOnly:!ledgerReadAt, ledgerReadAt, ...(cutFiles ? {cutFiles} : {})};
   } catch { return unavailable; }
   finally { clearTimeout(timer); }
 }

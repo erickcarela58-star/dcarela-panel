@@ -173,7 +173,7 @@ function cutTitle(cut) {
   return cut.turnoId ? 'Corte de turno' : String(cut.title || 'Corte');
 }
 
-function cutHtml(cut, { esc, money, allowPosReview = false }) {
+function cutHtml(cut, { esc, money, allowPosReview = false, showCutFiles = false }) {
   const amounts = [cut.systemCentavos, cut.reportedCentavos, cut.differenceCentavos];
   const complete = cut.amountsComplete === true && amounts.every(Number.isSafeInteger)
     && cut.reportedCentavos - cut.systemCentavos === cut.differenceCentavos;
@@ -188,7 +188,9 @@ function cutHtml(cut, { esc, money, allowPosReview = false }) {
   const canReview = allowPosReview && complete && cut.kind === 'pos_cut' && cut.id
     && cut.updatedAt && ['pending_review','needs_review'].includes(cut.status);
   const action = canReview ? `<button type="button" class="secondary-btn" data-pos-cut-review="${esc(cut.id)}">${cut.differenceCentavos ? 'Validar con diferencia' : 'Validar corte'}</button>` : '';
-  return cardHtml(cutTitle(cut), when, linesHtml(lines, esc) + action, esc);
+  const attachments = showCutFiles && cut.kind==='pos_cut' && cut.id
+    ? `<button type="button" class="secondary-btn" data-cut-files="${esc(cut.id)}">Adjuntos</button>` : '';
+  return cardHtml(cutTitle(cut), when, linesHtml(lines, esc) + (action || attachments ? `<div class="cut-files-actions">${action}${attachments}</div>` : ''), esc);
 }
 
 const noteHtml = (message) => `<p class="soft-note">${message}</p>`;

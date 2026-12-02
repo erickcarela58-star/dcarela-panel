@@ -1,6 +1,7 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.75';
-import { loadFacturadorSales } from './data-source.js?v=35.75';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.75';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.76';
+import { loadFacturadorSales } from './data-source.js?v=35.76';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.76';
+import { cutAttachments } from './cut-attachments.js?v=35.76';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -9,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.75';
+} from './apple-motion.mjs?v=35.76';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -2335,7 +2336,7 @@ function recentCutsHtml(data) {
       </div>`).join('')}`;
 }
 
-function reviewedCutsHtml(data) {
+function reviewedCutsHtml(data, showCutFiles = false) {
   if (data.reviewedCutsError) return '<p class="soft-note">No se pudieron cargar los cortes revisados.</p>';
   if (!data.reviewedCuts?.length) return '';
   return `<details class="card" style="padding:12px;margin-top:14px">
@@ -2343,9 +2344,47 @@ function reviewedCutsHtml(data) {
     ${data.reviewedCuts.map(cut => `<div class="v3526-list-row"><div>
       <b>${esc(formatCutDate(cut.closed_at || ''))}${cut.report_code ? ' · '+esc(cut.report_code) : ''}</b>
       <div class="soft-note">${cut.review_status==='validated_with_difference'||cut.difference_centavos ? 'Validado con diferencia' : 'Validado'}</div>
+      ${showCutFiles && cut.id ? `<button type="button" class="secondary-btn cut-files-link" data-cut-files="${esc(cut.id)}">Adjuntos</button>` : ''}
     </div><div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos,'DOP')}</strong>
       <div class="${cut.difference_centavos?'expense-text':'income-text'}">Dif. ${fmtMoney(cut.difference_centavos,'DOP')}</div>
     </div></div>`).join('')}</details>`;
+}
+
+function currentCutFiles(payload) {
+  return uiState.activeModal?.type==='cut-files' && uiState.activeModal.payload===payload &&
+    appSnapshot().business===payload.branch && window.DcarelaFirebase?.getCurrentUser?.()?.uid===payload.uid;
+}
+
+async function loadCutFiles(payload) {
+  if (payload.busy || !currentCutFiles(payload)) return;
+  payload.busy=true;
+  payload.error='';
+  renderModalRoot();
+  try {
+    const result=await cutAttachments(payload.branch,payload.id);
+    Object.assign(payload,result,{loaded:true});
+  } catch (error) {
+    payload.error=error.message || 'No se pudieron leer los adjuntos.';
+  } finally {
+    payload.busy=false;
+    if (currentCutFiles(payload)) renderModalRoot();
+  }
+}
+
+function cutFilesBody(payload,snap,fromCopy) {
+  if (!currentCutFiles(payload)) return '<p role="status">Abra un corte de la sucursal activa.</p>';
+  const canAttach=payload.loaded && snap.canReviewPosCuts && !fromCopy && !payload.fromCopy && !payload.error;
+  const files=payload.files.map(item=>`<div class="v3526-list-row"><div><b>${esc(item.name)}</b><div class="soft-note">${Math.max(1,Math.round(item.size/1024))} KB</div></div>
+    <button type="button" class="secondary-btn cut-files-link" data-cut-file-download="${esc(item.id)}">Descargar</button></div>`).join('');
+  return `<div class="cut-files-actions"><button type="button" class="secondary-btn" data-jump-modal="cuts">Volver a cortes</button>
+    <button type="button" class="secondary-btn" data-cut-files-refresh ${payload.busy?'disabled':''}>Actualizar adjuntos</button></div>
+    <p class="soft-note">${esc(payload.code ? 'Corte '+payload.code : payload.date)}${(fromCopy || payload.fromCopy)?' · Copia de Finanzas, solo lectura':''}</p>
+    ${payload.busy?'<p role="status">Consultando adjuntos…</p>':''}${payload.error?`<p class="notice" role="alert">${esc(payload.error)}</p>`:''}
+    ${files||(!payload.busy && payload.loaded?'<p class="soft-note">Este corte aún no tiene adjuntos.</p>':'')}
+    ${canAttach && payload.files.length<4 ? `<div class="cut-files-picker"><label class="field-label" for="v3526CutFile">Agregar respaldo</label>
+      <input type="file" id="v3526CutFile" accept=".pdf,.jpeg,.jpg,.png" class="field-control" ${payload.busy?'disabled':''}>
+      <p class="soft-note">PDF, JPEG o PNG de hasta 5 MB. Máximo cuatro archivos por corte.</p>
+      <button type="button" class="primary-btn" data-cut-file-upload disabled>Guardar adjunto</button></div>` : ''}`;
 }
 
 function renderModalRoot() {
@@ -2371,6 +2410,7 @@ function renderModalRoot() {
   const copyAt = data.inboxCopyAt || snap.state?.copyAt || null;
   const inboxFromCopy = data.inboxFromCopy || Boolean(copyAt);
   const canReviewPos = snap.canReviewPosCuts && !inboxFromCopy && !uiState.error;
+  const showCutFiles = uiState.mode==='live' && snap.state?.cutFiles===true;
 
   if (type === 'alerts-hub') {
     titleText = 'Centro de avisos financieros';
@@ -2394,13 +2434,17 @@ function renderModalRoot() {
     if (uiState.data) {
       bodyHtml='<button type="button" class="secondary-btn" data-jump-modal="cuts">Ver cortes e historial</button>'+bodyHtml;
     }
+  } else if (type === 'cut-files') {
+    titleText = 'Adjuntos del corte';
+    titleHtml = '<span>Adjuntos del corte</span>';
+    bodyHtml = cutFilesBody(payload,snap,inboxFromCopy);
   } else if (isCutModal && !cutActions) {
     titleText = 'Cortes de Caja';
     titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
       <div class="notice" role="status">${canReviewPos ? 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.' : (inboxFromCopy ? 'Copia de Finanzas · solo lectura.' : 'Solo lectura. Los cortes se pueden consultar aquí.')}</div>
-      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos })}
-      ${reviewedCutsHtml(data)}${recentCutsHtml(data)}`;
+      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos, showCutFiles })}
+      ${reviewedCutsHtml(data,showCutFiles)}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
@@ -2457,7 +2501,7 @@ function renderModalRoot() {
         </div>
       </div>
     `; }).join('')}` : `<div class="notice">No hay cortes pendientes de revisión en esta sucursal.</div>`}`;
-    bodyHtml += reviewedCutsHtml(data)+recentCutsHtml(data);
+    bodyHtml += reviewedCutsHtml(data,showCutFiles)+recentCutsHtml(data);
   } else if (type === 'cut-review') {
     const cut = data.cuts.find((x) => x.id === payload?.id);
     if (!cut) { closeModal(); return; }
@@ -2803,6 +2847,68 @@ function bindModalEvents(root, payload) {
   root.querySelectorAll('[data-jump-route]').forEach((b) => {
     b.onclick = () => { closeModal(); openNativeRoute(b.dataset.jumpRoute); };
   });
+  root.querySelectorAll('[data-cut-files]').forEach(button=>{
+    button.onclick=()=>{
+      const snap=appSnapshot();
+      const uid=window.DcarelaFirebase?.getCurrentUser?.()?.uid;
+      const id=button.dataset.cutFiles;
+      const cut=[...(uiState.data?.cuts || []),...(uiState.data?.reviewedCuts || [])].find(row=>row.id===id);
+      if (!uid || !snap.state?.cutFiles || !cut || !id.startsWith(snap.business+':')) return;
+      const selection={id,branch:snap.business,uid,code:cut.report_code,date:cut.date || formatCutDate(cut.closed_at || ''),files:[]};
+      openModal('cut-files',selection);
+      void loadCutFiles(selection);
+    };
+  });
+  const refreshFiles=root.querySelector('[data-cut-files-refresh]');
+  if (refreshFiles) refreshFiles.onclick=()=>{void loadCutFiles(payload);};
+  root.querySelectorAll('[data-cut-file-download]').forEach(button=>{
+    button.onclick=async()=>{
+      if (button.disabled || !currentCutFiles(payload)) return;
+      const picked=payload.files.find(file=>file.id===button.dataset.cutFileDownload);
+      if (!picked) return;
+      button.disabled=true;
+      try {
+        const blob=await cutAttachments(payload.branch,payload.id,{fileId:picked.id});
+        if (!currentCutFiles(payload)) return;
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(blob);
+        link.download=picked.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      } catch (error) { if (currentCutFiles(payload)) showToast(error.message,true); }
+      finally { button.disabled=false; }
+    };
+  });
+  const cutFile=root.querySelector('#v3526CutFile');
+  const uploadFile=root.querySelector('[data-cut-file-upload]');
+  if (cutFile && uploadFile) {
+    cutFile.onchange=()=>{uploadFile.disabled=!cutFile.files?.length;};
+    uploadFile.onclick=async()=>{
+      const file=cutFile.files?.[0];
+      if (!file || payload.busy || !currentCutFiles(payload) || !appSnapshot().canReviewPosCuts ||
+        appSnapshot().state?.copyAt || uiState.data?.inboxFromCopy || payload.fromCopy) return;
+      payload.busy=true;
+      uploadFile.disabled=true;
+      cutFile.disabled=true;
+      uploadFile.textContent='Guardando…';
+      try {
+        const result=await cutAttachments(payload.branch,payload.id,{file});
+        payload.busy=false;
+        if (!currentCutFiles(payload)) return;
+        showToast(result.duplicate?'Ese archivo ya estaba adjunto.':'Adjunto guardado en el corte.');
+        await loadCutFiles(payload);
+      } catch (error) {
+        payload.busy=false;
+        if (!currentCutFiles(payload)) return;
+        showToast(error.message || 'No se pudo guardar el adjunto.',true);
+        uploadFile.disabled=false;
+        cutFile.disabled=false;
+        uploadFile.textContent='Guardar adjunto';
+      }
+    };
+  }
   root.querySelectorAll('[data-pos-cut-review]').forEach(btn=>{
     btn.onclick=async()=>{
       if(!appSnapshot().canReviewPosCuts||uiState.data?.inboxFromCopy||uiState.error||btn.disabled)return;
@@ -3608,7 +3714,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.75';
+    sc.src = './v35-26-category-emojis.js?v=35.76';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);
