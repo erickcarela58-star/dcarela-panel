@@ -1,7 +1,7 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.80';
-import { loadFacturadorSales } from './data-source.js?v=35.80';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.80';
-import { cutAttachments } from './cut-attachments.js?v=35.80';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.81';
+import { loadFacturadorSales } from './data-source.js?v=35.81';
+import { pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.81';
+import { cutAttachments } from './cut-attachments.js?v=35.81';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.80';
+} from './apple-motion.mjs?v=35.81';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -407,6 +407,10 @@ function normalizeClientCurrency(rawCur, amountMinor = 0, hintText = '') {
   return 'DOP';
 }
 
+function formatCutAmount(centavos, currency) {
+  return Number.isSafeInteger(centavos) ? fmtMoney(centavos, currency) : 'Sin importe verificado';
+}
+
 function fmtMoney(centavos, currency = 'DOP') {
   const n = Number(centavos || 0) / 100;
   const cur = String(currency || 'DOP').toUpperCase();
@@ -518,6 +522,11 @@ function normalizeInbox(raw) {
       const closedAt = String(c.closedAt || c.closed_at || '');
       const createdAt = String(c.createdAt || c.created_at || '');
       const cutTime = String(c.cutTime || c.cut_time || formatCutTime12h(closedAt || createdAt) || '');
+      const amountsAvailable = c.amounts_complete !== false && c.amountsComplete !== false;
+      const expected = amountsAvailable ? cutCentavos(c.systemCentavos ?? c.expected_centavos) : null;
+      const counted = amountsAvailable ? cutCentavos(c.reportedCentavos ?? c.counted_centavos) : null;
+      const difference = c.differenceCentavos ?? c.difference_centavos
+        ?? (counted !== null && expected !== null ? counted - expected : null);
       return {
         id: String(c.id || ''),
         kind: c.kind || 'pos_cut',
@@ -527,11 +536,11 @@ function normalizeInbox(raw) {
         report_code: String(c.report_code || ''),
         closedAt,
         createdAt,
-        systemCentavos: Number(c.systemCentavos ?? c.expected_centavos ?? 0),
-        reportedCentavos: Number(c.reportedCentavos ?? c.counted_centavos ?? c.expected_centavos ?? 0),
-        differenceCentavos: Number(c.differenceCentavos ?? c.difference_centavos ?? ((c.counted_centavos ?? 0) - (c.expected_centavos ?? 0))),
+        systemCentavos: expected,
+        reportedCentavos: counted,
+        differenceCentavos: cutCentavos(difference),
         transferCentavos: Number(c.transferCentavos ?? c.transfer_centavos ?? 0),
-        amountsComplete: c.amounts_complete !== false && (c.systemCentavos ?? c.expected_centavos) != null && (c.reportedCentavos ?? c.counted_centavos) != null,
+        amountsComplete: expected !== null && counted !== null,
         updatedAt: typeof c.updatedAt === 'string' ? c.updatedAt : (typeof c.updated_at === 'string' ? c.updated_at : (parseIsoMsClient(c.updatedAt ?? c.updated_at) ? new Date(parseIsoMsClient(c.updatedAt ?? c.updated_at)).toISOString() : '')),
         turnoId: String(c.turno_id || ''),
         cashier: String(c.cashier || ''),
@@ -702,7 +711,7 @@ function normalizeInbox(raw) {
 
   const pendingMailCount = mailMovements.filter((m) => !m.registered && isActionableMailMovement(m)).length;
   const pendingFiscalCount = revisar.length + ventas.filter((v) => v.estado !== 'validado').length;
-  const pendingCutsCount = cuts.filter((c) => c.status !== 'validated' && c.status !== 'confirmed').length;
+  const pendingCutsCount = pendingReviewCuts({cuts}).length;
   const pendingConsCount = consumptions.filter((c) => c.status !== 'registered' && c.status !== 'rejected').length;
 
   const counts = {
@@ -1077,7 +1086,7 @@ function renderInboxStrip() {
   const view = currentViewKey();
   const snap = appSnapshot();
   const pendingCuts = cutActionsAllowed()
-    ? (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed')
+    ? pendingReviewCuts(uiState.data)
     : [];
   const existingCard = document.getElementById('v3526CutActionCard');
 
@@ -1086,7 +1095,7 @@ function renderInboxStrip() {
   } else {
     const confirmable = pendingCuts.filter((c) => canConfirmCutInUi(c, assessCut(c, snap.business)));
     const totalTransfer = confirmable.reduce((s, c) => s + getEffectiveCutEntry(c).effectiveCentavos, 0);
-    const totalReported = pendingCuts.reduce((s, c) => s + Number(c.reportedCentavos || c.systemCentavos || 0), 0);
+    const totalReported = totalCountedDop(pendingCuts);
     const sig = `${view}:${pendingCuts.map((c) => `${c.id}:${c.status}`).join(',')}:${totalTransfer}:${totalReported}`;
 
     const slot = view === 'finance' ? document.getElementById('v3526DayCutSlot') : null;
@@ -1111,8 +1120,8 @@ function renderInboxStrip() {
       if (card.dataset.sig !== sig) {
         card.dataset.sig = sig;
         const subText = totalTransfer > 0
-          ? `Contado ${fmtMoney(totalReported, 'DOP')} · Suma <span class="v3526-cut-action-sum">+${fmtMoney(totalTransfer, 'DOP')}</span> a Efectivo`
-          : `Reportado ${fmtMoney(totalReported, 'DOP')} · Toca para validar y sumar el cuadre`;
+          ? `Contado ${formatCutAmount(totalReported, 'DOP')} · Suma <span class="v3526-cut-action-sum">+${fmtMoney(totalTransfer, 'DOP')}</span> a Efectivo`
+          : `Reportado ${formatCutAmount(totalReported, 'DOP')} · Toca para validar y sumar el cuadre`;
         card.innerHTML = `
           <div class="v3526-cut-action-copy">
             <div class="v3526-cut-action-title">${ae('🧾', 15)} <span>${pendingCuts.length} corte${pendingCuts.length > 1 ? 's' : ''} por confirmar</span></div>
@@ -2458,14 +2467,14 @@ function renderModalRoot() {
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
-    const pendingCuts = data.cuts.filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+    const pendingCuts = pendingReviewCuts(data);
     const confirmableCuts = pendingCuts.filter((cut) => canConfirmCutInUi(cut, assessCut(cut, snap.business)));
-    const totalReported = pendingCuts.reduce((sum, cut) => sum + Number(cut.reportedCentavos || cut.systemCentavos || 0), 0);
+    const totalReported = totalCountedDop(pendingCuts);
     const totalTransfer = confirmableCuts.reduce((sum, cut) => sum + getEffectiveCutEntry(cut).effectiveCentavos, 0);
 
     const summaryBanner = pendingCuts.length ? `
       <div class="v3526-cut-sum-banner" id="v3526CutSumBanner">
-        <div class="info-line" style="margin:0"><span>Cortes acumulados (${pendingCuts.length})</span><strong>${fmtMoney(totalReported, 'DOP')}</strong></div>
+        <div class="info-line" style="margin:0"><span>Cortes acumulados (${pendingCuts.length})</span><strong>${formatCutAmount(totalReported, 'DOP')}</strong></div>
         <div class="info-line" style="margin:0"><span>Total a sumar a Efectivo disponible</span><strong class="${totalTransfer > 0 ? 'income-text' : ''}" id="v3526CutTotalTransfer">${totalTransfer > 0 ? `+${fmtMoney(totalTransfer, 'DOP')}` : fmtMoney(0, 'DOP')}</strong></div>
         ${confirmableCuts.length > 1 ? `<button type="button" class="primary-btn full" id="v3526ConfirmAllCutsBtn" data-confirm-all-cuts="1">Confirmar ${confirmableCuts.length} cortes${totalTransfer > 0 ? ` (+${fmtMoney(totalTransfer, 'DOP')})` : ''}</button>` : ''}
       </div>
@@ -2490,8 +2499,8 @@ function renderModalRoot() {
           </div>
         </div>
         <div style="font-size:12px;opacity:.78;margin:4px 0">${esc(cut.summary)} · ${esc(cut.date)}${cut.shift ? ` · ${esc(cut.shift)}` : ''}</div>
-        <div class="info-line"><span>Esperado</span><strong>${fmtMoney(cut.systemCentavos, cut.currency)}</strong></div>
-        <div class="info-line"><span>Contado / Reportado</span><strong>${fmtMoney(cut.reportedCentavos, cut.currency)}</strong></div>
+        <div class="info-line"><span>Esperado</span><strong>${formatCutAmount(cut.systemCentavos, cut.currency)}</strong></div>
+        <div class="info-line"><span>Contado / Reportado</span><strong>${formatCutAmount(cut.reportedCentavos, cut.currency)}</strong></div>
         <div class="info-line"><span>Diferencia</span><strong class="${review.difference ? 'expense-text' : ''}">${review.consistent ? fmtMoney(review.difference, cut.currency) : 'Requiere revisión'}</strong></div>
         ${cut.kind === 'cash_cut' ? `<div class="info-line"><span>Se suma a Efectivo</span><strong data-cut-effective="${esc(cut.id)}" class="${review.transferSupported && effective > 0 ? 'income-text' : ''}">${review.transferSupported ? (custom.enabled && !custom.validCustom ? 'Ingresa RD$' : (effective > 0 ? `+${fmtMoney(effective, cut.currency)}${custom.enabled ? ' (otra)' : ''}` : `${fmtMoney(0, cut.currency)}${custom.enabled ? ' (sin mov.)' : ''}`)) : 'Requiere config. sucursal'}</strong></div>` : ''}
         ${review.canConfirmCustom ? `
@@ -2526,8 +2535,8 @@ function renderModalRoot() {
       <div class="card v3526-cut-review" data-review-cut-id="${esc(cut.id)}">
         <b>${esc(cut.title)} · ${esc(cut.date)}${cut.cutTime ? ` · ${esc(cut.cutTime)}` : ''}${cut.shift ? ` · ${esc(cut.shift)}` : ''}</b>
         <p class="soft-note">${esc(cut.summary)}${cut.cashier ? ` · ${esc(cut.cashier)}` : ''}</p>
-        <div class="info-line"><span>Esperado por Caja</span><strong>${fmtMoney(cut.systemCentavos, cut.currency)}</strong></div>
-        <div class="info-line"><span>${cut.kind === 'cash_cut' ? 'Efectivo contado' : 'Reportado por terminal'}</span><strong>${fmtMoney(cut.reportedCentavos, cut.currency)}</strong></div>
+        <div class="info-line"><span>Esperado por Caja</span><strong>${formatCutAmount(cut.systemCentavos, cut.currency)}</strong></div>
+        <div class="info-line"><span>${cut.kind === 'cash_cut' ? 'Efectivo contado' : 'Reportado por terminal'}</span><strong>${formatCutAmount(cut.reportedCentavos, cut.currency)}</strong></div>
         <div class="info-line"><span>Diferencia</span><strong class="${review.difference ? 'expense-text' : ''}">${review.consistent ? fmtMoney(review.difference, cut.currency) : 'Datos inconsistentes'}</strong></div>
         ${cut.kind === 'cash_cut' ? `
           <div class="info-line"><span>Ventas en efectivo</span><strong>${fmtMoney(cut.salesCashCentavos, cut.currency)}</strong></div>
@@ -2996,10 +3005,10 @@ function bindModalEvents(root, payload) {
           ? `Corte confirmado · +${fmtMoney(finalTransfer, cut.currency)} sumado a Efectivo${hasManualAmount ? ' (otra cantidad)' : ''}`
           : (cut.kind === 'cash_cut'
             ? 'Corte confirmado en RD$0.00 (sin movimiento en Efectivo)'
-            : `Corte validado · ${fmtMoney(cut.reportedCentavos, cut.currency)} conciliado`))
+            : `Corte validado · ${formatCutAmount(cut.reportedCentavos, cut.currency)} conciliado`))
         : 'Descuadre reportado.';
       showToast(addedText, decision !== 'confirm', decision === 'confirm' ? '✅' : '⚠️');
-      const remaining = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+      const remaining = pendingReviewCuts(uiState.data);
       if (stayOpenIfRemaining && remaining.length) openModal('cuts');
       else if (stayOpenIfRemaining) closeModal();
       scheduleSync();
@@ -3046,14 +3055,14 @@ function bindModalEvents(root, payload) {
         } else if (cut.kind === 'cash_cut' && res?.sin_movimiento) {
           msg = 'Corte confirmado en RD$0.00 (sin movimiento en Efectivo).';
         } else if (cut.kind === 'pos_cut') {
-          msg = `Corte validado · ${fmtMoney(cut.reportedCentavos, cut.currency)} confirmado en libro`;
+          msg = `Corte validado · ${formatCutAmount(cut.reportedCentavos, cut.currency)} confirmado en libro`;
         } else {
           msg = 'Corte confirmado.';
         }
       }
       showToast(msg, false, '✅');
       if (stayOpenIfRemaining) {
-        const remNow = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+        const remNow = pendingReviewCuts(uiState.data);
         if (remNow.length) openModal('cuts');
         else closeModal();
       }
@@ -3063,7 +3072,7 @@ function bindModalEvents(root, payload) {
         Promise.resolve(window.DcarelaFinanzasReload?.()).catch(() => null)
       ]);
       if (stayOpenIfRemaining) {
-        const remAfter = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+        const remAfter = pendingReviewCuts(uiState.data);
         if (remAfter.length && uiState.activeModal?.type === 'cuts') openModal('cuts');
         else if (!remAfter.length && uiState.activeModal?.type === 'cuts') closeModal();
       }
@@ -3078,7 +3087,7 @@ function bindModalEvents(root, payload) {
 
   function refreshCutCustomLiveDom() {
     const biz = appSnapshot().business;
-    const pendingCuts = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+    const pendingCuts = pendingReviewCuts(uiState.data);
     for (const cut of pendingCuts) {
       const rv = assessCut(cut, biz);
       const custom = getEffectiveCutEntry(cut);
@@ -3190,7 +3199,7 @@ function bindModalEvents(root, payload) {
   root.querySelectorAll('[data-confirm-all-cuts]').forEach((btn) => {
     btn.onclick = async () => {
       const biz = appSnapshot().business;
-      const pendingList = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed' && canConfirmCutInUi(x, assessCut(x, biz)));
+      const pendingList = pendingReviewCuts(uiState.data).filter((x) => canConfirmCutInUi(x, assessCut(x, biz)));
       if (!pendingList.length) return;
       for (const cut of pendingList) {
         const c = getEffectiveCutEntry(cut);
@@ -3226,7 +3235,7 @@ function bindModalEvents(root, payload) {
         showToast(totalMoved > 0
           ? `${confirmedCount} cortes confirmados · +${fmtMoney(totalMoved, 'DOP')} sumado a Efectivo`
           : `${confirmedCount} cortes validados.`, false, '✅');
-        const remaining = (uiState.data?.cuts || []).filter((x) => x.status !== 'validated' && x.status !== 'confirmed');
+        const remaining = pendingReviewCuts(uiState.data);
         if (remaining.length) openModal('cuts');
         else closeModal();
         scheduleSync();
@@ -3733,7 +3742,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.80';
+    sc.src = './v35-26-category-emojis.js?v=35.81';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

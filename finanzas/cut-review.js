@@ -1,3 +1,19 @@
+export function cutCentavos(value) {
+  if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) value = Number(value);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+export function totalCountedDop(cuts) {
+  let total = 0;
+  for (const cut of cuts) {
+    const amount = cutCentavos(cut.reportedCentavos);
+    if (amount === null || amount < 0 || (cut.currency && cut.currency !== 'DOP')) return null;
+    total += amount;
+    if (!Number.isSafeInteger(total)) return null;
+  }
+  return total;
+}
+
 export function effectiveCutTransferCentavos(cut = {}, customCentavos = null) {
   if (cut?.kind !== 'cash_cut') return 0;
   if (customCentavos !== null && customCentavos !== undefined && Number.isSafeInteger(Number(customCentavos)) && Number(customCentavos) >= 0) {
@@ -8,9 +24,9 @@ export function effectiveCutTransferCentavos(cut = {}, customCentavos = null) {
 }
 
 export function assessCut(cut = {}, businessId = 'dcarela') {
-  const expected = Number(cut.systemCentavos);
-  const counted = Number(cut.reportedCentavos);
-  const declared = Number(cut.differenceCentavos);
+  const expected = cutCentavos(cut.systemCentavos);
+  const counted = cutCentavos(cut.reportedCentavos);
+  const declared = cutCentavos(cut.differenceCentavos);
   const transfer = cut.kind === 'cash_cut' ? Number(cut.transferCentavos) : 0;
   const complete = cut.amountsComplete === true && [expected, counted, declared, transfer].every(Number.isSafeInteger)
     && expected >= 0 && counted >= 0 && transfer >= 0;

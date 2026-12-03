@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const { assessCut, effectiveCutTransferCentavos } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('./cut-review.js', import.meta.url), 'utf8')));
+const { cutCentavos, totalCountedDop, assessCut, effectiveCutTransferCentavos } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('./cut-review.js', import.meta.url), 'utf8')));
 
 const base = { kind: 'cash_cut', systemCentavos: 231000, reportedCentavos: 231000, differenceCentavos: 0, transferCentavos: 11000, amountsComplete: true, status: 'awaiting_confirmation', updatedAt: '2026-11-13T17:01:49.884Z' };
 
@@ -41,4 +41,17 @@ test('consistent cash_cut with difference allows owner confirmation and custom O
   assert.equal(rvMismatch.canConfirmCustom, true);
   assert.equal(assessCut(nightCut, 'sucursal-b').canConfirmCustom, true);
   assert.equal(assessCut(nightCut, 'plaza-artesanal').canConfirmCustom, false);
+});
+
+
+test('cortes con cero contado, importes faltantes y monedas distintas', () => {
+  assert.equal(totalCountedDop([base, {...base, reportedCentavos: 0}]), base.reportedCentavos);
+  assert.equal(totalCountedDop([{...base, reportedCentavos: '0'}]), 0);
+  for (const missing of [null, undefined, '', ' ', true, 0.4]) {
+    assert.equal(cutCentavos(missing), null);
+    assert.equal(totalCountedDop([{...base, reportedCentavos: missing}]), null);
+    assert.equal(assessCut({...base, reportedCentavos: missing}).complete, false);
+  }
+  assert.equal(totalCountedDop([{...base, currency:'USD'}]), null);
+  assert.equal(totalCountedDop([{reportedCentavos:Number.MAX_SAFE_INTEGER}, base]), null);
 });

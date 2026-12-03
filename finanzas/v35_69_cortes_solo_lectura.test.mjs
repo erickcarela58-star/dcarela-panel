@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { reviewCardText } from './review-queue.js';
+import { totalCountedDop } from './cut-review.js';
+import { pendingReviewCuts, reviewCardText } from './review-queue.js';
 
 const read = (file) => fs.readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
 
@@ -144,7 +145,7 @@ function stripHarness({ allowed, mode = 'live' }) {
   const state = { permission: allowed };
   const uiState = { mode, autoCutPrompted: false, activeModal: null, data: { counts: { cuts: 1 }, cuts: [{ id: 'c1', status: 'awaiting_confirmation', reportedCentavos: 100 }] } };
   const context = {
-    uiState,
+    uiState, pendingReviewCuts, totalCountedDop, formatCutAmount: String,
     document: {
       getElementById: (id) => (id === 'v3526CutActionCard' && !state.permission ? staleCard : null),
       querySelector: () => ({ parentElement: { insertBefore() {} } }),
@@ -236,4 +237,22 @@ test('un cierre sin centavos informados no se muestra como RD$0', () => {
     { status: 'closed_in_caja', expected_centavos: 0, counted_centavos: 0, difference_centavos: 0 },
   );
   assert.equal(inbox.normalizeInbox(input).recentCuts.length, 2);
+});
+
+
+test('el resumen excluye los cortes validados con diferencia y conserva un contado de cero', () => {
+  open('cuts', true);
+  const state = inbox.getState();
+  const data = payload();
+  data.cuts[0] = {...data.cuts[0], id:'cero', counted_centavos:0, difference_centavos:-500000};
+  data.cuts[1] = {...data.cuts[1], id:'resuelto', status:'validated_with_difference'};
+  state.data = inbox.normalizeInbox(data);
+  inbox.openModal('cuts');
+  assert.equal(state.data.counts.cuts, 1);
+  assert.match(modalRoot.innerHTML, /Cortes acumulados \(1\)<\/span><strong>RD\$0\.00/);
+  assert.doesNotMatch(modalRoot.innerHTML, /data-cut-card="resuelto"/);
+  data.cuts[0].amounts_complete = false;
+  state.data = inbox.normalizeInbox(data);
+  inbox.openModal('cuts');
+  assert.match(modalRoot.innerHTML, /Cortes acumulados \(1\)<\/span><strong>Sin importe verificado/);
 });
