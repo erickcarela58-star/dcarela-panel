@@ -212,6 +212,30 @@ function invoicesSection(data, deps) {
   return sectionHtml(`Facturas y recibos captados (${total ?? items.length})`, clipped + items.map((item) => captureHtml(item, deps)).join(''));
 }
 
+export function financeTotalsHtml(totals, businessId, {esc, money}) {
+  if (!totals || totals.businessId !== businessId) return '';
+  const {sales, cuts} = totals;
+  const countsValid = row => row && Number.isSafeInteger(row.records) && row.records >= 0
+    && Number.isSafeInteger(row.verified) && row.verified >= 0 && row.verified <= row.records;
+  const physical = businessId === 'dcarela' && totals.source === 'pos';
+  if ((!physical && !(businessId === 'plaza-artesanal' && totals.source === 'sync'))
+      || !countsValid(sales) || !countsValid(cuts)
+      || ![sales.amount, cuts.expected, cuts.counted, cuts.counted-cuts.expected].every(Number.isSafeInteger)
+      || !Number.isFinite(Date.parse(totals.asOf))) return '';
+  const lines = [
+    ['Ventas vigentes con importe (' + sales.verified + ')', money(sales.amount, 'DOP')],
+    ['Efectivo esperado', money(cuts.expected, 'DOP')],
+    ['Efectivo contado', money(cuts.counted, 'DOP')],
+    ['Diferencia de los cierres', money(cuts.counted-cuts.expected, 'DOP')],
+    ['Cierres con importes comparables', cuts.verified + ' de ' + cuts.records],
+  ];
+  if (sales.records > sales.verified) lines.push(['Ventas sin importe verificable', String(sales.records-sales.verified)]);
+  if (sales.latest) lines.push(['Última venta en la fuente', formatWhen(sales.latest)]);
+  if (cuts.latest) lines.push(['Último cierre en la fuente', formatWhen(cuts.latest)]);
+  return cardHtml('Ventas y cierres acumulados', (physical ? 'Caja Central' : 'Eventos recibidos de Plaza')
+    + ' · Consulta del ' + formatWhen(totals.asOf), linesHtml(lines, esc), esc);
+}
+
 function receivedCutsHtml(data, fromCopy, {esc, money}) {
   if (!data?.recentCuts?.length) return '';
   const checked = data.cutProjectionChecked === true;

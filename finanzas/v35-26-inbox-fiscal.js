@@ -1,7 +1,7 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.81';
-import { loadFacturadorSales } from './data-source.js?v=35.81';
-import { pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.81';
-import { cutAttachments } from './cut-attachments.js?v=35.81';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.82';
+import { loadFacturadorSales } from './data-source.js?v=35.82';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.82';
+import { cutAttachments } from './cut-attachments.js?v=35.82';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.81';
+} from './apple-motion.mjs?v=35.82';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -737,6 +737,7 @@ function normalizeInbox(raw) {
     reviewedCuts,
     reviewedCutsError: src.reviewedCutsError === true,
     cutProjectionChecked: src.cutProjectionChecked,
+    financeTotals: src.financeTotals || null,
     ...readInvoiceCaptures(src),
     consumptions,
     paymentAlerts,
@@ -2463,7 +2464,7 @@ function renderModalRoot() {
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
       <div class="notice" role="status">${canReviewPos ? 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.' : (inboxFromCopy ? 'Copia de Finanzas · solo lectura.' : 'Solo lectura. Los cortes se pueden consultar aquí.')}</div>
       ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos, showCutFiles })}
-      ${reviewedCutsHtml(data,showCutFiles)}${recentCutsHtml(data)}`;
+      ${financeTotalsHtml(data.financeTotals,snap.business,{esc,money:fmtMoney})}${reviewedCutsHtml(data,showCutFiles)}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
     titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
@@ -2520,7 +2521,7 @@ function renderModalRoot() {
         </div>
       </div>
     `; }).join('')}` : `<div class="notice">No hay cortes pendientes de revisión en esta sucursal.</div>`}`;
-    bodyHtml += reviewedCutsHtml(data,showCutFiles)+recentCutsHtml(data);
+    bodyHtml += financeTotalsHtml(data.financeTotals,snap.business,{esc,money:fmtMoney})+reviewedCutsHtml(data,showCutFiles)+recentCutsHtml(data);
   } else if (type === 'cut-review') {
     const cut = data.cuts.find((x) => x.id === payload?.id);
     if (!cut) { closeModal(); return; }
@@ -3742,7 +3743,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.81';
+    sc.src = './v35-26-category-emojis.js?v=35.82';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

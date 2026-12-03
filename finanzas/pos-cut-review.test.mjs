@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const src=await readFile(new URL('./review-queue.js',import.meta.url),'utf8');
-const {renderPendingCutsHtml}=await import('data:text/javascript,'+encodeURIComponent(src));
+const {renderPendingCutsHtml,financeTotalsHtml}=await import('data:text/javascript,'+encodeURIComponent(src));
 const cut={id:'dcarela:turno1',kind:'pos_cut',status:'pending_review',systemCentavos:100,
   reportedCentavos:120,differenceCentavos:20,amountsComplete:true,updatedAt:'2026-12-01T00:00:00Z'};
 const deps={esc:String,money:String};
@@ -43,4 +43,14 @@ test('un cierre sin ficha confirmado por el servidor ofrece la revisión al qued
   assert.match(projected,/Validar con diferencia/);
   assert.match(projected,/data-cut-files/);
   assert.doesNotMatch(projected,/esperando revisión/);
+});
+
+test('los acumulados distinguen fuente, cobertura y sucursal',()=>{
+  const totals={source:'pos',businessId:'dcarela',asOf:'2026-12-03T22:00:00Z',
+    sales:{amount:500,verified:1,records:2},cuts:{counted:0,expected:300,verified:1,records:3}};
+  const html=financeTotalsHtml(totals,'dcarela',deps);
+  for(const text of ['Caja Central','Ventas vigentes con importe (1)','-300','1 de 3','Ventas sin importe verificable']) assert.ok(html.includes(text));
+  assert.equal(financeTotalsHtml(totals,'plaza-artesanal',deps),'');
+  assert.equal(financeTotalsHtml({...totals,source:'sync'},'dcarela',deps),'');
+  assert.equal(financeTotalsHtml({...totals,sales:{...totals.sales,amount:null}},'dcarela',deps),'');
 });
