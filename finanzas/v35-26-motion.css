@@ -638,6 +638,10 @@ body::before, body::after {
   margin-bottom: 12px !important;
 }
 
+.quick-actions.finance-review-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
 .quick-action {
   min-height: 0 !important;
   height: auto !important;

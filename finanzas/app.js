@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.79';
-import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.79';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.79';
-import {fixture as demoFixture} from './demo-data.js?v=35.79';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.79';
-const APP_VERSION='35.79';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.80';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.80';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.80';
+import {fixture as demoFixture} from './demo-data.js?v=35.80';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.80';
+const APP_VERSION='35.80';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -317,7 +317,7 @@ function renderFinanceRibbon(){
  const when=value=>new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(value));
  if(state.financeChecking)return `<div class="demo-ribbon" role="status"><span>Comprobando conexión · solo lectura</span><span>${esc(branchDisplayName())}</span></div>`;
  if(state.copyAt)return `<div class="demo-ribbon" role="status"><span><span class="dot"></span><strong>SERVICIOS SIN CONEXIÓN</strong> · solo lectura · ${esc(branchDisplayName())}</span><span>Copia del ${esc(when(state.copyAt))}</span></div>`;
- if(state.ledgerReadAt)return `<div class="demo-ribbon"><span>Libro en Servicios · ${esc(branchDisplayName())}</span><span>Copiado el ${esc(when(state.ledgerReadAt))}</span></div>`;
+ if(state.ledgerReadAt)return `<div class="demo-ribbon"><span>SERVICIOS en línea · ${esc(branchDisplayName())}</span><span>Libro al ${esc(when(state.ledgerReadAt))}</span></div>`;
  return `<div class="demo-ribbon"><span>${window.DCARELA_NUBE_URL?'Libro en Servicios':'Libro financiero'} · ${esc(branchDisplayName())}</span><span id="v3526LiveRibbonRight">${esc(liveRibbonText())}</span></div>`;
 }
 function renderHeader(){return `<header class="topbar"><div class="brand-block"><img class="brand-logo" src="./icons/dcarela-logo.png" width="38" height="38" alt="Logo D’ Carela ${esc(branchDisplayName())}"><div><div class="brand-title">D’ Carela</div><div class="brand-sub">${isPlazaBranch()?'PLAZA ARTESANAL':'CENTRAL'} · FINANZAS</div></div></div><div class="top-actions">
@@ -371,6 +371,13 @@ function dashboardSignals(){const t=monthTotals('DOP'),income=t.ingresos_centavo
  return `<section class="signals-panel"><div class="section-head"><h2>Indicadores</h2><small>${esc(longMonth(state.month))}</small></div>${signals.map(([label,value,pct])=>`<div class="signal-row"><div><span>${label}</span><strong>${value}</strong></div><div class="category-track"><span style="width:${pct}%"></span></div></div>`).join('')}</section>`}
 // 35.23 · Accesos rápidos: lo que más se hace, a un toque desde el inicio.
 function quickActions(){const can=canWriteBranch();const b=(type,ic,label,cls)=>`<button class="quick-action ${cls}" type="button" data-do="quick" data-type="${type}" ${can?'':'disabled'}><span class="quick-icon">${ico(ic)}</span><span>${label}</span></button>`;
+ if(isLive && !can && state.ledgerReadAt){
+  const canOpenCuts=!state.financeChecking && (state.cutFiles || canReviewPosCuts() || state.copyAt);
+  return `<nav class="quick-actions finance-review-actions" aria-label="Acciones rápidas">
+   <button class="quick-action bills" type="button" data-do="pos-cuts" ${canOpenCuts?'':'disabled'}><span class="quick-icon">${ico('receipt')}</span><span>Cortes y adjuntos</span></button>
+   <button class="quick-action income" type="button" data-do="tab" data-tab="facturador"><span class="quick-icon">${ico('bars')}</span><span>Facturador</span></button>
+   <button class="quick-action transfer" type="button" data-do="route" data-route="debts"><span class="quick-icon">${ico('clock')}</span><span>Pagos</span></button></nav>`;
+ }
  return `<nav class="quick-actions" aria-label="Acciones rápidas">${b('gasto','outflow','Gasto','expense')}${b('ingreso','inflow','Ingreso','income')}${b('transferencia','arrows','Transferir','transfer')}<button class="quick-action bills" type="button" data-do="route" data-route="debts"><span class="quick-icon">${ico('receipt')}</span><span>Pagos</span></button></nav>`}
 // 35.23 · Lo que hay que pagar ya (vencido y de este mes), con «Pagar» al lado: los compromisos dejan de estar escondidos en «Más».
 function upcomingPayments(){
@@ -1949,6 +1956,12 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
  if(action==='close'){closeModal();return}
  if(action==='retry'){params.delete('fail');history.replaceState(null,'',`${location.pathname}?${params.toString()}`);await load({reset:true});return}
  if(action==='refresh'){await checkAndApplyAppUpdate();return}
+ if(action==='pos-cuts'){
+  if(state.financeChecking)return;
+  const inbox=window.DcarelaInboxFiscal;
+  if(!inbox){note('Cargando los cortes. Inténtelo de nuevo en un momento.');return}
+  inbox.openModal('cuts');return;
+ }
  if(action==='sign-out'){
   if(!isLive)return;
   const previousUid=seenAuthUid;seenAuthUid=null;

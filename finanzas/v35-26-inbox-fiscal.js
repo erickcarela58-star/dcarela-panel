@@ -1,7 +1,7 @@
-import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.79';
-import { loadFacturadorSales } from './data-source.js?v=35.79';
-import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.79';
-import { cutAttachments } from './cut-attachments.js?v=35.79';
+import { assessCut, effectiveCutTransferCentavos } from './cut-review.js?v=35.80';
+import { loadFacturadorSales } from './data-source.js?v=35.80';
+import { readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.80';
+import { cutAttachments } from './cut-attachments.js?v=35.80';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.79';
+} from './apple-motion.mjs?v=35.80';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -3733,7 +3733,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.79';
+    sc.src = './v35-26-category-emojis.js?v=35.80';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);
