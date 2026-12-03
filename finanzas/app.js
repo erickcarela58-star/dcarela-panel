@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.78';
-import {summarizeFacturadorSales} from './facturador-sales.mjs?v=35.78';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.78';
-import {fixture as demoFixture} from './demo-data.js?v=35.78';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.78';
-const APP_VERSION='35.78';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.79';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.79';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.79';
+import {fixture as demoFixture} from './demo-data.js?v=35.79';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.79';
+const APP_VERSION='35.79';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -632,7 +632,7 @@ function renderCards(){
   <div class="card-meta-pills"><span class="pill">Límite ${animMoney(x.limit,x.currency)}</span>${x.limit>0?`<span class="pill">Disponible ${animMoney(x.avail,x.currency)}</span>`:''}<span class="pill">Corte día ${esc(x.c.dia_corte||'—')}</span><span class="pill">Pago día ${esc(x.c.dia_pago||'—')}</span></div>
   <div class="btn-pair" style="margin-top:12px"><button class="secondary-btn" type="button" data-do="account" data-id="${esc(x.a?.id||'')}" ${x.a?'':'disabled'}>Abrir cuenta</button><button class="primary-btn" type="button" data-do="card-pay" data-id="${esc(x.a?.id||'')}" ${can&&x.a&&(!isLive||x.currency==='DOP')?'':'disabled'}>Pagar tarjeta</button></div>${can?`<button class="secondary-btn full" type="button" data-do="card-config" data-id="${esc(x.a?.id||'')}" style="margin-top:10px">Configurar fechas y límite</button>`:''}</div>`).join('')||'<div class="empty">No hay tarjetas configuradas.</div>'}</div></main>`;
 }
-const newFacturadorView=(key='')=>({key,rows:[],loadedAt:0,loading:false,error:'',month:'',page:0});
+const newFacturadorView=(key='')=>({key,rows:[],loadedAt:0,loading:false,error:'',month:'',search:'',page:0});
 let facturadorView=newFacturadorView();
 function facturadorKey(){return `${isLive?window.DcarelaFirebase?.getCurrentUser?.()?.uid||'':'demo'}:${state.business}`;}
 function ensureFacturadorScope(){const key=facturadorKey();if(facturadorView.key!==key)facturadorView=newFacturadorView(key);}
@@ -665,7 +665,10 @@ function renderFacturador(){
  if(f.error)return `<main class="page" id="main" data-v3526-page="facturador">${header}<div class="card error-screen" role="alert"><h2>Lectura pendiente</h2><p>${esc(f.error)}</p><button class="primary-btn" data-do="facturador-refresh">Reintentar consulta</button></div></main>`;
  if(!f.loadedAt||f.loading)return `<main class="page" id="main" data-v3526-page="facturador">${header}<div class="card" role="status"><div class="empty">Consultando los comprobantes de esta sucursal…</div></div></main>`;
  let summary;try{summary=summarizeFacturadorSales(f.rows,{month:f.month,businessId:state.business});}catch(error){return `<main class="page" id="main">${header}<div class="notice warning" role="alert">${esc(error.message)}</div></main>`;}
- const maxPage=Math.max(0,Math.ceil(summary.rows.length/30)-1);f.page=Math.min(f.page,maxPage);const page=summary.rows.slice(f.page*30,f.page*30+30);
+ const matching=filterFacturadorSales(summary.rows,f.search);
+ const maxPage=Math.max(0,Math.ceil(matching.length/30)-1);
+ f.page=Math.min(f.page,maxPage);
+ const page=matching.slice(f.page*30,f.page*30+30);
  const metrics=summary.groups.map(g=>`<section class="card facturador-totals" aria-label="Sumatorias ${esc(g.currency)}">
    <div class="facturador-net"><p>Neto de comprobantes <span>${esc(g.currency)}</span></p><strong>${animMoney(g.total,g.currency)}</strong></div>
    <dl class="facturador-totals-grid">
@@ -679,11 +682,38 @@ function renderFacturador(){
   let items=[];try{const value=JSON.parse(row.items_json||'[]');if(Array.isArray(value))items=value.filter(i=>i&&typeof i==='object'&&!Array.isArray(i)).slice(0,60);}catch{}
   const estados=[[row.estado||'Estado sin informar',''],[row.credit?'Nota de crédito':'',''],[row.documentalVerified?'XML cotejado':'','facturador-pill-checked'],[row.excluded?'Fuera del total':row.verificationLabel,row.pendingVerification?'facturador-pill-pending':'']];
   const statusMarkup=estados.filter(([label])=>label).map(([label,style])=>`<span class="facturador-pill ${style}">${esc(label)}</span>`).join('');
-  const cliente=/^por confirmar$/i.test(String(row.cliente||'').trim())?'Cliente por confirmar':row.cliente||'Consumidor final';
+  const cliente=facturadorCustomerName(row);
   return `<details class="facturador-sale"><summary><span class="facturador-sale-id"><b>${esc(row.encf||'Comprobante sin número')}</b><small>${esc(row.fecha||'Sin fecha')} · ${esc(cliente)}</small></span><strong class="facturador-sale-amount ${row.excluded?'muted':row.credit?'expense-text':''}">${row.credit&&!row.excluded?'− ':''}${moneyText(row.total_centavos,row.moneda)}</strong><span class="facturador-sale-chevron" aria-hidden="true"></span><span class="facturador-sale-status">${statusMarkup}</span></summary><div class="facturador-sale-body"><div class="info-line"><span>RNC</span><strong>${esc(row.rnc||'No indicado')}</strong></div><div class="info-line"><span>Subtotal</span><strong>${moneyText(row.subtotal_centavos,row.moneda)}</strong></div><div class="info-line"><span>ITBIS</span><strong>${moneyText(row.itbis_centavos,row.moneda)}</strong></div><div class="info-line"><span>Forma de pago</span><strong>${esc(row.forma_pago||'No indicada')}</strong></div><div class="info-line"><span>Estado del origen</span><strong>${esc(row.estado||'No indicado')}</strong></div>${row.encf_modificado?`<div class="info-line"><span>e-CF relacionado</span><strong>${esc(row.encf_modificado)}</strong></div>`:''}${items.length?`<ul class="facturador-items">${items.map(i=>`<li>${esc(i.nombre||'Artículo')} × ${esc(i.cantidad??1)}${Number.isSafeInteger(i.monto_centavos)?` · ${moneyText(i.monto_centavos,row.moneda)}`:''}</li>`).join('')}</ul>`:''}</div></details>`;
  };
  const readAt=new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(f.loadedAt));
- return `<main class="page" id="main" data-v3526-page="facturador">${header}<div class="card facturador-filter"><label class="field-label" for="facturador-month">Periodo</label><div class="btn-pair"><input class="field-control" id="facturador-month" type="month" name="facturador-month" value="${esc(f.month)}" aria-label="Mes de ventas del Facturador"><button class="secondary-btn" data-do="facturador-all">Todas las ventas</button></div><p class="soft-note">${f.month?'Mes '+esc(f.month):'Todos los registros disponibles'} · ${summary.selectedRecords} comprobante(s) · ${isLive?'Lectura':'Demo'} ${esc(readAt)}</p></div>${metrics||'<div class="card"><div class="empty">No hay comprobantes para este periodo.</div></div>'}<p class="soft-note">Las sumatorias incluyen todo el periodo seleccionado, aunque la lista tenga varias páginas. No se mezclan monedas.${summary.duplicates?` ${summary.duplicates} captura(s) repetida(s) de e-CF se cuentan una sola vez.`:''}${summary.withoutDate?' Hay comprobantes sin fecha, visibles en Todas las ventas.':''}</p><div class="section-head"><h2>Registros de ventas</h2><small>${summary.selectedRecords}</small></div><div class="card facturador-sales-list">${page.map(detail).join('')||'<div class="empty">Hermes todavía no ha registrado ventas para este periodo.</div>'}</div>${maxPage?`<div class="btn-pair facturador-pagination"><button class="secondary-btn" data-do="facturador-page" data-step="-1" ${f.page===0?'disabled':''}>Anterior</button><button class="secondary-btn" data-do="facturador-page" data-step="1" ${f.page===maxPage?'disabled':''}>Siguiente</button></div><p class="soft-note">Página ${f.page+1} de ${maxPage+1}</p>`:''}${(state.fiscalProvisional||state.ledgerReadAt)?'':'<button class="secondary-btn full" data-do="route" data-route="books">Ver libros fiscales y revisión con Hermes</button>'}</main>`;
+ const displayedCount=f.search?`${matching.length} de ${summary.selectedRecords}`:`${summary.selectedRecords}`;
+ const emptyList=f.search?'No hay comprobantes que coincidan con la búsqueda en este periodo.':'Hermes todavía no ha registrado ventas para este periodo.';
+ return `<main class="page" id="main" data-v3526-page="facturador">
+  ${header}
+  <div class="card facturador-filter">
+   <label class="field-label" for="facturador-month">Periodo</label>
+   <div class="btn-pair">
+    <input class="field-control" id="facturador-month" type="month" name="facturador-month" value="${esc(f.month)}" aria-label="Mes de ventas del Facturador">
+    <button class="secondary-btn" data-do="facturador-all">Todas las ventas</button>
+   </div>
+   <p class="soft-note">${f.month?'Mes '+esc(f.month):'Todos los registros disponibles'} · ${isLive?'Consulta del':'Demo'} ${esc(readAt)}</p>
+  </div>
+  ${metrics||'<div class="card"><div class="empty">No hay comprobantes para este periodo.</div></div>'}
+  <p class="soft-note">Los totales corresponden al periodo seleccionado y se muestran por moneda.${summary.duplicates?` ${summary.duplicates} captura(s) repetida(s) de e-CF se cuentan una sola vez.`:''}${summary.withoutDate?' Hay comprobantes sin fecha, visibles en Todas las ventas.':''}</p>
+  <form id="facturador-search" class="card facturador-search" role="search" aria-label="Búsqueda de comprobantes">
+   <label class="field-label" for="facturador-query">Buscar comprobantes</label>
+   <div class="facturador-search-fields">
+    <input class="field-control" id="facturador-query" name="facturador-query" maxlength="120" inputmode="search" autocomplete="off"
+     placeholder="e-CF, comprador o forma de pago" value="${esc(f.search)}">
+    <button class="secondary-btn" type="submit">Buscar</button>
+   </div>
+   ${f.search?'<button type="button" class="facturador-search-clear" data-do="facturador-search-clear">Quitar búsqueda</button>':''}
+  </form>
+  <div class="section-head"><h2 id="facturador-results-heading" tabindex="-1">Registros de ventas</h2><small>${displayedCount}</small></div>
+  <div class="card facturador-sales-list">${page.map(detail).join('')||`<div class="empty">${emptyList}</div>`}</div>
+  ${maxPage?`<div class="btn-pair facturador-pagination"><button class="secondary-btn" data-do="facturador-page" data-step="-1" ${f.page===0?'disabled':''}>Anterior</button><button class="secondary-btn" data-do="facturador-page" data-step="1" ${f.page===maxPage?'disabled':''}>Siguiente</button></div><p class="soft-note">Página ${f.page+1} de ${maxPage+1}</p>`:''}
+  ${(state.fiscalProvisional||state.ledgerReadAt)?'':'<button class="secondary-btn full" data-do="route" data-route="books">Ver libros fiscales y revisión con Hermes</button>'}
+ </main>`;
 }
 // Libros fiscales 606/607 en el Excel de Drive. Hermes registra una vez al día con el interruptor encendido.
 function renderBooks(){
@@ -1931,6 +1961,13 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
  if(action==='tab'){openTab(btn.dataset.tab);return}
  if(action==='facturador-refresh'){void refreshFacturador();return}
  if(action==='facturador-all'){facturadorView.month='';facturadorView.page=0;render({quiet:true,mainOnly:true});return}
+ if(action==='facturador-search-clear'){
+  facturadorView.search='';
+  facturadorView.page=0;
+  render({quiet:true,mainOnly:true});
+  $('facturador-query')?.focus();
+  return;
+ }
  if(action==='facturador-page'){facturadorView.page=Math.max(0,facturadorView.page+Number(btn.dataset.step||0));render({quiet:true,mainOnly:true});return}
  if(action==='route'){state.route=btn.dataset.route;state.tab='more';if(state.route==='search')ensureFullHistory();render();window.scrollTo(0,0);return}
  if(action==='back-more'){state.route='';state.tab='more';render();return}
@@ -2160,7 +2197,16 @@ function handleChange(e){const target=e.target,name=target.name;switch(name){
 }}
 function handleInput(e){const n=e.target.name;if(n==='search-query')state.search.query=e.target.value;if(n==='debt-delete-reason')state.debtDeleteReason=e.target.value;if(n==='entry-note'){state.entryNote=e.target.value;state.pendingRequestId=null;if(state.entryType==='gasto'&&window.DcarelaCategoryLinker?.resolveClientExpenseCategory){const sel=document.getElementById('entry-category');const auto=window.DcarelaCategoryLinker.resolveClientExpenseCategory({categoria_id:'',descripcion:e.target.value},cats().filter(c=>c.tipo==='gasto'));if(auto?.matchedBy==='keyword'&&auto.categoria_id&&sel&&sel.value!==auto.categoria_id){state.entryCategory=auto.categoria_id;sel.value=auto.categoria_id;updateEntryCategoryBadge();}}updateEntryCommitmentHint();}const debtMap={'debt-nombre':'nombre','debt-acreedor':'acreedor','debt-keywords':'palabrasClave','debt-monto':'monto','debt-factura':'numeroFactura','debt-nota':'nota','debt-dia1':'diaMes1','debt-dia2':'diaMes2'};if(Object.hasOwn(debtMap,n)){state.commitmentForm[debtMap[n]]=e.target.value;state.pendingRequestId=null;}}
 let signingIn=false,seenAuthUid;
-async function handleSubmit(e){if(e.target.id==='login-form'){
+async function handleSubmit(e){
+ if(e.target.id==='facturador-search'){
+  e.preventDefault();
+  facturadorView.search=e.target.elements.namedItem('facturador-query').value.trim().slice(0,120);
+  facturadorView.page=0;
+  render({quiet:true,mainOnly:true});
+  $('facturador-results-heading')?.focus();
+  return;
+ }
+ if(e.target.id==='login-form'){
  e.preventDefault();if(state.loginBusy)return;
  const email=e.target.querySelector('[name="login-email"]').value.trim();
  const password=e.target.querySelector('[name="login-password"]').value;

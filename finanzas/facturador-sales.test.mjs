@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {summarizeFacturadorSales} from './facturador-sales.mjs';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs';
 const row=(id,total=11800,more={})=>({id,business_id:'dcarela',encf:id,fecha:'2026-11-20',estado:'Emitido',total_centavos:total,subtotal_centavos:total/118*100,itbis_centavos:total/118*18,...more});
 test('suma centavos de todas las ventas y resta E34 como en el libro del POS',()=>{
  const rows=[row('E32001'),row('E32002',23600),row('E34001',5900)],before=structuredClone(rows),s=summarizeFacturadorSales(rows,{businessId:'dcarela'}),g=s.groups[0];
@@ -38,6 +38,24 @@ test('identifica los importes emitidos pendientes de revisión y excluye los des
 });
 test('vacío y meses inválidos quedan explícitos',()=>{
  const s=summarizeFacturadorSales([]);assert.equal(s.selectedRecords,0);assert.deepEqual(s.groups,[]);assert.throws(()=>summarizeFacturadorSales([],{month:'2026-13'}),/mes/);
+});
+test('la búsqueda usa el periodo seleccionado y conserva las sumas del periodo',()=>{
+ const summary=summarizeFacturadorSales([
+  row('E32001',11800,{cliente:'Compañía García',forma_pago:'Transferencia'}),
+  row('E32002',11800,{cliente:'Otro comprador'}),
+  row('E32003',11800,{cliente:'Compañía García',fecha:'2026-10-30'}),
+ ],{month:'2026-11'});
+ assert.deepEqual(filterFacturadorSales(summary.rows,'  e32001 compañía TRANSFERENCIA  ').map(r=>r.encf),['E32001']);
+ assert.deepEqual(filterFacturadorSales(summary.rows,'compania garcia').map(r=>r.encf),['E32001']);
+ assert.deepEqual(filterFacturadorSales(summary.rows,'e32003'),[]);
+ assert.equal(filterFacturadorSales(summary.rows,' '),summary.rows);
+ assert.equal(summary.groups[0].total,23600);
+});
+test('un comprador ausente queda por confirmar y los nombres informados se conservan',()=>{
+ for(const cliente of [undefined,null,'','  ','Por confirmar']){
+  assert.equal(facturadorCustomerName({cliente}),'Cliente por confirmar');
+ }
+ assert.equal(facturadorCustomerName({cliente:'  Consumidor final  '}),'Consumidor final');
 });
 test('el cotejo documental conserva la revisión pendiente y caduca si cambian los importes',()=>{
  const comprobante={business_id:'dcarela',encf:'E320000000001',fecha:'2026-12-01',estado:'Emitido',

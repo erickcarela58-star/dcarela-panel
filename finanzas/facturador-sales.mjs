@@ -4,6 +4,18 @@ const sum=(a,b)=>{const n=a+b;if(!Number.isSafeInteger(n))throw new Error('El to
 const cents=value=>{if(value===null||value===undefined||value===''||typeof value==='boolean')throw new Error('Un e-CF tiene importes no verificables.');const n=Number(value);if(!Number.isSafeInteger(n)||n<0)throw new Error('Un e-CF tiene importes no verificables.');return n;};
 export function saleKind(row){return /^E34/i.test(String(row.encf||'').trim())||/nota.*credito/.test(norm(row.tipo_comprobante))?'credito':'venta';}
 export function isExcluded(row){return row.descartado_irreal===true||row.anulada===true||row.anulado===true||/anul|rechaz|cancel|descart|irreal|borrador/.test(norm(row.estado));}
+export function facturadorCustomerName(row){
+ const name=String(row.cliente??'').trim();
+ return !name||norm(name)==='por confirmar'?'Cliente por confirmar':name;
+}
+export function filterFacturadorSales(rows,query){
+ const terms=norm(query).split(/\s+/).filter(Boolean);
+ if(!terms.length)return rows;
+ return rows.filter(row=>{
+  const fields=[row.encf,row.encf_modificado,facturadorCustomerName(row),row.rnc,row.forma_pago].map(norm);
+  return terms.every(term=>fields.some(field=>field.includes(term)));
+ });
+}
 function hasMatchingXmlReview(row){
  const review=row.revision_documental;
  return review?.fuente==='xml_dgii'&&typeof review.sha256==='string'&&/^[a-f0-9]{64}$/.test(review.sha256)

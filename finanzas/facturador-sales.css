@@ -20,6 +20,12 @@
 .facturador-totals-grid dt{color:var(--muted);font-size:.75rem}
 .facturador-totals-grid dd{margin:3px 0 0;font-size:.92rem;font-weight:700;overflow-wrap:anywhere}
 .facturador-review-note{margin:6px 0 0;padding:9px 11px;border-radius:9px;background:color-mix(in srgb,currentColor 7%,transparent);color:var(--muted);font-size:.75rem}
+.facturador-search{margin-bottom:16px;padding:14px}
+.facturador-search .field-label{margin-top:0}
+.facturador-search-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px}
+.facturador-search-fields :is(input,button){min-height:44px}
+.facturador-search-fields input{min-width:0;width:100%;box-sizing:border-box}
+.facturador-search-clear{min-height:44px;margin:2px 0 -6px;padding:0 2px;border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
 .facturador-sales-list{padding:0 14px}
 .facturador-sale+.facturador-sale{border-top:1px solid var(--line,rgba(140,155,205,.18))}
 .facturador-sale summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) 10px;align-items:start;gap:7px 8px;padding:14px 2px;cursor:pointer;list-style:none}
