@@ -212,15 +212,42 @@ function invoicesSection(data, deps) {
   return sectionHtml(`Facturas y recibos captados (${total ?? items.length})`, clipped + items.map((item) => captureHtml(item, deps)).join(''));
 }
 
+function receivedCutsHtml(data, fromCopy, {esc, money}) {
+  if (!data?.recentCuts?.length) return '';
+  const checked = data.cutProjectionChecked === true;
+  let cuts = data.recentCuts.filter(cut => cut.review_state === 'awaiting_projection');
+  if (!checked && fromCopy && !data.reviewedCutsError) {
+    // Las copias anteriores no incluían el estado de proyección de cada cierre.
+    const conFicha = [...(data.cuts || []), ...(data.reviewedCuts || [])];
+    const ultimaFicha = Math.max(0, ...conFicha.map(cut => Date.parse(cut.closed_at || cut.closedAt || '') || 0));
+    cuts = ultimaFicha ? data.recentCuts.filter(cut =>
+      cut.received_at_cloud && Date.parse(cut.closed_at || '') > ultimaFicha) : [];
+  }
+  if (!cuts.length) return '';
+  const title = checked ? 'Recibidos de Caja · esperando revisión' : 'Cierres posteriores al listado de revisión';
+  const note = fromCopy ? 'La revisión estará disponible cuando vuelva SERVICIOS y el cierre tenga ficha.'
+    : 'Caja ya envió el cierre. Podrá revisarlo cuando aparezca su ficha.';
+  const rows = cuts.map(cut => {
+    const code = cut.report_code ? ' · ' + cut.report_code : '';
+    return cardHtml('Cierre de Caja' + code, formatWhen(cut.closed_at), linesHtml([
+      ['Esperado', money(cut.expected_centavos, 'DOP')],
+      ['Contado', money(cut.counted_centavos, 'DOP')],
+      ['Diferencia', money(cut.difference_centavos, 'DOP')],
+    ], esc), esc);
+  });
+  return sectionHtml(title + ' (' + cuts.length + ')', noteHtml(note) + rows.join(''));
+}
+
 export function renderPendingCutsHtml(data, {fromCopy = data?.inboxFromCopy, ...deps}) {
   const cuts = pendingReviewCuts(data);
   const title = fromCopy ? 'Cortes en la copia' : 'Cortes por revisar';
+  const received = receivedCutsHtml(data, fromCopy, deps);
   if (!data || (!cuts.length && Number(data.counts?.cuts) > 0)) {
-    return sectionHtml(title, noteHtml('El detalle de los cortes todavía no está disponible.'));
+    return sectionHtml(title, noteHtml('El detalle de los cortes todavía no está disponible.')) + received;
   }
-  if (!cuts.length) return sectionHtml(title, noteHtml(fromCopy ? 'La copia no contiene cortes por revisar.' : 'No hay cortes por revisar en esta lectura.'));
+  if (!cuts.length) return received || sectionHtml(title, noteHtml(fromCopy ? 'La copia no contiene cortes por revisar.' : 'No hay cortes por revisar en esta lectura.'));
   const safeDeps = fromCopy ? {...deps, allowPosReview: false} : deps;
-  return sectionHtml(`${title} (${cuts.length})`, cuts.map(cut => cutHtml(cut, safeDeps)).join(''));
+  return sectionHtml(`${title} (${cuts.length})`, cuts.map(cut => cutHtml(cut, safeDeps)).join('')) + received;
 }
 
 export function renderReviewQueueHtml({ data, error, copyAt, fromCopy = Boolean(copyAt) || data?.inboxFromCopy }, deps) {
