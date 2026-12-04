@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.82';
-import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.82';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.82';
-import {fixture as demoFixture} from './demo-data.js?v=35.82';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.82';
-const APP_VERSION='35.82';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.83';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.83';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.83';
+import {fixture as demoFixture} from './demo-data.js?v=35.83';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.83';
+const APP_VERSION='35.83';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -324,9 +324,9 @@ function renderHeader(){return `<header class="topbar"><div class="brand-block">
  <button class="round-button theme-toggle" data-do="theme" aria-label="Cambiar a tema ${state.theme==='dark'?'claro':'oscuro'}" title="Cambiar a tema ${state.theme==='dark'?'claro':'oscuro'}">${ico(state.theme==='dark'?'sun':'moon')}</button>
  <button class="round-button${appRefreshing?' is-spinning':''}${appUpdateWaiting?' has-update':''}" data-do="refresh" aria-label="Buscar actualización de la app y actualizar datos" title="Actualizar app, base de datos, Caja y CRM (v${APP_VERSION})">${ico('refresh')}</button>
  </div></header>${renderFinanceRibbon()}`}
-function renderBottom(){const nav=[['home','house','Resumen'],['finance','bars','Finanzas'],['debts','clock','Compromisos'],['facturador','receipt','Facturador'],['more','tools','Herramientas']];const selected=state.route?'more':state.tab;
+function renderBottom(){const nav=[['home','house','Resumen'],['finance','bars','Finanzas'],['debts','clock','Compromisos'],['facturador','receipt','Facturador'],['more','tools','Herramientas']];const selected=state.route?'more':state.tab;const showMovementFab=state.tab!=='facturador'&&!state.ledgerReadAt;
  if(state.authRequired||(isLive&&state.loading&&!state.data))return '';
- return `<nav class="bottom-nav has-facturador" aria-label="Navegación principal">${nav.map(([id,icon,label])=>`<button class="tab-button ${id===selected?'is-active':''}" data-do="tab" data-tab="${id}" ${id===selected?'aria-current="page"':''}><span class="tab-icon">${ico(icon)}</span><span class="tab-label">${label}</span></button>`).join('')}</nav>${state.ledgerReadAt?'':`<button class="fab" data-do="entry" aria-label="Registrar un movimiento" title="Registrar un movimiento">${ico('plus')}</button>`}`}
+ return `<nav class="bottom-nav has-facturador" aria-label="Navegación principal">${nav.map(([id,icon,label])=>`<button class="tab-button ${id===selected?'is-active':''}" data-do="tab" data-tab="${id}" ${id===selected?'aria-current="page"':''}><span class="tab-icon">${ico(icon)}</span><span class="tab-label">${label}</span></button>`).join('')}</nav>${showMovementFab?`<button class="fab" data-do="entry" aria-label="Registrar un movimiento" title="Registrar un movimiento">${ico('plus')}</button>`:''}`}
 function summaryCard(){const balances=core.accountTotalsByCurrency(accounts(),rows());const dop=balances.find(x=>x.currency==='DOP');const usd=balances.find(x=>x.currency==='USD');const totals=monthTotals('DOP');
  return `<div class="hero"><div class="hero-label">Saldo de cuentas incluidas · DOP</div><div class="hero-main balance-text animated-amount">${animMoney(dop?.centavos??0)}</div>${usd?`<div class="hero-usd">Saldo separado en USD: ${animMoney(usd.centavos,'USD')}</div>`:''}
  <div class="hero-bottom"><div><span>Resultado · ${longMonth(state.month)}</span><strong class="${totals.ingresos_centavos>=totals.gastos_centavos?'income-text':'expense-text'}">${animMoney(totals.ingresos_centavos-totals.gastos_centavos,'DOP')}</strong></div></div></div>`}
