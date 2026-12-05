@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.84';
-import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.84';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.84';
-import {fixture as demoFixture} from './demo-data.js?v=35.84';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.84';
-const APP_VERSION='35.84';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.85';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.85';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.85';
+import {fixture as demoFixture} from './demo-data.js?v=35.85';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.85';
+const APP_VERSION='35.85';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -317,7 +317,10 @@ function renderFinanceRibbon(){
  const when=value=>new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:'America/Santo_Domingo'}).format(new Date(value));
  if(state.financeChecking)return `<div class="demo-ribbon" role="status"><span>Comprobando conexión · solo lectura</span><span>${esc(branchDisplayName())}</span></div>`;
  if(state.copyAt)return `<div class="demo-ribbon" role="status"><span><span class="dot"></span><strong>SERVICIOS SIN CONEXIÓN</strong> · solo lectura · ${esc(branchDisplayName())}</span><span>Copia del ${esc(when(state.copyAt))}</span></div>`;
- if(state.ledgerReadAt)return `<div class="demo-ribbon"><span>SERVICIOS en línea · ${esc(branchDisplayName())}</span><span>Libro al ${esc(when(state.ledgerReadAt))}</span></div>`;
+ // financeLedgerReadAt es la fecha en que se habilitó el libro, no la fecha
+ // de su último movimiento. Mostrarla como «Libro al» hace parecer atrasado
+ // un diario que ya contiene movimientos posteriores.
+ if(state.ledgerReadAt)return `<div class="demo-ribbon"><span>SERVICIOS en línea · ${esc(branchDisplayName())}</span><span>Libro financiero activo</span></div>`;
  return `<div class="demo-ribbon"><span>${window.DCARELA_NUBE_URL?'Libro en Servicios':'Libro financiero'} · ${esc(branchDisplayName())}</span><span id="v3526LiveRibbonRight">${esc(liveRibbonText())}</span></div>`;
 }
 function renderHeader(){return `<header class="topbar"><div class="brand-block"><img class="brand-logo" src="./icons/dcarela-logo.png" width="38" height="38" alt="Logo D’ Carela ${esc(branchDisplayName())}"><div><div class="brand-title">D’ Carela</div><div class="brand-sub">${isPlazaBranch()?'PLAZA ARTESANAL':'CENTRAL'} · FINANZAS</div></div></div><div class="top-actions">

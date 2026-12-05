@@ -57,4 +57,14 @@
 .cut-files-picker{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px}
 .cut-files-picker .field-label{margin-top:0}
 .cut-files-picker .field-control{max-width:100%;height:auto;min-height:42px}
+@media(min-width:900px){
+  #app:has([data-v3526-page="facturador"]){max-width:920px}
+  #app:has([data-v3526-page="facturador"]) .page{padding-inline:32px}
+  #app:has([data-v3526-page="facturador"]) .topbar{padding-inline:32px}
+  #app:has([data-v3526-page="facturador"]) .demo-ribbon{margin-inline:32px}
+  #app:has([data-v3526-page="facturador"]) .bottom-nav{width:min(calc(100% - 48px),840px);max-width:840px}
+  .facturador-totals-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 16px}
+  .facturador-sales-list{padding-inline:22px}
+  .facturador-sale summary{padding-block:16px}
+}
 @media(max-width:350px){.facturador-filter .btn-pair,.facturador-search-fields{grid-template-columns:minmax(0,1fr)}.facturador-sale-amount{max-width:7.4rem}}
