@@ -1,10 +1,10 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.83';
-import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.83';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.83';
-import {fixture as demoFixture} from './demo-data.js?v=35.83';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.83';
-const APP_VERSION='35.83';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=35.84';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=35.84';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=35.84';
+import {fixture as demoFixture} from './demo-data.js?v=35.84';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=35.84';
+const APP_VERSION='35.84';
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
  && window.__DCARELA_FINANCE_STAGING_WRITE__===true;
@@ -700,8 +700,11 @@ function renderFacturador(){
   <div class="card facturador-filter">
    <label class="field-label" for="facturador-month">Periodo</label>
    <div class="btn-pair">
-    <input class="field-control" id="facturador-month" type="month" name="facturador-month" value="${esc(f.month)}" aria-label="Mes de ventas del Facturador">
-    <button class="secondary-btn" data-do="facturador-all">Todas las ventas</button>
+    <div class="facturador-month-wrap ${f.month?'':'is-empty'}">
+     <input class="field-control" id="facturador-month" type="month" name="facturador-month" value="${esc(f.month)}" aria-label="Mes de ventas del Facturador">
+     ${f.month?'':'<span class="facturador-month-hint" aria-hidden="true">Elegir mes</span>'}
+    </div>
+    <button class="secondary-btn ${f.month?'':'is-selected'}" data-do="facturador-all" aria-pressed="${f.month?'false':'true'}">Todas las ventas</button>
    </div>
    <p class="soft-note">${f.month?'Mes '+esc(f.month):'Todos los registros disponibles'} · ${isLive?'Consulta del':'Demo'} ${esc(readAt)}</p>
   </div>
@@ -711,7 +714,7 @@ function renderFacturador(){
    <label class="field-label" for="facturador-query">Buscar comprobantes</label>
    <div class="facturador-search-fields">
     <input class="field-control" id="facturador-query" name="facturador-query" maxlength="120" inputmode="search" autocomplete="off"
-     placeholder="e-CF, comprador o forma de pago" value="${esc(f.search)}">
+     placeholder="e-CF, cliente o pago" value="${esc(f.search)}">
     <button class="secondary-btn" type="submit">Buscar</button>
    </div>
    ${f.search?'<button type="button" class="facturador-search-clear" data-do="facturador-search-clear">Quitar búsqueda</button>':''}
