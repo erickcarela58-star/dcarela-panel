@@ -1,7 +1,7 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.85';
-import { loadFacturadorSales } from './data-source.js?v=35.85';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.85';
-import { cutAttachments } from './cut-attachments.js?v=35.85';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.86';
+import { loadFacturadorSales } from './data-source.js?v=35.86';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.86';
+import { cutAttachments } from './cut-attachments.js?v=35.86';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.85';
+} from './apple-motion.mjs?v=35.86';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -2391,12 +2391,14 @@ async function loadCutFiles(payload) {
 
 function cutFilesBody(payload,snap,fromCopy) {
   if (!currentCutFiles(payload)) return '<p role="status">Abra un corte de la sucursal activa.</p>';
-  const canAttach=payload.loaded && snap.canReviewPosCuts && !fromCopy && !payload.fromCopy && !payload.error;
+  // Adjuntar guarda el archivo en Cloudflare y no valida ni suma el corte.
+  // La lectura de la copia ya verificó la sesión, la sucursal y el corte.
+  const canAttach=uiState.mode==='live' && snap.state?.cutFiles===true && payload.loaded && !payload.error && !uiState.error;
   const files=payload.files.map(item=>`<div class="v3526-list-row"><div><b>${esc(item.name)}</b><div class="soft-note">${Math.max(1,Math.round(item.size/1024))} KB</div></div>
     <button type="button" class="secondary-btn cut-files-link" data-cut-file-download="${esc(item.id)}">Descargar</button></div>`).join('');
   return `<div class="cut-files-actions"><button type="button" class="secondary-btn" data-jump-modal="cuts">Volver a cortes</button>
     <button type="button" class="secondary-btn" data-cut-files-refresh ${payload.busy?'disabled':''}>Actualizar adjuntos</button></div>
-    <p class="soft-note">${esc(payload.code ? 'Corte '+payload.code : payload.date)}${(fromCopy || payload.fromCopy)?' · Copia de Finanzas, solo lectura':''}</p>
+    <p class="soft-note">${esc(payload.code ? 'Corte '+payload.code : payload.date)}${(fromCopy || payload.fromCopy)?' · Copia de Finanzas; los importes siguen en solo lectura':''}</p>
     ${payload.busy?'<p role="status">Consultando adjuntos…</p>':''}${payload.error?`<p class="notice" role="alert">${esc(payload.error)}</p>`:''}
     ${files||(!payload.busy && payload.loaded?'<p class="soft-note">Este corte aún no tiene adjuntos.</p>':'')}
     ${canAttach && payload.files.length<4 ? `<div class="cut-files-picker"><label class="field-label" for="v3526CutFile">Agregar respaldo</label>
@@ -2917,8 +2919,8 @@ function bindModalEvents(root, payload) {
     };
     uploadFile.onclick=async()=>{
       const file=payload.selectedFile;
-      if (!file || payload.busy || !currentCutFiles(payload) || !appSnapshot().canReviewPosCuts ||
-        appSnapshot().state?.copyAt || uiState.data?.inboxFromCopy || payload.fromCopy) return;
+      if (!file || payload.busy || !currentCutFiles(payload) || uiState.mode!=='live' ||
+        appSnapshot().state?.cutFiles!==true || uiState.error || payload.error) return;
       payload.busy=true;
       uploadFile.disabled=true;
       cutFile.disabled=true;
@@ -3743,7 +3745,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.85';
+    sc.src = './v35-26-category-emojis.js?v=35.86';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

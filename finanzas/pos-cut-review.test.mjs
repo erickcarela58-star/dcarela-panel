@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 
 const src=await readFile(new URL('./review-queue.js',import.meta.url),'utf8');
 const {renderPendingCutsHtml,financeTotalsHtml}=await import('data:text/javascript,'+encodeURIComponent(src));
@@ -53,4 +54,22 @@ test('los acumulados distinguen fuente, cobertura y sucursal',()=>{
   assert.equal(financeTotalsHtml(totals,'plaza-artesanal',deps),'');
   assert.equal(financeTotalsHtml({...totals,source:'sync'},'dcarela',deps),'');
   assert.equal(financeTotalsHtml({...totals,sales:{...totals.sales,amount:null}},'dcarela',deps),'');
+});
+
+test('el adjunto permanece disponible en la copia autenticada sin habilitar la revisión de importes',async()=>{
+  const source=await readFile(new URL('./v35-26-inbox-fiscal.js',import.meta.url),'utf8');
+  const start=source.indexOf('function cutFilesBody('),end=source.indexOf('function renderModalRoot()',start);
+  assert.ok(start>=0&&end>start);
+  const state={mode:'live',error:null};
+  const render=runInNewContext(source.slice(start,end)+'\ncutFilesBody',{
+    uiState:state,currentCutFiles:()=>true,esc:String,
+  });
+  const payload={branch:'dcarela',id:'dcarela:turno1',code:'TURNO1',loaded:true,files:[],busy:false,error:null,fromCopy:true};
+  const offline=render(payload,{canReviewPosCuts:false,state:{cutFiles:true,copyAt:'2026-12-06T00:00:00Z'}},true);
+  assert.match(offline,/data-cut-file-upload/);
+  assert.match(offline,/los importes siguen en solo lectura/);
+  assert.doesNotMatch(offline,/data-pos-cut-review|data-submit-cut/);
+  assert.doesNotMatch(render(payload,{canReviewPosCuts:false,state:{cutFiles:false}},true),/data-cut-file-upload/);
+  state.mode='demo';
+  assert.doesNotMatch(render(payload,{canReviewPosCuts:true,state:{cutFiles:true}},false),/data-cut-file-upload/);
 });
