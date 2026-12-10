@@ -14,10 +14,14 @@ const isOfficialFinance = () => OFFICIAL_FINANCE_HOSTS.has(location.hostname)
   && window.__DCARELA_FIREBASE_CONFIG?.projectId === 'erikccarela';
 let localWritesEnabled = false;
 let localPosCutReviewEnabled = false;
+let localRegisterEnabled = false;
 let availabilitySerial = 0;
 export const canReviewPosCuts = () => isLive && isOfficialFinance() && localPosCutReviewEnabled;
 export const canRegister = () => isLive && (isIsolatedEmulator() ||
   isOfficialFinance() && (!window.DCARELA_NUBE_URL || localWritesEnabled));
+// Antes del corte completo SERVICIOS puede anunciar que acepta solo gastos, ingresos y transferencias de Central.
+// No cambia canRegister(): lo demás sigue en solo lectura.
+export const canRegisterOnServer = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localRegisterEnabled;
 // Caja 1.0.77 no aplica revisiones de estado del mismo ledgerId: una anulación dejaría
 // la nube y el libro físico en estados distintos. Caja lo soporta desde 1.0.78.
 // La anulación oficial queda APAGADA por defecto. Se activa solo si se cumplen las dos:
@@ -125,7 +129,7 @@ export function financeHealthKey(status) {
   if (!status || typeof status.primaryConnected !== 'boolean') return '';
   return JSON.stringify([status.primaryConnected, status.productionCutover === true, status.financeFiscalRead === true,
     status.financePosCutReview === true, status.financeCutFiles === true, status.financeLedgerReadAt || null,
-    status.financeCopy?.generatedAt || null]);
+    status.financeCopy?.generatedAt || null, status.financeRegister === true]);
 }
 
 export async function getFinanceAvailability(status) {
@@ -134,6 +138,7 @@ export async function getFinanceAvailability(status) {
   const serial = ++availabilitySerial;
   localWritesEnabled = false;
   localPosCutReviewEnabled = false;
+  localRegisterEnabled = false;
   try {
     if (status === undefined) status = await readFinanceHealth();
     if (!financeHealthKey(status)) return unavailable;
@@ -154,6 +159,8 @@ export async function getFinanceAvailability(status) {
     if (serial === availabilitySerial) {
       localWritesEnabled = status.productionCutover === true;
       localPosCutReviewEnabled = status.financePosCutReview === true;
+      localRegisterEnabled = status.financeRegister === true && status.productionCutover === false
+        && status.financeFiscalRead === true && Boolean(ledgerReadAt);
     }
     if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
     return {fiscalOnly:!ledgerReadAt, ledgerReadAt, ...(cutFiles ? {cutFiles} : {})};
@@ -389,6 +396,36 @@ export async function loadFiscalBookDownload(businessId, book, api = adapter()) 
   return result;
 }
 
+// Un fallo del servidor o de la red no dice si se guardó. Reintentar desde la misma pantalla repite el requestId.
+const UNCONFIRMED = 'No se pudo confirmar si se guardó. No cierres ni cambies nada: pulsa Guardar otra vez; así no se duplica.';
+const SERVER_ACTIONS = new Set(['fin.movement.create', 'fin.transfer.create']);
+
+async function registerOnServer(api, action, businessId, data) {
+  const transfer = action === 'fin.transfer.create';
+  if (businessId !== 'dcarela') throw new Error('El registro desde el teléfono solo está disponible para Central.');
+  if (data.obligacionId || data.compromisoId || data.recurrenteId) {
+    throw new Error('Desde el teléfono todavía no se puede marcar un compromiso como pagado. No se guardó.');
+  }
+  if (data.monedaOriginal) throw new Error('Desde el teléfono el registro es solo en pesos. No se guardó.');
+  let result;
+  try {
+    result = await api.assistantRequest({
+      action: 'pwaFinanceRegister', sucursal_de_trabajo: businessId, requestId: data.requestId,
+      tipo: transfer ? 'transferencia' : data.tipo, cuentaId: transfer ? data.cuentaOrigenId : data.cuentaId,
+      montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
+      ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null}),
+    });
+  } catch (error) {
+    // Solo un rechazo explícito del servidor (4xx con explicación) asegura que no se guardó.
+    const message = String(error?.message || '');
+    if (error?.status >= 400 && error.status < 500 && !/^[a-z_]+$/.test(message)) throw error;
+    throw new Error(UNCONFIRMED);
+  }
+  if (result?.ok !== true || !result.id) throw new Error(UNCONFIRMED);
+  api.invalidateReadCache?.();
+  return {ok: true, id: result.id, savedOnServer: true};
+}
+
 export async function commitAction(action, businessId, entityId, data) {
   if (!isLive) return {preview:true};
   if (action === 'fin.movement.cancel' && !canCancelMovement(businessId)) {
@@ -398,11 +435,13 @@ export async function commitAction(action, businessId, entityId, data) {
       !data?.requestId || typeof data.requestId !== 'string') {
     throw new Error('Operación financiera no admitida o sin identificador estable.');
   }
-  if (!canRegister()) throw new Error('Registra desde la PWA oficial o usa el panel central.');
+  const onServer = SERVER_ACTIONS.has(action) && !canRegister() && canRegisterOnServer();
+  if (!onServer && !canRegister()) throw new Error('Registra desde la PWA oficial o usa el panel central.');
   const api = adapter();
   const {allowed} = await sessionBusinesses(api);
   const member = allowed.find(b => b.id === businessId);
   if (!member || !['owner','admin'].includes(member.role)) throw new Error('No tienes permiso de escritura en esta sucursal.');
+  if (onServer) return registerOnServer(api, action, businessId, data);
   return api.adminAction(action, businessId, member.role, entityId, data);
 }
 
