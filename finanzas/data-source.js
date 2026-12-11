@@ -398,7 +398,7 @@ export async function loadFiscalBookDownload(businessId, book, api = adapter()) 
 
 // Un fallo del servidor o de la red no dice si se guardó. Reintentar desde la misma pantalla repite el requestId.
 const UNCONFIRMED = 'No se pudo confirmar si se guardó. No cierres ni cambies nada: pulsa Guardar otra vez; así no se duplica.';
-const SERVER_ACTIONS = new Set(['fin.movement.create', 'fin.transfer.create']);
+const SERVER_ACTIONS = new Set(['fin.movement.create', 'fin.transfer.create', 'fin.account.reconcile']);
 
 async function registerOnServer(api, action, businessId, data) {
   const transfer = action === 'fin.transfer.create';
@@ -407,14 +407,18 @@ async function registerOnServer(api, action, businessId, data) {
     throw new Error('Desde el teléfono todavía no se puede marcar un compromiso como pagado. No se guardó.');
   }
   if (data.monedaOriginal) throw new Error('Desde el teléfono el registro es solo en pesos. No se guardó.');
+  const common = {action: 'pwaFinanceRegister', sucursal_de_trabajo: businessId, requestId: data.requestId};
+  // Al conciliar viaja también lo que la pantalla mostraba: si la cuenta cambió desde entonces, el servidor no guarda.
+  const body = action === 'fin.account.reconcile' ? {...common, tipo: 'conciliacion', cuentaId: data.cuentaId,
+    saldoObjetivoCentavos: data.saldoObjetivoCentavos, saldoAntesCentavos: data.saldoAntesCentavos,
+    cuadreVisto: data.cuadreVisto, saldoVisto: data.saldoVisto, motivo: String(data.motivo || ''),
+    gastoNoDocumentado: data.gastoNoDocumentado === true}
+    : {...common, tipo: transfer ? 'transferencia' : data.tipo, cuentaId: transfer ? data.cuentaOrigenId : data.cuentaId,
+      montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
+      ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null})};
   let result;
   try {
-    result = await api.assistantRequest({
-      action: 'pwaFinanceRegister', sucursal_de_trabajo: businessId, requestId: data.requestId,
-      tipo: transfer ? 'transferencia' : data.tipo, cuentaId: transfer ? data.cuentaOrigenId : data.cuentaId,
-      montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
-      ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null}),
-    });
+    result = await api.assistantRequest(body);
   } catch (error) {
     // Solo un rechazo explícito del servidor (4xx con explicación) asegura que no se guardó.
     const message = String(error?.message || '');

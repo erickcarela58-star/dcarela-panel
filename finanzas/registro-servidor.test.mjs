@@ -58,10 +58,21 @@ test('con el anuncio, gasto y transferencia van a SERVICIOS con la forma exacta 
     tipo:'transferencia',cuentaId:'efectivo',montoCentavos:500,descripcion:'Depósito',fecha:'2026-12-10',cuentaDestinoId:'banco'}]);
   await enviar({...gasto,categoriaId:''});
   assert.equal(calls.at(-2)[1].categoriaId,null);
-  for(const action of ['fin.account.reconcile','fin.card.upsert','cost.recurring.upsert','cost.obligation.upsert','fin.books.request']){
+  for(const action of ['fin.card.upsert','cost.recurring.upsert','cost.obligation.upsert','fin.books.request']){
     await assert.rejects(enviar(gasto,action),/PWA oficial/,action);
   }
   assert.equal(calls.some(c=>c[0]==='adaptador'),false);
+});
+
+test('conciliar va a SERVICIOS con el saldo contado y con lo que la pantalla mostraba',async()=>{
+  const calls=mock();
+  await getFinanceAvailability(LISTO);
+  const cuadre={cuentaId:'efectivo',saldoObjetivoCentavos:5000,saldoAntesCentavos:4000,cuadreVisto:'2026-01-15T09:00:00.000Z',
+    saldoVisto:7000,motivo:'Conteo de prueba',gastoNoDocumentado:false,requestId:'3f0c6d0e-0000-4000-8000-000000000003'};
+  assert.deepEqual(await enviar(cuadre,'fin.account.reconcile'),{ok:true,id:cuadre.requestId,savedOnServer:true});
+  assert.deepEqual(calls[0],['servidor',{action:'pwaFinanceRegister',sucursal_de_trabajo:'dcarela',tipo:'conciliacion',...cuadre}]);
+  const app=await read('./app.js');
+  assert.match(app,/saldoAntesCentavos:accountBalance\(current\),cuadreVisto:seen\?/);
 });
 
 test('rechaza compromisos, otra moneda, Plaza y usuarios sin permiso antes de enviar',async()=>{
@@ -94,7 +105,7 @@ test('un rechazo explícito se muestra tal cual y un fallo sin confirmación pid
 test('la pantalla abre solo el formulario de movimientos y avisa con la verdad al guardar',async()=>{
   const app=await read('./app.js');
   assert.match(app,/const canWriteOnServer=\(\)=>isLive&&!state\.copyAt&&!state\.financeChecking&&state\.business==='dcarela'&&canRegisterOnServer\(\)/);
-  assert.match(app,/\['entry-save','account-transfer'\]\.includes\(button\.dataset\.do\)&&canWriteOnServer\(\)/);
+  assert.match(app,/\['entry-save','account-transfer','reconcile','reconcile-save'\]\.includes\(button\.dataset\.do\)&&canWriteOnServer\(\)/);
   assert.match(app,/if\(canRegisterOnServer\(\)\|\|!state\.data/);
   // SERVICIOS solo acepta categorías que existen: no se ofrece la «Comida» que la app inventa.
   assert.match(app,/const entryCats=\(\)=>canRegisterOnServer\(\)\?cats\(\)\.filter/);
