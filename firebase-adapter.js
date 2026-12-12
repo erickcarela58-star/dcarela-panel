@@ -2897,6 +2897,10 @@
             Promise.all(saleMovementRefs.map(ref => transaction.get(ref))),
             Promise.all(saleAccountRefs.map(ref => transaction.get(ref))),
           ]);
+          // Si ya abonó parte de esta venta, anularla borraría deuda de otras: primero se devuelve el abono.
+          if (clientRef && clientDoc?.exists && Number(clientDoc.data().saldoCentavos || 0) < credit) {
+            throw new Error('El cliente ya abonó a esta venta. Devuelve primero el abono y vuelve a anular.');
+          }
           productDocs.forEach((productDoc, index) => {
             if (!productDoc.exists) return;
             transaction.update(productRefs[index], {
