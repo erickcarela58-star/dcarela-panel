@@ -23,14 +23,14 @@
   },
   "desktop_releases": {
     "plaza-artesanal": {
-      "version": "1.0.86",
+      "version": "1.0.87",
       "channel": "stable",
       "mandatory": true,
-      "created_at": "2026-12-15T02:52:31.000Z",
-      "release_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.86/DCARELA_PLAZA_ARTESANAL_1.0.86_Setup.exe",
-      "sha256": "8c70edf47ed7eb53dcead4cde2987d9b915502f52572b98782fea31cce9fee1d",
-      "size_bytes": 79210260,
-      "notes": "Caja 1.0.86: agendar la sesión desde la venta, envíos en orden después de un corte de red y clientes separados por sucursal."
+      "created_at": "2026-12-15T22:40:11.000Z",
+      "release_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.87/DCARELA_PLAZA_ARTESANAL_1.0.87_Setup.exe",
+      "sha256": "35bf7cb08f276f89858ab345a127ccd7f8a711825b8e99a79591996945681f47",
+      "size_bytes": 79212584,
+      "notes": "Caja 1.0.87: ya no se abre sola la agenda de sesiones al cobrar; el aviso de venta ofrece «Agendar sesión» solo si la venta lleva un combo fotográfico."
     }
   },
   "downloads": [
@@ -96,22 +96,22 @@
     {
       "product": "D' Carela POS Plaza Artesanal",
       "label": "Instalador completo para Windows — Plaza Artesanal",
-      "name": "DCARELA_PLAZA_ARTESANAL_1.0.86_Setup.exe",
+      "name": "DCARELA_PLAZA_ARTESANAL_1.0.87_Setup.exe",
       "extension": "EXE",
-      "version": "1.0.86",
-      "build": "1.0.86",
+      "version": "1.0.87",
+      "build": "1.0.87",
       "platform": "Windows 10/11 x64",
       "channel": "stable",
       "business_id": "plaza-artesanal",
       "publisher_signature": "not_signed",
       "signature_label": "Instalador de escritorio Windows",
-      "published_at": "2026-12-15T02:52:31.000Z",
-      "size_bytes": 79210260,
-      "sha256": "8c70edf47ed7eb53dcead4cde2987d9b915502f52572b98782fea31cce9fee1d",
-      "url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.86/DCARELA_PLAZA_ARTESANAL_1.0.86_Setup.exe",
-      "checksums_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.86/checksums.json",
+      "published_at": "2026-12-15T22:40:11.000Z",
+      "size_bytes": 79212584,
+      "sha256": "35bf7cb08f276f89858ab345a127ccd7f8a711825b8e99a79591996945681f47",
+      "url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.87/DCARELA_PLAZA_ARTESANAL_1.0.87_Setup.exe",
+      "checksums_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.87/checksums.json",
       "action": "Abrir descarga oficial .EXE — Plaza Artesanal",
-      "notes": "Caja 1.0.86: agendar la sesión desde la venta, envíos en orden después de un corte de red y clientes separados por sucursal.",
+      "notes": "Caja 1.0.87: ya no se abre sola la agenda de sesiones al cobrar; el aviso de venta ofrece «Agendar sesión» solo si la venta lleva un combo fotográfico.",
       "installation_method": "Descargar, verificar la huella SHA-256 y ejecutar."
     }
   ],
