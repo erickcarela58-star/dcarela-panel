@@ -54,6 +54,7 @@ function readCapture(raw) {
     reference: text(raw.referencia),
     attachments: Array.isArray(raw.adjuntos) ? raw.adjuntos.length : 0,
     alreadyNoted: raw.ya_anotado_antes === true,
+    inBanks: raw.en_bancos === true,
   };
 }
 
@@ -149,6 +150,7 @@ function warnings(item) {
     item.fileState === 'pendiente_descarga' ? 'Archivo pendiente de descarga' : '',
     item.duplicate ? 'Posible repetida: mismo archivo que otra captura' : '',
     item.alreadyNoted ? 'Ya estaba anotado el correo: compruebe que no esté registrado' : '',
+    item.inBanks ? 'También está en Bancos como propuesta: decídalo allí para no duplicarlo' : '',
   ].filter(Boolean);
 }
 
