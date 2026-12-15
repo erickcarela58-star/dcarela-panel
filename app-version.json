@@ -23,14 +23,14 @@
   },
   "desktop_releases": {
     "plaza-artesanal": {
-      "version": "1.0.77",
+      "version": "1.0.86",
       "channel": "stable",
       "mandatory": false,
-      "created_at": "2026-11-05T19:13:23.514Z",
-      "release_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.77/DCARELA_PLAZA_ARTESANAL_1.0.77_Setup.exe",
-      "sha256": "250c90d72a095e7ba16461658c94256754641f9cf9949c35e9748df6b1fbbf2a",
-      "size_bytes": 79150076,
-      "notes": "Caja 1.0.77: apagar o reiniciar Windows conserva el turno abierto. Cierre exclusivamente manual con arqueo; sin cierre remoto automático ni alteración del historial."
+      "created_at": "2026-12-15T02:52:31.000Z",
+      "release_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.86/DCARELA_PLAZA_ARTESANAL_1.0.86_Setup.exe",
+      "sha256": "8c70edf47ed7eb53dcead4cde2987d9b915502f52572b98782fea31cce9fee1d",
+      "size_bytes": 79210260,
+      "notes": "Caja 1.0.86: agendar la sesión desde la venta, envíos en orden después de un corte de red y clientes separados por sucursal."
     }
   },
   "downloads": [
@@ -96,22 +96,22 @@
     {
       "product": "D' Carela POS Plaza Artesanal",
       "label": "Instalador completo para Windows — Plaza Artesanal",
-      "name": "DCARELA_PLAZA_ARTESANAL_1.0.77_Setup.exe",
+      "name": "DCARELA_PLAZA_ARTESANAL_1.0.86_Setup.exe",
       "extension": "EXE",
-      "version": "1.0.77",
-      "build": "1.0.77",
+      "version": "1.0.86",
+      "build": "1.0.86",
       "platform": "Windows 10/11 x64",
       "channel": "stable",
       "business_id": "plaza-artesanal",
       "publisher_signature": "not_signed",
       "signature_label": "Instalador de escritorio Windows",
-      "published_at": "2026-11-05T19:13:23.514Z",
-      "size_bytes": 79150076,
-      "sha256": "250c90d72a095e7ba16461658c94256754641f9cf9949c35e9748df6b1fbbf2a",
-      "url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.77/DCARELA_PLAZA_ARTESANAL_1.0.77_Setup.exe",
-      "checksums_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.77/checksums.json",
+      "published_at": "2026-12-15T02:52:31.000Z",
+      "size_bytes": 79210260,
+      "sha256": "8c70edf47ed7eb53dcead4cde2987d9b915502f52572b98782fea31cce9fee1d",
+      "url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.86/DCARELA_PLAZA_ARTESANAL_1.0.86_Setup.exe",
+      "checksums_url": "https://github.com/erickcarela58-star/dcarela-panel/releases/download/pos-v1.0.86/checksums.json",
       "action": "Abrir descarga oficial .EXE — Plaza Artesanal",
-      "notes": "Caja 1.0.77: apagar o reiniciar Windows conserva el turno abierto. Cierre exclusivamente manual con arqueo; sin cierre remoto automático ni alteración del historial.",
+      "notes": "Caja 1.0.86: agendar la sesión desde la venta, envíos en orden después de un corte de red y clientes separados por sucursal.",
       "installation_method": "Descargar, verificar la huella SHA-256 y ejecutar."
     }
   ],
