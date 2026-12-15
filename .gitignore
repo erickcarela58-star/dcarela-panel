@@ -1,0 +1,9 @@
+.firebase/
+
+# Documentos internos: se quedan en la PC; el sitio y el repositorio son publicos
+/*.md
+!/README.md
+/*.csv
+/docs/
+/outputs/
+/.local-tests/*.png

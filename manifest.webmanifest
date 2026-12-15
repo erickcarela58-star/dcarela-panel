@@ -1,0 +1,49 @@
+{
+  "name": "D' Carela Compufoto POS",
+  "short_name": "D' Carela POS",
+  "description": "Finanzas personales y del negocio, cuentas, presupuestos, tarjetas, inventario y alertas de D' Carela POS.",
+  "id": "./",
+  "lang": "es-DO",
+  "start_url": "./index.html#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fafafa",
+  "theme_color": "#09090b",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "dcarela-logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Registrar venta",
+      "short_name": "Vender",
+      "url": "./index.html#ventas"
+    },
+    {
+      "name": "Finanzas",
+      "url": "./index.html#finanzas"
+    },
+    {
+      "name": "Registrar movimiento",
+      "url": "./index.html?quick=1#finanzas"
+    },
+    {
+      "name": "Inventario",
+      "url": "./index.html#inventario"
+    },
+    {
+      "name": "Notificaciones",
+      "url": "./index.html#notificaciones"
+    },
+    {
+      "name": "Actualizaciones",
+      "url": "./index.html#descargar"
+    }
+  ]
+}
