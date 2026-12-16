@@ -2,7 +2,7 @@
 // Regla del dueño: nada se registra solo. Cada movimiento es una propuesta y solo se confirma con un toque de dueño/administrador;
 // el servidor (acción `pwaBanco`) lo registra por el mismo camino que «Registrar movimiento».
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.93';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.94';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -189,7 +189,7 @@ export function htmlImportar(data, imp) {
 export function htmlPrincipal(estado, ctx) {
   const { data, pestana, abierto } = estado;
   if (estado.cargando && !data) return '<div class="card error-screen"><h2>Consultando Bancos…</h2></div>';
-  if (estado.apagado) return `<div class="card small-card"><h3>Bancos no está disponible</h3><p>${esc(estado.apagado)}</p></div>`;
+  if (estado.apagado) return `<div class="card small-card"><h3>Bancos no está disponible</h3><p>${esc(estado.apagado)}</p>${boton('recarga', 'Reintentar', 'secondary-btn full')}</div>`;
   if (!data) return `<div class="card error-screen"><div class="error-symbol">!</div><p>${esc(estado.error || 'No se pudo leer Bancos.')}</p>${boton('recarga', 'Reintentar', 'secondary-btn')}</div>`;
   const cuentaCtx = { ...ctx, cuentas: data.cuentas };
   const contenido = pestana === 'cuentas' ? htmlCuentas(data, ctx, abierto)
@@ -338,6 +338,23 @@ export function monta(host, deps) {
       await ctrl.accion(b.dataset.bn, valores(b), { id: b.dataset.id, p: b.dataset.p, mov: b.closest('[data-form]')?.dataset.mov, texto });
     } finally { pinta(); }
   });
+  // «Actualizar» de la cabecera: vuelve a consultar sin borrar lo escrito en el formulario abierto.
+  ctrl.actualiza = async () => {
+    if (ctrl.estado.cargando || host.querySelector('button[disabled]')) return; // hay un toque en curso: él mismo recarga
+    const antes = ctrl.estado.data;
+    await ctrl.cargar();
+    if (!ctrl.estado.data && !ctrl.estado.apagado) ctrl.estado.data = antes; // fallo de red: se avisa sin vaciar la pantalla
+    if (host.querySelector('button[disabled]')) return; // se tocó un botón mientras tanto: su repintado muestra lo nuevo
+    const escritos = [...host.querySelectorAll('[data-f]')];
+    pinta();
+    for (const viejo of escritos) {
+      const nuevo = host.querySelector(`[data-f="${viejo.dataset.f}"]`);
+      if (!nuevo) continue;
+      if (viejo.type === 'file') nuevo.replaceWith(viejo); // el archivo elegido solo vive en el nodo original
+      else if (viejo.type === 'checkbox') nuevo.checked = viejo.checked;
+      else nuevo.value = viejo.value;
+    }
+  };
   ctrl.cargar().finally(pinta);
   pinta();
   return ctrl;

@@ -9,7 +9,7 @@ const OFFICIAL_FINANCE_HOSTS = new Set([
   'erikccarela.web.app',
   'erikccarela.firebaseapp.com',
 ]);
-const isOfficialFinance = () => OFFICIAL_FINANCE_HOSTS.has(location.hostname)
+export const isOfficialFinance = () => OFFICIAL_FINANCE_HOSTS.has(location.hostname)
   && location.protocol === 'https:'
   && window.__DCARELA_FIREBASE_CONFIG?.projectId === 'erikccarela';
 let localWritesEnabled = false;
@@ -441,7 +441,7 @@ export async function commitAction(action, businessId, entityId, data) {
     throw new Error('Operación financiera no admitida o sin identificador estable.');
   }
   const onServer = SERVER_ACTIONS.has(action) && !canRegister() && canRegisterOnServer();
-  if (!onServer && !canRegister()) throw new Error('Registra desde la PWA oficial o usa el panel central.');
+  if (!onServer && !canRegister()) throw new Error('Registra desde la PWA oficial con una cuenta autorizada.');
   const api = adapter();
   const {allowed} = await sessionBusinesses(api);
   const member = allowed.find(b => b.id === businessId);
