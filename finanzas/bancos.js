@@ -3,7 +3,7 @@
 // lo registra por el mismo camino que «Registrar movimiento». Excepción (16/12): las salidas que el banco confirma pueden registrarse
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Por confirmar» son cobros de la Caja por transferencia de otro banco.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.95';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.96';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -94,11 +94,13 @@ export function htmlConfirma(m, ctx) {
   const otra = finanzas.find(c => c.id !== sugerida)?.id;
   const entra = tipo === 'transferencia' && m.signo > 0;
   const origen = entra ? otra : sugerida, destino = tipo === 'transferencia' ? (entra ? sugerida : otra) || '' : '';
-  const puedeRegistrar = ctx.puedeRegistrar === true && m.moneda === 'DOP';
+  const otraMoneda = m.moneda !== 'DOP';
+  const puedeRegistrar = ctx.puedeRegistrar === true && (!otraMoneda || m.signo < 0);
   const categorias = (ctx.categorias || []).filter(c => c.tipo === (m.signo > 0 ? 'ingreso' : 'gasto'));
   const modos = [...(puedeRegistrar ? [['registrar', 'Registrar en Finanzas']] : []), ['ya_registrado', 'Ya está registrado (solo marcar visto)']];
-  const aviso = puedeRegistrar ? '' : `<div class="notice">${m.moneda === 'DOP' ? 'El registro desde el teléfono no está disponible ahora.' : 'En dólares solo se puede marcar como ya registrado: anótelo en el panel.'}</div>`;
-  return `<div data-form="confirma" data-id="${esc(m.id)}">${aviso}${lista('modo', 'Qué hacer', modos, modos[0][0])}
+  const aviso = puedeRegistrar ? '' : `<div class="notice">${m.moneda === 'DOP' ? 'El registro desde el teléfono no está disponible ahora.' : 'Este dinero en dólares solo se puede marcar como ya registrado: anótelo en el panel.'}</div>`;
+  const pesosCobrados = otraMoneda && puedeRegistrar ? campo('montoDop', 'Pesos que le cobraron (los ve en la app del banco)', '', 'inputmode="decimal"') : '';
+  return `<div data-form="confirma" data-id="${esc(m.id)}">${aviso}${lista('modo', 'Qué hacer', modos, modos[0][0])}${pesosCobrados}
     ${lista('tipo', 'Tipo en Finanzas', [['gasto', 'Gasto'], ['ingreso', 'Ingreso'], ['transferencia', 'Transferencia']], tipo)}
     ${lista('cuentaId', tipo === 'transferencia' ? 'Cuenta de origen' : 'Cuenta en Finanzas', finanzas.map(c => [c.id, c.nombre]), origen)}
     ${lista('cuentaDestinoId', 'Cuenta destino (solo transferencias)', [['', '—'], ...finanzas.map(c => [c.id, c.nombre])], destino)}
@@ -222,6 +224,14 @@ export function htmlImportar(data, imp) {
     ${vista ? `<div class="notice">${esc(resumen)}</div>${tabla}${vista.some(f => f.estado !== 'ya_importada') ? boton('importa', 'Importar como pendientes', 'primary-btn full') : ''}` : ''}`;
 }
 
+function htmlImpuestos(imp) {
+  if (!imp) return '';
+  const filas = (imp.lineas || []).map(l => `<div class="info-line"><span>${esc(l.fecha)} · ${esc(l.concepto || '')}</span><strong>${esc(pesos(l.monto_centavos))}</strong></div>`).join('');
+  return `<div class="card small-card"><div class="info-line"><span><b>Impuestos DGII según el banco</b></span><strong>Este mes ${esc(pesos(imp.mes_centavos))}</strong></div>
+    <div class="info-line"><span>Este año</span><strong>${esc(pesos(imp.anio_centavos))}</strong></div>
+    ${filas || '<p>Aparecen al importar el estado de cuenta (pestaña Importar): los avisos por correo no los traen.</p>'}</div>`;
+}
+
 export function htmlPrincipal(estado, ctx) {
   const { data, pestana, abierto } = estado;
   if (estado.cargando && !data) return '<div class="card error-screen"><h2>Consultando Bancos…</h2></div>';
@@ -232,7 +242,7 @@ export function htmlPrincipal(estado, ctx) {
     : pestana === 'confirmar' ? htmlPorConfirmar(data, abierto)
     : pestana === 'sin' ? htmlSinReconocer(data, abierto, estado.prueba)
       : pestana === 'importar' ? htmlImportar(data, estado.importa)
-        : ((data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data);
+        : htmlImpuestos(data.impuestos) + ((data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data);
   const cuenta = n => (n ? ` (${n})` : '');
   const nums = { pendientes: data.totales?.pendientes, confirmar: (data.por_confirmar || []).length, sin: data.totales?.sin_reconocer };
   return `<div class="sheet-tabs" style="grid-template-columns:repeat(5,auto);gap:2px;overflow-x:auto">${PESTANAS.map(([k, t]) => `<button type="button" class="${k === pestana ? 'active' : ''}" data-bn="pestana" data-p="${k}">${esc(t)}${cuenta(nums[k])}</button>`).join('')}</div>
@@ -289,9 +299,11 @@ export function crea({ pedir, contexto = () => ({}) }) {
     confirma: (v, { id }) => {
       const m = movimiento(id), modo = v.modo === 'registrar' ? 'registrar' : 'ya_registrado';
       if (modo === 'registrar' && (!v.cuentaId || !v.fecha)) { estado.error = 'Elija la cuenta de Finanzas y la fecha.'; return null; }
+      const cobrado = modo === 'registrar' && m?.moneda && m.moneda !== 'DOP' ? aCentavos(v.montoDop) : null;
+      if (modo === 'registrar' && m?.moneda && m.moneda !== 'DOP' && !(cobrado > 0 && v.tipo === 'gasto')) { estado.error = 'Escriba los pesos que le cobraron y déjelo como Gasto.'; return null; }
       return conRecarga(() => usa(cuerpo.confirma({ id, modo, tipo: modo === 'registrar' ? v.tipo : null, cuentaId: modo === 'registrar' ? v.cuentaId : null,
         cuentaDestinoId: modo === 'registrar' && v.tipo === 'transferencia' ? v.cuentaDestinoId : null, categoriaId: modo === 'registrar' && v.tipo !== 'transferencia' ? v.categoriaId : null,
-        descripcion: v.descripcion || m?.comercio || '', fecha: modo === 'registrar' ? v.fecha : null })), modo === 'registrar' ? 'Registrado en Finanzas.' : 'Marcado como ya registrado.');
+        descripcion: v.descripcion || m?.comercio || '', fecha: modo === 'registrar' ? v.fecha : null, montoCentavos: cobrado })), modo === 'registrar' ? 'Registrado en Finanzas.' : 'Marcado como ya registrado.');
     },
     'guarda-edita': (v, { id }) => {
       const monto = aCentavos(v.monto);
