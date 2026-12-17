@@ -1,8 +1,9 @@
 // «Bancos» en Central Finanzas: cuentas bancarias vinculadas, propuestas pendientes, avisos sin reconocer, estados de cuenta y conciliación.
-// Regla del dueño: nada se registra solo. Cada movimiento es una propuesta y solo se confirma con un toque de dueño/administrador;
-// el servidor (acción `pwaBanco`) lo registra por el mismo camino que «Registrar movimiento».
+// Regla del dueño: cada movimiento es una propuesta y se confirma con un toque de dueño/administrador; el servidor (acción `pwaBanco`)
+// lo registra por el mismo camino que «Registrar movimiento». Excepción (16/12): las salidas que el banco confirma pueden registrarse
+// solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Por confirmar» son cobros de la Caja por transferencia de otro banco.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.94';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.95';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -10,10 +11,12 @@ const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósi
 const TIPO_TXT = Object.fromEntries([...TIPOS, ['salida', 'Salida'], ['entrada', 'Entrada'], ['rechazo', 'Rechazo'], ['informativo', 'Informativo']]);
 const TIPOS_CUENTA = [['corriente', 'Cuenta corriente'], ['ahorro', 'Cuenta de ahorro'], ['tarjeta_credito', 'Tarjeta de crédito']];
 const ESTADO_ARCHIVO = { nueva: 'Nueva', ya_recibida: 'Ya llegó por aviso', ya_importada: 'Ya importada' };
-const PESTANAS = [['pendientes', 'Pendientes'], ['cuentas', 'Cuentas'], ['sin', 'Sin reconocer'], ['importar', 'Importar']];
+const PESTANAS = [['pendientes', 'Pendientes'], ['confirmar', 'Por confirmar'], ['cuentas', 'Cuentas'], ['sin', 'Sin reconocer'], ['importar', 'Importar']];
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const nulo = v => (v === '' || v === undefined ? null : v);
+// El servidor nuevo siempre manda `por_confirmar`; el anterior no, y rechaza `otrosUltimos4` y `enlaza_venta`.
+const servidorNuevo = data => Array.isArray(data?.por_confirmar);
 const entero = v => (/^-?\d+$/.test(String(v ?? '').trim()) ? Number(v) : null);
 
 export function pesos(centavos, moneda = 'DOP') {
@@ -34,7 +37,9 @@ export function aCentavos(texto) {
 export const cuerpo = {
   lista: () => base('lista', {}),
   cuentaGuarda: c => base('cuenta_guarda', { id: nulo(c.id), banco: c.banco, alias: c.alias, tipo: c.tipo, ultimos4: c.ultimos4, moneda: c.moneda,
-    correos: c.correos || [], remitentes: c.remitentes || [], cuentaFinanzasId: nulo(c.cuentaFinanzasId), aperturaCentavos: c.aperturaCentavos ?? null, aperturaFecha: nulo(c.aperturaFecha) }),
+    correos: c.correos || [], remitentes: c.remitentes || [], cuentaFinanzasId: nulo(c.cuentaFinanzasId), aperturaCentavos: c.aperturaCentavos ?? null, aperturaFecha: nulo(c.aperturaFecha),
+    ...(c.otrosUltimos4 ? { otrosUltimos4: c.otrosUltimos4 } : {}) }),
+  enlazaVenta: (id, venta) => base('enlaza_venta', { id: nulo(id), venta }),
   cuentaBaja: id => base('cuenta_baja', { id }),
   saldo: (id, saldoCentavos, fecha) => base('saldo', { id, saldoCentavos, fecha }),
   edita: m => base('edita', { id: m.id, tipo: m.tipo, montoCentavos: m.montoCentavos, comercio: nulo(m.comercio), fecha: m.fecha, cuentaId: nulo(m.cuentaId) }),
@@ -67,13 +72,20 @@ export function htmlPendiente(m, ctx, abierto) {
   const dudosa = !m.cuenta_id && (m.cuentas_candidatas || []).length ? '<div class="notice warning">Hay varias cuentas posibles: elija la cuenta al editar.</div>' : '';
   const dup = m.posible_duplicado_de ? '<div class="notice warning">Parece repetido con otro movimiento del banco. Revíselo antes de confirmar.</div>' : '';
   const moneda = m.moneda_inferida ? '<small> · moneda tomada de la cuenta</small>' : '';
+  const motivo = m.auto_motivo ? `<div class="notice">No se registró solo: ${esc(m.auto_motivo)}</div>` : '';
+  // Depósito de una venta ya contada: se enlaza, no se ofrece el formulario de registro (saldría como ingreso).
+  const venta = sug.venta && !sug.corte ? sug.venta : null;
+  const primero = venta ? boton('enlaza', 'Enlazar con la venta ' + (venta.folio || ''), 'primary-btn', { id: venta.id, mov: m.id }) : boton('abre-confirma', 'Confirmar', 'primary-btn', { id: m.id });
   return `<article class="card small-card" data-id="${esc(m.id)}"><div class="info-line"><span><b>${esc(TIPO_TXT[m.tipo] || m.tipo)}</b>${etiquetaFormato(m.formato)}</span><strong>${signo} ${esc(pesos(m.monto_centavos, m.moneda))}${moneda}</strong></div>
-    <p>${esc(m.comercio || 'Sin comercio')} · ${esc(m.fecha || 'sin fecha')}${cuenta ? ' · ' + esc(cuenta.alias) + ' ····' + esc(cuenta.ultimos4) : ''}${m.en_estado_cuenta ? ' · también en el estado de cuenta' : ''}${m.estado === 'confirmando' ? ' · confirmando…' : ''}</p>${dudosa}${dup}${notas}
-    ${abierto === 'confirma:' + m.id ? htmlConfirma(m, ctx) : abierto === 'edita:' + m.id ? htmlEdita(m, ctx) : `<div class="btn-pair">${boton('abre-confirma', 'Confirmar', 'primary-btn', { id: m.id })}${boton('ignora', 'Ignorar', 'secondary-btn', { id: m.id })}</div>${boton('abre-edita', 'Editar', 'secondary-btn full', { id: m.id })}`}</article>`;
+    <p>${esc(m.comercio || 'Sin comercio')} · ${esc(m.fecha || 'sin fecha')}${cuenta ? ' · ' + esc(cuenta.alias) + ' ····' + esc(cuenta.ultimos4) : ''}${m.en_estado_cuenta ? ' · también en el estado de cuenta' : ''}${m.estado === 'confirmando' ? ' · confirmando…' : ''}</p>${dudosa}${dup}${notas}${motivo}
+    ${abierto === 'confirma:' + m.id ? htmlConfirma(m, ctx) : abierto === 'edita:' + m.id ? htmlEdita(m, ctx) : `<div class="btn-pair">${primero}${boton('ignora', 'Ignorar', 'secondary-btn', { id: m.id })}</div>${venta ? boton('abre-confirma', 'Ya está registrado', 'secondary-btn full', { id: m.id }) : ''}${boton('abre-edita', 'Editar', 'secondary-btn full', { id: m.id })}`}</article>`;
 }
 
 export function htmlConfirma(m, ctx) {
   const sug = m.sugerencia || {};
+  // Venta ya contada: ni ingreso ni transferencia (el servidor solo frena el ingreso); únicamente marcarlo visto.
+  if (sug.venta && !sug.corte) return `<div data-form="confirma" data-id="${esc(m.id)}"><div class="notice warning">El depósito queda como visto: no se crea ningún ingreso y la venta ${esc(sug.venta.folio || '')} sigue en «Por confirmar». No se puede deshacer desde aquí. Si es el cobro de esa venta, cancele y use «Enlazar con la venta». Si es otro dinero, anótelo también en «Registrar movimiento».</div>
+    <div class="btn-pair">${boton('confirma', 'Confirmar', 'primary-btn', { id: m.id })}${boton('cierra', 'Cancelar')}</div></div>`;
   const finanzas = (ctx.cuentasFinanzas || []).filter(c => c.moneda === 'DOP' || !c.moneda);
   const tipo = sug.tipo_finanzas || (m.signo > 0 ? 'ingreso' : 'gasto');
   const cuentaBanco = (ctx.cuentas || []).find(c => c.id === m.cuenta_id);
@@ -114,12 +126,35 @@ function htmlConciliacion(c, moneda) {
     ${c.cortes?.sin_deposito ? `<div class="notice">${c.cortes.sin_deposito} corte(s) revisado(s) sin depósito parecido en esta cuenta (solo lectura).</div>` : ''}`;
 }
 
+// Cobros de la Caja «otro banco, por confirmar»: la venta ya se contó; confirmar solo la enlaza con el depósito.
+export function htmlPorConfirmar(data, abierto) {
+  if (!servidorNuevo(data)) return '<div class="card small-card"><p>«Por confirmar» estará disponible cuando se actualice el servidor del negocio. Lo demás de Bancos funciona igual.</p></div>';
+  const tarjetas = (data.por_confirmar || []).map(v => {
+    const titulo = v.clase === 'abono' ? 'Abono' : 'Venta ' + (v.folio || '');
+    const depositos = (v.sugerencias || []).map(d => `<div class="info-line"><span>Depósito ${esc(d.fecha || 'sin fecha')}${d.comercio ? ' · ' + esc(d.comercio) : ''} · ${esc(pesos(d.monto_centavos))}</span>${boton('enlaza', 'Es este', 'primary-btn', { id: v.id, mov: d.movimiento_id })}</div>`).join('')
+      || '<div class="notice">Todavía no llegó un aviso del banco que coincida.</div>';
+    return `<article class="card small-card" data-id="${esc(v.id)}"><div class="info-line"><span><b>${esc(titulo)}</b>${v.sucursal === 'dcarela' ? '' : ' · Plaza'}</span><strong>${esc(pesos(v.monto_centavos))}</strong></div>
+      <p>${esc(v.cliente || 'Cliente sin nombre')} · ${esc(v.fecha || '')}${v.cuenta_nombre ? ' · ' + esc(v.cuenta_nombre) : ''}</p>${depositos}
+      ${abierto === 'yacayo:' + v.id
+        ? `<div class="notice warning">Quedará como recibido sin prueba del banco. No se puede deshacer desde aquí.${v.sugerencias?.length ? ' Si el depósito de arriba es este cobro, use «Es este».' : ''}</div><div class="btn-pair">${boton('enlaza', 'Sí, ya cayó', 'primary-btn', { id: v.id })}${boton('cierra', 'Cancelar')}</div>`
+        : boton('abre-yacayo', 'Ya cayó (sin aviso del banco)', 'secondary-btn full', { id: v.id })}</article>`;
+  }).join('') || '<div class="card small-card"><p>No hay transferencias por confirmar.</p></div>';
+  const hechas = (data.confirmados || []).filter(m => m.venta).slice(0, 10).map(m => `<div class="info-line"><span>Venta ${esc(m.venta.folio || '')} · ${esc(pesos(m.monto_centavos, m.moneda))}</span>${boton('reabre', 'Deshacer', 'secondary-btn', { id: m.id })}</div>`).join('');
+  return `${data.por_confirmar_error ? '<div class="notice warning">No se pudieron leer las ventas. Reintente.</div>' : ''}${tarjetas}${hechas ? `<h3>Confirmadas con depósito</h3><div class="card">${hechas}</div>` : ''}`;
+}
+
+function htmlAutomaticos(data) {
+  const filas = (data.confirmados || []).filter(m => m.automatico).slice(0, 15)
+    .map(m => `<div class="info-line"><span>${esc(m.fecha || '')} · ${esc(m.comercio || TIPO_TXT[m.tipo] || m.tipo)}</span><strong>- ${esc(pesos(m.monto_centavos, m.moneda))}</strong></div>`).join('');
+  return filas ? `<h3>Registrados solos por aviso del banco</h3><div class="card">${filas}</div>` : '';
+}
+
 export function htmlCuentas(data, ctx, abierto) {
   const catalogo = data.catalogo || [];
   const tarjetas = (data.cuentas || []).map(c => {
     const banco = catalogo.find(b => b.id === c.banco);
     const activa = c.activa !== false;
-    return `<article class="card small-card" data-id="${esc(c.id)}"><div class="info-line"><span><b>${esc(c.alias)}</b> · ${esc(banco?.nombre || c.banco)}</span><strong>····${esc(c.ultimos4)}</strong></div>
+    return `<article class="card small-card" data-id="${esc(c.id)}"><div class="info-line"><span><b>${esc(c.alias)}</b> · ${esc(banco?.nombre || c.banco)}</span><strong>····${esc([c.ultimos4, ...(c.otros_ultimos4 || [])].join(' · ····'))}</strong></div>
       <p>${esc((TIPOS_CUENTA.find(t => t[0] === c.tipo) || [])[1] || c.tipo)} · ${esc(c.moneda)}${activa ? '' : ' · desactivada'}</p>
       ${activa ? htmlConciliacion(c.conciliacion, c.moneda) : ''}
       ${abierto === 'saldo:' + c.id ? `<div data-form="saldo" data-id="${esc(c.id)}">${campo('saldo', 'Saldo que ve en el banco', '', 'inputmode="decimal"')}${campo('fecha', 'Al día', ctx.hoy || '', 'type="date"')}<div class="btn-pair">${boton('guarda-saldo', 'Guardar saldo', 'primary-btn', { id: c.id })}${boton('cierra', 'Cancelar')}</div></div>`
@@ -138,11 +173,12 @@ export function htmlFormCuenta(data, ctx, abierto) {
     <div class="notice">Solo los últimos 4 dígitos: nunca el número completo ni claves.</div>
     ${lista('banco', 'Banco', bancos, banco)}${campo('alias', 'Nombre', actual?.alias || '')}${lista('tipo', 'Tipo', TIPOS_CUENTA, actual?.tipo || 'corriente')}
     ${campo('ultimos4', 'Últimos 4 dígitos', actual?.ultimos4 || '', 'inputmode="numeric" maxlength="4"')}${lista('moneda', 'Moneda', [['DOP', 'Pesos (DOP)'], ['USD', 'Dólares (USD)']], actual?.moneda || 'DOP')}
+    ${servidorNuevo(data) ? campo('otros', 'Otros últimos 4 (tarjeta de débito; separe con coma)', (actual?.otros_ultimos4 || []).join(', '), 'inputmode="numeric"') : '<div class="notice">Los otros últimos 4 (tarjeta de débito) se podrán escribir cuando se actualice el servidor.</div>'}
     ${campo('correos', 'Gmail donde llegan los avisos (separe con coma)', (actual?.correos || []).join(', '), 'placeholder="negocio@gmail.com"')}
     ${campo('remitentes', 'Remitente de los avisos (obligatorio si el banco no tiene dominio verificado)', (actual?.remitentes || []).join(', '), `placeholder="${esc(sugerido || 'banco.com.do')}"`)}
     ${lista('cuentaFinanzasId', 'Cuenta de Finanzas que le corresponde (opcional)', fin, actual?.cuenta_finanzas_id || '')}
     ${campo('apertura', 'Saldo inicial (opcional)', actual?.apertura_centavos == null ? '' : (actual.apertura_centavos / 100).toFixed(2), 'inputmode="decimal"')}${campo('aperturaFecha', 'Fecha del saldo inicial', actual?.apertura_fecha || '', 'type="date"')}
-    <div class="btn-pair">${boton('guarda-cuenta', 'Guardar', 'primary-btn')}${boton('cierra', 'Cancelar')}</div></div>`;
+    <div class="btn-pair">${boton('guarda-cuenta', 'Guardar', 'primary-btn', { id: actual?.id || '' })}${boton('cierra', 'Cancelar')}</div></div>`;
 }
 
 export function htmlSinReconocer(data, abierto, prueba) {
@@ -193,12 +229,13 @@ export function htmlPrincipal(estado, ctx) {
   if (!data) return `<div class="card error-screen"><div class="error-symbol">!</div><p>${esc(estado.error || 'No se pudo leer Bancos.')}</p>${boton('recarga', 'Reintentar', 'secondary-btn')}</div>`;
   const cuentaCtx = { ...ctx, cuentas: data.cuentas };
   const contenido = pestana === 'cuentas' ? htmlCuentas(data, ctx, abierto)
+    : pestana === 'confirmar' ? htmlPorConfirmar(data, abierto)
     : pestana === 'sin' ? htmlSinReconocer(data, abierto, estado.prueba)
       : pestana === 'importar' ? htmlImportar(data, estado.importa)
-        : (data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>';
+        : ((data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data);
   const cuenta = n => (n ? ` (${n})` : '');
-  const nums = { pendientes: data.totales?.pendientes, sin: data.totales?.sin_reconocer };
-  return `<div class="sheet-tabs" style="grid-template-columns:repeat(4,1fr)">${PESTANAS.map(([k, t]) => `<button type="button" class="${k === pestana ? 'active' : ''}" data-bn="pestana" data-p="${k}">${esc(t)}${cuenta(nums[k])}</button>`).join('')}</div>
+  const nums = { pendientes: data.totales?.pendientes, confirmar: (data.por_confirmar || []).length, sin: data.totales?.sin_reconocer };
+  return `<div class="sheet-tabs" style="grid-template-columns:repeat(5,auto);gap:2px;overflow-x:auto">${PESTANAS.map(([k, t]) => `<button type="button" class="${k === pestana ? 'active' : ''}" data-bn="pestana" data-p="${k}">${esc(t)}${cuenta(nums[k])}</button>`).join('')}</div>
     ${estado.mensaje ? `<div class="notice">${esc(estado.mensaje)}</div>` : ''}${estado.error ? `<div class="notice warning">${esc(estado.error)}</div>` : ''}${contenido}`;
 }
 
@@ -209,7 +246,14 @@ const mensajeDe = e => String(e?.message || 'No se pudo completar. No se registr
 
 export function crea({ pedir, contexto = () => ({}) }) {
   const estado = { data: null, pestana: 'pendientes', abierto: null, cargando: false, error: null, mensaje: null, apagado: null, prueba: null, importa: null };
-  const usa = async cuerpoPedido => pedir(cuerpoPedido);
+  const usa = async p => {
+    try { return await pedir(p); } catch (e) {
+      // Servidor ya actualizado pero la entrada en la nube todavía no: responde «migración» a las formas nuevas.
+      if (e?.code === 'migration_in_progress' && (p.operacion === 'enlaza_venta' || 'otrosUltimos4' in p))
+        throw new Error('La entrada en la nube todavía no acepta esta función: falta actualizarla. No se cambió nada.');
+      throw e;
+    }
+  };
   const falla = e => { estado.error = mensajeDe(e); estado.mensaje = null; };
   async function cargar() {
     estado.cargando = true;
@@ -237,9 +281,11 @@ export function crea({ pedir, contexto = () => ({}) }) {
     'abre-edita': async (_, { id }) => { estado.abierto = 'edita:' + id; },
     'abre-saldo': async (_, { id }) => { estado.abierto = 'saldo:' + id; },
     'abre-cuenta': async (_, { id }) => { estado.abierto = id ? 'cuenta:' + id : 'cuenta'; },
+    'abre-yacayo': async (_, { id }) => { estado.abierto = 'yacayo:' + id; estado.error = null; estado.mensaje = null; },
     'abre-ensena': async (_, { id }) => { estado.abierto = id ? 'ensena:' + id : 'ensena'; estado.prueba = null; },
     ignora: (v, { id }) => conRecarga(() => usa(cuerpo.ignora(id)), 'Ignorado. Puede reabrirlo desde «Sin reconocer».'),
     reabre: (v, { id }) => conRecarga(() => usa(cuerpo.reabre(id)), 'Reabierto.'),
+    enlaza: (v, { id, mov }) => conRecarga(() => usa(cuerpo.enlazaVenta(mov, id)), 'Transferencia confirmada. No se creó ningún ingreso.'),
     confirma: (v, { id }) => {
       const m = movimiento(id), modo = v.modo === 'registrar' ? 'registrar' : 'ya_registrado';
       if (modo === 'registrar' && (!v.cuentaId || !v.fecha)) { estado.error = 'Elija la cuenta de Finanzas y la fecha.'; return null; }
@@ -257,7 +303,12 @@ export function crea({ pedir, contexto = () => ({}) }) {
       if (!/^\d{4}$/.test(v.ultimos4 || '') || !String(v.alias || '').trim()) { estado.error = 'Escriba el nombre y los últimos 4 dígitos.'; return null; }
       if (String(v.apertura || '').trim() && apertura === null) { estado.error = 'El saldo inicial no es un importe válido.'; return null; }
       if (apertura !== null && !v.aperturaFecha) { estado.error = 'Indique la fecha del saldo inicial.'; return null; }
-      return conRecarga(() => usa(cuerpo.cuentaGuarda({ id: id || null, banco: v.banco, alias: v.alias.trim(), tipo: v.tipo, ultimos4: v.ultimos4, moneda: v.moneda,
+      const otros = lis(v.otros);
+      if (otros.length > 5 || otros.some(x => !/^\d{4}$/.test(x))) { estado.error = 'Los otros últimos 4 deben ser grupos de 4 dígitos.'; return null; }
+      // Solo va si hay algo que decir: el servidor nuevo conserva lo guardado si falta y lo borra con [].
+      const actual = (estado.data?.cuentas || []).find(c => c.id === id);
+      const mandaOtros = servidorNuevo(estado.data) && (otros.length > 0 || actual?.otros_ultimos4?.length > 0);
+      return conRecarga(() => usa(cuerpo.cuentaGuarda({ otrosUltimos4: mandaOtros ? otros : undefined, id: id || null, banco: v.banco, alias: v.alias.trim(), tipo: v.tipo, ultimos4: v.ultimos4, moneda: v.moneda,
         correos: lis(v.correos), remitentes: lis(v.remitentes), cuentaFinanzasId: v.cuentaFinanzasId, aperturaCentavos: apertura, aperturaFecha: apertura === null ? null : v.aperturaFecha })), 'Cuenta guardada.');
     },
     'baja-cuenta': (v, { id }) => conRecarga(() => usa(cuerpo.cuentaBaja(id)), 'Cuenta desactivada. Sus movimientos se conservan.'),
@@ -317,7 +368,21 @@ export function monta(host, deps) {
   if (!host || host.dataset.bancosMontado === '1') return null;
   host.dataset.bancosMontado = '1';
   const ctrl = crea(deps);
-  const pinta = () => { host.innerHTML = ctrl.html(); };
+  let pintado = null; // pestaña y formulario que están en pantalla
+  // Al repintar el mismo formulario (Probar, un error, «Actualizar») se conserva lo escrito; si cambió, se pinta limpio.
+  const pinta = () => {
+    const pantalla = ctrl.estado.pestana + '|' + ctrl.estado.abierto;
+    const escritos = pantalla === pintado ? [...host.querySelectorAll('[data-f]')] : [];
+    host.innerHTML = ctrl.html();
+    pintado = pantalla;
+    for (const viejo of escritos) {
+      const nuevo = host.querySelector(`[data-f="${viejo.dataset.f}"]`);
+      if (!nuevo) continue;
+      if (viejo.type === 'file') nuevo.replaceWith(viejo); // el archivo elegido solo vive en el nodo original
+      else if (viejo.type === 'checkbox') nuevo.checked = viejo.checked;
+      else nuevo.value = viejo.value;
+    }
+  };
   // Los campos del formulario abierto (o, en «Importar», los de toda la pantalla).
   const valores = desde => {
     const caja = desde?.closest('[data-form]') || host;
@@ -335,7 +400,7 @@ export function monta(host, deps) {
         const f = host.querySelector('[data-f="archivo"]')?.files?.[0];
         if (f && f.size <= 1_600_000) texto = await f.text();
       }
-      await ctrl.accion(b.dataset.bn, valores(b), { id: b.dataset.id, p: b.dataset.p, mov: b.closest('[data-form]')?.dataset.mov, texto });
+      await ctrl.accion(b.dataset.bn, valores(b), { id: b.dataset.id, p: b.dataset.p, mov: b.dataset.mov ?? b.closest('[data-form]')?.dataset.mov, texto });
     } finally { pinta(); }
   });
   // «Actualizar» de la cabecera: vuelve a consultar sin borrar lo escrito en el formulario abierto.
@@ -345,15 +410,7 @@ export function monta(host, deps) {
     await ctrl.cargar();
     if (!ctrl.estado.data && !ctrl.estado.apagado) ctrl.estado.data = antes; // fallo de red: se avisa sin vaciar la pantalla
     if (host.querySelector('button[disabled]')) return; // se tocó un botón mientras tanto: su repintado muestra lo nuevo
-    const escritos = [...host.querySelectorAll('[data-f]')];
     pinta();
-    for (const viejo of escritos) {
-      const nuevo = host.querySelector(`[data-f="${viejo.dataset.f}"]`);
-      if (!nuevo) continue;
-      if (viejo.type === 'file') nuevo.replaceWith(viejo); // el archivo elegido solo vive en el nodo original
-      else if (viejo.type === 'checkbox') nuevo.checked = viejo.checked;
-      else nuevo.value = viejo.value;
-    }
   };
   ctrl.cargar().finally(pinta);
   pinta();
