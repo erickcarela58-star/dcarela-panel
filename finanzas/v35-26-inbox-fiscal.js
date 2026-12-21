@@ -1,7 +1,7 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.96';
-import { loadFacturadorSales } from './data-source.js?v=35.96';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.96';
-import { cutAttachments } from './cut-attachments.js?v=35.96';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.97';
+import { loadFacturadorSales } from './data-source.js?v=35.97';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.97';
+import { cutAttachments } from './cut-attachments.js?v=35.97';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +10,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.96';
+} from './apple-motion.mjs?v=35.97';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -407,6 +407,11 @@ function normalizeClientCurrency(rawCur, amountMinor = 0, hintText = '') {
   return 'DOP';
 }
 
+/* Presentación: fecha «21 dic 2026» y hora «1:00 PM» (los datos y las llaves siguen en ISO). */
+const MESES_VISTA = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const verFecha = (f) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f ?? '')); return m ? `${Number(m[3])} ${MESES_VISTA[Number(m[2]) - 1]} ${m[1]}` : String(f ?? ''); };
+const verHora = (t) => { const m = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\.?$/i.exec(String(t ?? '').trim()); return m ? `${Number(m[1])}:${m[2] || '00'} ${m[3].toUpperCase()}M` : String(t ?? ''); };
+
 function formatCutAmount(centavos, currency) {
   return Number.isSafeInteger(centavos) ? fmtMoney(centavos, currency) : 'Sin importe verificado';
 }
@@ -415,9 +420,13 @@ function fmtMoney(centavos, currency = 'DOP') {
   const n = Number(centavos || 0) / 100;
   const cur = String(currency || 'DOP').toUpperCase();
   const prefix = cur === 'USD' ? 'US$' : (cur === 'COP' ? 'Col$' : (cur === 'EUR' ? '€' : 'RD$'));
-  return `${prefix}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const sign = n < 0 ? '\u2212' : '';
+  return `${sign}${prefix}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`;
+/* Dentro de una frase («Acuse hace 3 min») va en minúscula. */
+const relEn = (iso) => { const t = relTime(iso); return t.charAt(0).toLowerCase() + t.slice(1); };
 function relTime(iso) {
   const ms = Date.parse(iso || '');
   if (!Number.isFinite(ms)) return 'Reciente';
@@ -438,8 +447,8 @@ function showToast(msg, isWarn = false, iconEmoji = '') {
     el.id = 'v3526Toast';
     document.body.appendChild(el);
   }
-  el.className = 'v3526-toast-host';
-  el.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:120;max-width:360px;width:calc(100% - 32px);pointer-events:none;display:flex;justify-content:center;';
+  el.className = 'toast-host v3526-toast-host';
+  el.style.display = '';
   let panel = el.querySelector('[data-motion-panel]');
   if (!panel) {
     panel = document.createElement('div');
@@ -447,25 +456,25 @@ function showToast(msg, isWarn = false, iconEmoji = '') {
     el.innerHTML = '';
     el.appendChild(panel);
   }
-  panel.style.cssText = 'width:100%;padding:11px 14px;border-radius:16px;font-size:13px;font-weight:600;text-align:center;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 28px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:auto;color:#ffffff;';
-  panel.innerHTML = `${iconEmoji ? ae(iconEmoji, 16) : ''}<span>${esc(msg)}</span>`;
-  panel.style.background = isWarn ? 'rgba(217,119,6,0.92)' : 'rgba(15,23,42,0.90)';
+  panel.className = 'toast toast-panel';
+  panel.setAttribute('role', 'status');
+  panel.dataset.tone = isWarn ? 'warn' : 'info';
+  panel.innerHTML = `<span>${esc(msg)}</span>`;
   motionStop(panel);
   panel.style.opacity = '1';
   panel.style.transform = '';
-  if (!motionReduced() && typeof panel.animate === 'function') {
-    motionGlassExpand(panel, { duration: 420 });
+  if (typeof panel.animate === 'function') {
+    if (window.DcarelaMovimiento?.toastEntrada) window.DcarelaMovimiento.toastEntrada(panel);
+    else if (!motionReduced()) motionGlassExpand(panel, { duration: 420 });
   }
   clearTimeout(uiState.toastTimer);
   uiState.toastTimer = setTimeout(() => {
     if (seq !== uiState.toastSeq || !panel) return;
-    if (!motionReduced() && typeof panel.animate === 'function') {
-      const anim = appleMotion(
-        panel,
-        { y: [0, 10], sx: [1, 0.96], sy: [1, 0.96], opacity: [1, 0] },
-        { preset: 'smooth', duration: 240, fill: 'forwards' }
-      );
-      Promise.resolve(anim?.finished)
+    if (typeof panel.animate === 'function') {
+      const anim = window.DcarelaMovimiento?.toastSalida
+        ? window.DcarelaMovimiento.toastSalida(panel)
+        : appleMotion(panel, { y: 0, sx: 1, sy: 1, opacity: 1 }, { y: 10, sx: 0.96, sy: 0.96, opacity: 0 }, { preset: 'smooth', duration: 240 });
+      Promise.resolve(anim)
         .catch(() => {})
         .finally(() => {
           if (seq === uiState.toastSeq && el && panel) {
@@ -1024,6 +1033,18 @@ function closeModal() {
   const root = document.getElementById('v3526ModalRoot');
   if (!root) return;
   const sheet = root.querySelector('.v3526-modal-sheet');
+  const M = window.DcarelaMovimiento;
+  if (sheet && typeof sheet.animate === 'function' && M?.cerrarHoja) {
+    motionStop(root);
+    motionStop(sheet);
+    root.style.pointerEvents = 'none';
+    Promise.resolve(M.cerrarHoja(root, sheet))
+      .catch(() => {})
+      .finally(() => {
+        if (serial === uiState.modalSerial) { root.remove(); M.liberarModal?.(); }
+      });
+    return;
+  }
   if (motionReduced() || !sheet || typeof sheet.animate !== 'function') {
     root.remove();
     return;
@@ -1031,13 +1052,14 @@ function closeModal() {
   motionStop(root);
   motionStop(sheet);
   root.style.pointerEvents = 'none';
-  appleMotion(root, { opacity: [1, 0] }, { preset: 'smooth', duration: 200, fill: 'forwards' });
+  appleMotion(root, { opacity: 1 }, { opacity: 0 }, { preset: 'smooth', duration: 200 });
   const sheetAnim = appleMotion(
     sheet,
-    { y: [0, 22], sx: [1, 0.96], sy: [1, 0.96], opacity: [1, 0] },
-    { preset: 'smooth', duration: 220, fill: 'forwards' }
+    { y: 0, sx: 1, sy: 1, opacity: 1 },
+    { y: 22, sx: 0.96, sy: 0.96, opacity: 0 },
+    { preset: 'smooth', duration: 220 }
   );
-  Promise.resolve(sheetAnim?.finished)
+  Promise.resolve(sheetAnim)
     .catch(() => {})
     .finally(() => {
       if (serial === uiState.modalSerial) root.remove();
@@ -1086,21 +1108,17 @@ function enhanceHeaderAndQuickActions() {
     delete iconBox.dataset.v3526Emoji;
   });
 
-  // Replace category/movement SVGs with Apple PNG icons (circular ring stays ONLY on Resumen)
-  const inHome = currentViewKey() === 'home';
-  const catLinker = linker();
-  document.querySelectorAll('main.page .cat-bubble').forEach((bubble) => {
-    if (bubble.querySelector('.v3526-apple-emoji')) return;
-    const row = bubble.closest('.movement-row, .category-bar-head, .budget-head, .stat-row, .account-row') || bubble.parentElement;
-    const titleNode = row?.querySelector('.movement-title, .movement-copy b, .category-bar-label span:nth-child(2), .budget-head-copy b, b');
-    const titleText = (titleNode?.textContent || row?.textContent || '').trim();
-    const emoji = bubble.closest('.account-row')
-      ? catLinker.emojiForAccount({ nombre: titleText })
-      : (catLinker.emojiForMerchant(titleText) || catLinker.emojiForCategory(titleText));
-    if (emoji) {
-      bubble.innerHTML = ae(emoji, inHome ? 18 : 15);
-    }
-  });
+  // Bloom Negro: sin emojis decorativos en las filas; el icono de dirección (entra/sale) lo genera app.js.
+}
+
+// El primer .section-head de una vista puede estar dentro de un panel (p. ej. Gastos por categoría):
+// la tarjeta se coloca antes del bloque de primer nivel, nunca dentro de un panel.
+function topLevelFinanceBlock(el) {
+  const body = el?.closest('.finance-view-body');
+  if (!body) return el;
+  let node = el;
+  while (node.parentElement && node.parentElement !== body) node = node.parentElement;
+  return node;
 }
 
 function renderReviewCard() {
@@ -1110,7 +1128,7 @@ function renderReviewCard() {
   let card = document.getElementById('v3569ReviewCard');
   const anchor = view === 'home'
     ? document.querySelector('main.page .metric-grid')
-    : (view === 'finance' ? document.querySelector('main.page .finance-view-body .section-head') : null);
+    : (view === 'finance' ? topLevelFinanceBlock(document.querySelector('main.page .finance-view-body .section-head')) : null);
   if (!copy || !anchor) {
     card?.remove();
     return;
@@ -1126,7 +1144,7 @@ function renderReviewCard() {
   card.dataset.sig = sig;
   card.innerHTML = `
     <div class="v3526-cut-action-copy">
-      <div class="v3526-cut-action-title">${ae('📑', 15)} <span>${esc(copy.title)}</span></div>
+      <div class="v3526-cut-action-title"><span class="pulse-dot" aria-hidden="true"></span> <span>${esc(copy.title)}</span></div>
       <div class="v3526-cut-action-sub">${esc(copy.detail)}</div>
     </div>
     <button type="button" class="secondary-btn v3526-cut-action-btn">Ver lista</button>
@@ -1155,8 +1173,8 @@ function renderInboxStrip() {
     const sig = `${view}:${pendingCuts.map((c) => `${c.id}:${c.status}`).join(',')}:${totalTransfer}:${totalReported}`;
 
     const slot = view === 'finance' ? document.getElementById('v3526DayCutSlot') : null;
-    const anchorHome = view === 'home' ? document.querySelector('main.page .metric-grid') : null;
-    const anchorFin = view === 'finance' && !slot ? document.querySelector('main.page .finance-view-body .section-head') : null;
+    const anchorHome = view === 'home' ? (document.querySelector('main.page .hero') || document.querySelector('main.page .metric-grid')) : null;
+    const anchorFin = view === 'finance' && !slot ? topLevelFinanceBlock(document.querySelector('main.page .finance-view-body .section-head')) : null;
     const hostReady = Boolean(slot || anchorHome || anchorFin);
 
     if (hostReady) {
@@ -1173,6 +1191,9 @@ function renderInboxStrip() {
       } else if (!slot && anchorFin && (card.parentElement !== anchorFin.parentElement || card.nextElementSibling !== anchorFin)) {
         anchorFin.parentElement.insertBefore(card, anchorFin);
       }
+      /* En Finanzas la tarjeta es una línea compacta con acción secundaria: el botón primario "Confirmar corte" vive solo en Resumen y en la ventana de cortes. */
+      const compactCard = view === 'finance';
+      card.className = `v3526-cut-action-card${compactCard ? ' is-compact' : ''}`;
       if (card.dataset.sig !== sig) {
         card.dataset.sig = sig;
         const subText = totalTransfer > 0
@@ -1180,10 +1201,10 @@ function renderInboxStrip() {
           : `Reportado ${formatCutAmount(totalReported, 'DOP')} · Toca para validar y sumar el cuadre`;
         card.innerHTML = `
           <div class="v3526-cut-action-copy">
-            <div class="v3526-cut-action-title">${ae('🧾', 15)} <span>${pendingCuts.length} corte${pendingCuts.length > 1 ? 's' : ''} por confirmar</span></div>
+            <div class="v3526-cut-action-title"><span class="pulse-dot" aria-hidden="true"></span> <span>${pendingCuts.length} corte${pendingCuts.length > 1 ? 's' : ''} por confirmar</span></div>
             <div class="v3526-cut-action-sub">${subText}</div>
           </div>
-          <button type="button" class="primary-btn v3526-cut-action-btn" id="v3526OpenCutsCta">${confirmable.length ? 'Confirmar corte' : 'Revisar corte'}</button>
+          <button type="button" class="${compactCard ? 'secondary-btn compact' : 'primary-btn'} v3526-cut-action-btn" id="v3526OpenCutsCta">${compactCard ? 'Ver cortes' : (confirmable.length ? 'Confirmar corte' : 'Revisar corte')}</button>
         `;
         const cta = card.querySelector('#v3526OpenCutsCta');
         if (cta) cta.onclick = () => openModal('cuts');
@@ -1193,11 +1214,6 @@ function renderInboxStrip() {
           motionReveal(card, { y: 10, scale: 0.985, duration: 380 });
           const ico = card.querySelector('.v3526-cut-action-title img, .v3526-cut-action-title svg');
           if (ico) motionPop(ico, { delay: 40, duration: 340 });
-          const titleEl = card.querySelector('.v3526-cut-action-title');
-          const titleSpan = titleEl?.querySelector('span') || titleEl;
-          if (titleSpan && window.DcarelaAppleMotion?.wrapMotionWords?.(titleSpan)) {
-            motionRevealText(titleSpan, { delay: 25, stagger: 24, duration: 340 });
-          }
         }
       }
     }
@@ -1481,8 +1497,8 @@ function renderMailHost() {
             ${mail.accounts.length > 1 ? `<button type="button" class="secondary-btn compact" data-mail-remove="${esc(a.email)}" ${lockedAttr()}>Quitar</button>` : ''}
           </div>
         </div>
-      `).join('') : '<p class="soft-note">Agrega tus cuentas Gmail para leer transferencias y Códigos Cash.</p>'}
-      <p class="soft-note" style="margin-top:8px">Actualiza el <b>Script .gs</b> en tus cuentas Gmail para buscar automáticamente recibos de <b>Antigravity</b>, <b>Google AI</b> y <b>Adobe</b> además de tus bancos.</p>
+      `).join('') : '<p class="soft-note">Agregue sus cuentas Gmail para leer transferencias y Códigos Cash.</p>'}
+      <p class="soft-note" style="margin-top:8px">Actualice el <b>Script .gs</b> en sus cuentas Gmail para buscar automáticamente recibos de <b>Antigravity</b>, <b>Google AI</b> y <b>Adobe</b> además de tus bancos.</p>
     </div>
 
     <div class="v3526-card">
@@ -1506,7 +1522,7 @@ function renderMailHost() {
           <div style="min-width:0;flex:1">
             <div style="font-size:12px;font-weight:700">${kindLabel(m)} · ${esc(m.bank)}</div>
             <div style="font-size:13px;font-weight:600;margin:2px 0">${esc(m.subject)}</div>
-            <div style="font-size:11px;opacity:.72">${esc(m.accountEmail)} · ${esc(m.date)}${m.reference ? ` · Ref: ${esc(m.reference)}` : ''}</div>
+            <div style="font-size:11px;opacity:.72">${esc(m.accountEmail)} · ${esc(verFecha(m.date))}${m.reference ? ` · Ref: ${esc(m.reference)}` : ''}</div>
             ${linkedLabel ? `<div style="font-size:11px;opacity:.84;margin-top:2px">${ae('🏦', 11)} Cuenta vinculada: <b>${esc(linkedLabel)}</b></div>` : ''}
           </div>
           <div style="text-align:right;flex-shrink:0">
@@ -1695,7 +1711,7 @@ function renderConnectionHost() {
           <b>${ae('🖥️', 14)} Caja POS · Terminales y Turnos</b>
           <div style="font-size:11px;opacity:.74">${cajaInfo.activeShift ? `Turno abierto: ${esc(cajaInfo.activeShift.cajaNombre || 'Caja')}` : 'Sin turno abierto ahora'} · ${Number(cajaInfo.onlineDevices || 0)}/${Number(cajaInfo.totalDevices || 0)} PC activas</div>
         </div>
-        <span class="v3526-tag ${cajaInfo.onlineDevices > 0 || cajaInfo.activeShift ? 'ok' : ''}">${cajaInfo.lastAppliedEventAt ? `Acuse ${relTime(cajaInfo.lastAppliedEventAt)}` : (cajaInfo.onlineDevices > 0 ? 'En línea' : 'En espera')}</span>
+        <span class="v3526-tag ${cajaInfo.onlineDevices > 0 || cajaInfo.activeShift ? 'ok' : ''}">${cajaInfo.lastAppliedEventAt ? `Acuse ${relEn(cajaInfo.lastAppliedEventAt)}` : (cajaInfo.onlineDevices > 0 ? 'En línea' : 'En espera')}</span>
       </div>
       <div class="v3526-list-row">
         <div>
@@ -1769,19 +1785,19 @@ function renderCajaCrmHost() {
           <span class="v3526-tag ${caja.onlineDevices > 0 || caja.activeShift ? 'ok' : ''}">${caja.onlineDevices > 0 ? `${caja.onlineDevices} PC en línea` : caja.activeShift ? 'Turno abierto' : 'En espera'}</span>
         </div>
         <div class="v3526-kpi-row">
-          <div class="v3526-kpi"><small>Ventas de hoy</small><strong>${fmtMoney(caja.salesTodayCentavos || 0, 'DOP')}</strong><span>${Number(caja.salesTodayCount || 0)} ticket(s)</span></div>
-          <div class="v3526-kpi"><small>Cortes pendientes</small><strong>${Number(caja.pendingCutsCount || 0)}</strong><span>${caja.lastAppliedEventAt ? `Acuse ${relTime(caja.lastAppliedEventAt)}` : 'POS sincronizado'}</span></div>
+          <div class="v3526-kpi"><small>Ventas de hoy</small><strong>${fmtMoney(caja.salesTodayCentavos || 0, 'DOP')}</strong><span>${plural(Number(caja.salesTodayCount || 0), 'ticket', 'tickets')}</span></div>
+          <div class="v3526-kpi"><small>Cortes pendientes</small><strong>${Number(caja.pendingCutsCount || 0)}</strong><span>${caja.lastAppliedEventAt ? `Acuse ${relEn(caja.lastAppliedEventAt)}` : 'POS sincronizado'}</span></div>
         </div>
         ${caja.activeShift ? `
           <div class="v3526-list-row" style="margin-top:6px">
             <div>
               <b>${ae('🟢', 13)} ${esc(caja.activeShift.cajaNombre || 'Caja activa')}</b>
-              <div style="font-size:11px;opacity:.75">Abierta ${esc(relTime(caja.activeShift.openedAt))} · Base ${fmtMoney(caja.activeShift.montoAperturaCentavos || 0, 'DOP')}</div>
+              <div style="font-size:11px;opacity:.75">Abierta ${esc(relEn(caja.activeShift.openedAt))} · Base ${fmtMoney(caja.activeShift.montoAperturaCentavos || 0, 'DOP')}</div>
             </div>
             <button type="button" class="secondary-btn compact" data-eco-sub="caja">Ver POS</button>
           </div>
         ` : `<p class="soft-note" style="margin:6px 0 0">No hay turno de Caja abierto en este momento.</p>`}
-        ${Number(caja.pendingCutsCount || 0) > 0 ? `<div class="v3526-btn-row"><button type="button" class="primary-btn compact" data-eco-open-cuts="1">${ae('🧾', 13)} ${cutActionsAllowed() ? 'Confirmar' : 'Ver'} ${Number(caja.pendingCutsCount)} corte(s)</button></div>` : ''}
+        ${Number(caja.pendingCutsCount || 0) > 0 ? `<div class="v3526-btn-row"><button type="button" class="primary-btn compact" data-eco-open-cuts="1">${ae('🧾', 13)} ${cutActionsAllowed() ? 'Confirmar' : 'Ver'} ${Number(caja.pendingCutsCount)} corte${Number(caja.pendingCutsCount) === 1 ? '' : 's'}</button></div>` : ''}
       </div>
 
       <div class="v3526-card">
@@ -1809,18 +1825,18 @@ function renderCajaCrmHost() {
       <div class="v3526-card">
         <div class="v3526-card-head">
           <h3>${ae('🖥️', 17)} Terminales POS conectadas</h3>
-          <span class="v3526-tag ${caja.onlineDevices > 0 ? 'ok' : ''}">${Number(caja.onlineDevices || 0)} activa(s)</span>
+          <span class="v3526-tag ${caja.onlineDevices > 0 ? 'ok' : ''}">${Number(caja.onlineDevices || 0) === 1 ? '1 activa' : `${Number(caja.onlineDevices || 0)} activas`}</span>
         </div>
         ${devs.length ? devs.map((d) => `
           <div class="v3526-list-row">
             <div>
               <b>${ae(d.online ? '🟢' : '⚪', 13)} ${esc(d.name)}</b>
-              <div style="font-size:11px;opacity:.75">${d.version ? `v${esc(d.version)} · ` : ''}Último latido: ${d.lastSeenAt ? esc(relTime(d.lastSeenAt)) : 'Sin señal reciente'}</div>
+              <div style="font-size:11px;opacity:.75">${d.version ? `v${esc(d.version)} · ` : ''}Último latido: ${d.lastSeenAt ? esc(relEn(d.lastSeenAt)) : 'Sin señal reciente'}</div>
             </div>
             <span class="v3526-tag ${d.online ? 'ok' : ''}">${d.online ? 'Online <10m' : esc(d.status || 'Inactiva')}</span>
           </div>
         `).join('') : '<p class="soft-note">No hay terminales registradas aún para esta sucursal.</p>'}
-        ${caja.lastAppliedEventAt ? `<div class="soft-note" style="margin-top:8px">Último evento sincronizado hacia Caja POS: <b>${esc(relTime(caja.lastAppliedEventAt))}</b></div>` : ''}
+        ${caja.lastAppliedEventAt ? `<div class="soft-note" style="margin-top:8px">Último evento sincronizado hacia Caja POS: <b>${esc(relEn(caja.lastAppliedEventAt))}</b></div>` : ''}
       </div>
 
       <div class="v3526-card">
@@ -1841,7 +1857,7 @@ function renderCajaCrmHost() {
           <div class="v3526-list-row">
             <div>
               <b>${esc(cl.cajaNombre || 'Cierre POS')}</b>
-              <div style="font-size:11px;opacity:.72">Cerrado ${esc(relTime(cl.closedAt))} · ${Number(cl.saleCount || 0)} ventas</div>
+              <div style="font-size:11px;opacity:.72">Cerrado ${esc(relEn(cl.closedAt))} · ${Number(cl.saleCount || 0)} ventas</div>
             </div>
             <div style="text-align:right">
               <strong>${fmtMoney(cl.efectivoAEntregarCentavos || cl.grossSalesCentavos || 0, 'DOP')}</strong>
@@ -1915,7 +1931,7 @@ function renderCajaCrmHost() {
             <div style="min-width:0;flex:1">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <b>${esc(c.name)}</b>
-                ${c.unreadCount > 0 ? `<span class="v3526-tag warn">${c.unreadCount} nuevo(s)</span>` : ''}
+                ${c.unreadCount > 0 ? `<span class="v3526-tag warn">${c.unreadCount === 1 ? '1 nuevo' : `${c.unreadCount} nuevos`}</span>` : ''}
                 ${c.handoff ? `<span class="v3526-tag danger">Atender</span>` : ''}
               </div>
               <div style="font-size:12px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.preview || c.phone || 'Conversación')}</div>
@@ -2109,112 +2125,20 @@ function renderSettingsHost() {
 
   const snap = appSnapshot();
   const isDark = snap.state?.theme === 'dark';
-  const curPalette = getPalette();
-  const gCfg = getGlassConfig();
-  const isSolid = gCfg.visualStyle === 'solid';
   const isDemoFx = uiState.mode === 'demo';
   const banks = uiState.data?.fx?.banks || (isDemoFx ? DEFAULT_BANKS : []);
   const fxConfirmedToday = Boolean(uiState.data?.fx?.confirmedToday ?? banks.some((b) => b.confirmedToday));
   const fxDate = uiState.data?.fx?.confirmedDate || new Date().toISOString().slice(0, 10);
   const cardLinks = Object.values(uiState.data?.cardLinks || {});
   const isIosBrowser = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone;
-  const palettes = linker().PALETTES || [];
 
   host.innerHTML = `
     <div class="v3526-card">
       <div class="v3526-card-head">
-        <h3>${ae('🎨', 17)} Estilo y Apariencia Apple</h3>
-        <button type="button" class="secondary-btn compact" id="v3526ThemeQuickBtn">${ae(isDark ? '☀️' : '🌙', 14)} ${isDark ? 'Claro' : 'Oscuro'}</button>
+        <h3>Apariencia</h3>
+        <button type="button" class="secondary-btn compact" id="v3526ThemeQuickBtn">${isDark ? 'Cambiar a claro' : 'Cambiar a oscuro'}</button>
       </div>
-
-      <div class="v3526-solid-mode-tabs" role="tablist" aria-label="Estilo visual">
-        <button type="button" class="chip ${!isSolid ? 'is-active' : ''}" data-visual-style="glass">${ae('✨', 13)} Estilo Glass y Orbes</button>
-        <button type="button" class="chip ${isSolid ? 'is-active' : ''}" data-visual-style="solid">${ae('🎨', 13)} Colores Sólidos</button>
-      </div>
-
-      <div class="v3526-palette-grid">
-        ${palettes.map((p) => `
-          <button type="button" class="v3526-swatch ${curPalette === p.id ? 'active' : ''}" data-pal="${esc(p.id)}">
-            <span class="v3526-swatch-dot" style="background:${esc(p.swatch)}"></span>
-            <span>${esc(p.name)}</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <div class="v3526-studio-group" style="margin-bottom:10px">
-        <div class="v3526-slider-row">
-          <div class="v3526-slider-head">
-            <span>${ae('🖌️', 14)} Espectro personalizado Apple</span>
-            <span class="v3526-slider-val" id="v3526AccentPreview"><i class="v3526-orb-dot-preview" style="background:${esc(getCustomAccent())};color:${esc(getCustomAccent())}"></i> ${esc(curPalette === 'custom' ? 'Activo' : 'Toca deslizador')}</span>
-          </div>
-          <input type="range" class="v3526-hue-slider" id="v3526AccentHue" min="0" max="360" value="${Number(gCfg.accentHue || 218)}" aria-label="Color principal en espectro Apple">
-        </div>
-      </div>
-
-      <div id="v3526SolidBgGroup" class="v3526-studio-group" ${isSolid ? '' : 'hidden'} style="display:${isSolid ? 'grid' : 'none'}">
-        <div class="v3526-slider-head">
-          <span>${ae('🎨', 14)} Fondo de pantalla sólido</span>
-          <span class="v3526-slider-val">${isDark ? 'Modo Oscuro' : 'Modo Claro'}</span>
-        </div>
-        <div class="v3526-palette-grid">
-          ${SOLID_BG_PRESETS.map((sp) => {
-            const dotBg = isDark ? sp.darkBg : sp.lightBg;
-            const dotSurf = isDark ? sp.darkSurface : sp.lightSurface;
-            return `
-              <button type="button" class="v3526-swatch ${gCfg.solidBg === sp.id ? 'active' : ''}" data-solid-bg="${esc(sp.id)}">
-                <span class="v3526-swatch-dot" style="background:linear-gradient(135deg,${esc(dotBg)},${esc(dotSurf)});border:1px solid rgba(148,163,184,.4)"></span>
-                <span>${esc(sp.name)}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-
-      <div id="v3526GlassOrbGroup" class="v3526-studio-group" ${!isSolid ? '' : 'hidden'} style="display:${!isSolid ? 'grid' : 'none'}">
-        <div class="v3526-slider-row" style="margin-top:4px">
-          <div class="v3526-slider-head">
-            <span>${ae('✨', 14)} Círculos Glass de fondo</span>
-            <span class="v3526-slider-val" id="v3526OrbModeLabel">${gCfg.orbMode === 'custom' ? 'Personalizados' : 'Con el tema'}</span>
-          </div>
-          <div class="v3526-orb-mode-row">
-            <button type="button" class="chip ${gCfg.orbMode !== 'custom' ? 'is-active' : ''}" data-orb-mode="sync">Sincronizados</button>
-            <button type="button" class="chip ${gCfg.orbMode === 'custom' ? 'is-active' : ''}" data-orb-mode="custom">Colores por círculo</button>
-            <button type="button" class="chip" id="v3526GlassResetBtn">Restaurar</button>
-          </div>
-        </div>
-
-        <div id="v3526CustomOrbRows" ${gCfg.orbMode === 'custom' ? '' : 'hidden'} style="display:${gCfg.orbMode === 'custom' ? 'grid' : 'none'};gap:8px">
-          ${[0, 1, 2].map((idx) => `
-            <div class="v3526-slider-row">
-              <div class="v3526-slider-head">
-                <span>Círculo ${idx + 1}</span>
-                <span class="v3526-slider-val"><i class="v3526-orb-dot-preview" id="v3526OrbDot${idx}" style="background:${esc(gCfg.orbColors[idx])};color:${esc(gCfg.orbColors[idx])}"></i> ${Number(gCfg.orbHues[idx] || 0)}°</span>
-              </div>
-              <input type="range" class="v3526-hue-slider" data-orb-hue="${idx}" min="0" max="360" value="${Number(gCfg.orbHues[idx] || 0)}" aria-label="Color círculo ${idx + 1}">
-            </div>
-          `).join('')}
-        </div>
-
-        <div class="v3526-slider-row">
-          <div class="v3526-slider-head"><span>Desenfoque Glass</span><span class="v3526-slider-val" id="v3526BlurVal">${Number(gCfg.orbBlur || 52)} px</span></div>
-          <input type="range" class="v3526-range" id="v3526OrbBlur" min="16" max="92" value="${Number(gCfg.orbBlur || 52)}">
-        </div>
-        <div class="v3526-slider-row">
-          <div class="v3526-slider-head"><span>Intensidad de luces</span><span class="v3526-slider-val" id="v3526AlphaVal">${Number(gCfg.orbOpacity || 78)}%</span></div>
-          <input type="range" class="v3526-range" id="v3526OrbOpacity" min="15" max="100" value="${Number(gCfg.orbOpacity || 78)}">
-        </div>
-        <div class="v3526-slider-row">
-          <div class="v3526-slider-head"><span>Tamaño y velocidad de rebote</span><span class="v3526-slider-val" id="v3526ScaleVal">${Number(gCfg.orbScale || 100)}% · ${Number(gCfg.orbSpeed || 1).toFixed(1)}×</span></div>
-          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
-            <input type="range" class="v3526-range" id="v3526OrbScale" min="55" max="150" value="${Number(gCfg.orbScale || 100)}" aria-label="Tamaño de círculos">
-            <input type="range" class="v3526-range" id="v3526OrbSpeed" min="0.4" max="2.2" step="0.1" value="${Number(gCfg.orbSpeed || 1)}" aria-label="Velocidad de círculos">
-          </div>
-        </div>
-        <div class="v3526-slider-row">
-          <div class="v3526-slider-head"><span>Translucidez de paneles</span><span class="v3526-slider-val" id="v3526GlassVal">${Number(gCfg.glassAlpha || 54)}%</span></div>
-          <input type="range" class="v3526-range" id="v3526GlassAlpha" min="20" max="85" value="${Number(gCfg.glassAlpha || 54)}">
-        </div>
-      </div>
+      <p class="soft-note">Oscuro por defecto; claro en crema. La identidad visual es una sola.</p>
     </div>
 
     <div class="v3526-card">
@@ -2223,7 +2147,7 @@ function renderSettingsHost() {
         <span class="v3526-tag ${uiState.pushSubscribed ? 'ok' : 'warn'}">${uiState.pushSubscribed ? 'Activas' : 'Pendiente'}</span>
       </div>
       ${isIosBrowser ? '<div class="notice warning" style="margin-bottom:8px">En iPhone, toca <b>Compartir → Añadir a pantalla de inicio</b> y abre la app desde el ícono para activar avisos nativos.</div>' : ''}
-      <p class="soft-note" style="margin:0 0 8px">Recibe avisos de cortes TPV, consumos en USD, Códigos Cash y transferencias sin WhatsApp.</p>
+      <p class="soft-note" style="margin:0 0 8px">Reciba avisos de cortes TPV, consumos en USD, Códigos Cash y transferencias sin WhatsApp.</p>
       ${lockedNote()}
       <div class="v3526-btn-row">
         <button type="button" class="primary-btn compact" id="v3526PushEnableBtn" ${uiState.pushBusy ? 'disabled' : ''} ${lockedAttr()}>${ae(uiState.pushSubscribed ? '🔄' : '🔔', 14)} ${uiState.pushSubscribed ? 'Renovar Push' : 'Activar alertas'}</button>
@@ -2234,7 +2158,7 @@ function renderSettingsHost() {
     <div class="v3526-card">
       <div class="v3526-card-head">
         <h3>${ae('💱', 17)} Tasas USD del Día</h3>
-        <span class="v3526-tag ${banks.length && fxConfirmedToday ? 'ok' : 'warn'}">${!banks.length ? 'Sin tasas guardadas' : (fxConfirmedToday ? `Confirmado ${esc(fxDate)}` : 'Sin confirmar hoy')}</span>
+        <span class="v3526-tag ${banks.length && fxConfirmedToday ? 'ok' : 'warn'}">${!banks.length ? 'Sin tasas guardadas' : (fxConfirmedToday ? `Confirmado ${esc(verFecha(fxDate))}` : 'Sin confirmar hoy')}</span>
       </div>
       <p class="soft-note" style="margin:0 0 8px">${isDemoFx ? 'Tasas ficticias de demostración.' : 'Tasas guardadas en el servidor. Si falta una, no se calcula el equivalente en pesos: confírmala en la página del banco.'}</p>
       <div>
@@ -2264,7 +2188,7 @@ function renderSettingsHost() {
                 <b>${esc(cl.accountName || `Tarjeta ****${cl.cardLast4 || cl.last4 || ''}`)}</b>
                 <div style="opacity:.72">Débito automático al detectar compras digitales</div>
               </div>
-              <button type="button" class="switch ${cl.auto_debit_digital ? 'on' : ''}" role="switch" aria-checked="${cl.auto_debit_digital ? 'true' : 'false'}" data-autodebit="${esc(cl.id || cl.cardLast4 || cl.last4 || '')}" ${lockedAttr()}><span></span></button>
+              <button type="button" class="switch ${cl.auto_debit_digital ? 'on' : ''}" role="switch" aria-label="Débito automático digital: ${esc(cl.accountName || `Tarjeta ****${cl.cardLast4 || cl.last4 || ''}`)}" aria-checked="${cl.auto_debit_digital ? 'true' : 'false'}" data-autodebit="${esc(cl.id || cl.cardLast4 || cl.last4 || '')}" ${lockedAttr()}><span></span></button>
             </div>
           `).join('')}
         </div>
@@ -2274,93 +2198,6 @@ function renderSettingsHost() {
 
   host.querySelector('#v3526ThemeQuickBtn').onclick = () => {
     window.DcarelaFinanzasActions?.setTheme?.(isDark ? 'light' : 'dark');
-    requestAnimationFrame(() => applyGlassConfig({}, false));
-  };
-  host.querySelectorAll('[data-visual-style]').forEach((b) => {
-    b.onclick = () => {
-      const styleMode = b.dataset.visualStyle === 'solid' ? 'solid' : 'glass';
-      applyGlassConfig({ visualStyle: styleMode }, true);
-      renderSettingsHost();
-      showToast(styleMode === 'solid' ? 'Estilo Colores Sólidos activado.' : 'Estilo Glass y Orbes activado.', false, styleMode === 'solid' ? '🎨' : '✨');
-    };
-  });
-  host.querySelectorAll('[data-solid-bg]').forEach((b) => {
-    b.onclick = () => {
-      applyGlassConfig({ visualStyle: 'solid', solidBg: b.dataset.solidBg }, true);
-      renderSettingsHost();
-    };
-  });
-  host.querySelectorAll('[data-pal]').forEach((b) => {
-    b.onclick = () => applyPalette(b.dataset.pal);
-  });
-  host.querySelector('#v3526AccentHue').oninput = (ev) => {
-    const hue = Number(ev.target.value || 0);
-    const hex = hslToHex(hue, 84, isDark ? 60 : 50);
-    applyGlassConfig({ accentHue: hue }, true);
-    applyPalette('custom', hex, true);
-    const prev = host.querySelector('#v3526AccentPreview');
-    if (prev) prev.innerHTML = `<i class="v3526-orb-dot-preview" style="background:${hex};color:${hex}"></i> ${hue}° · Activo`;
-  };
-  host.querySelectorAll('[data-orb-mode]').forEach((b) => {
-    b.onclick = () => {
-      const mode = b.dataset.orbMode;
-      const cfg = applyGlassConfig({ orbMode: mode }, true);
-      host.querySelectorAll('[data-orb-mode]').forEach((x) => x.classList.toggle('is-active', x.dataset.orbMode === mode));
-      const rowsBox = host.querySelector('#v3526CustomOrbRows');
-      if (rowsBox) {
-        rowsBox.hidden = mode !== 'custom';
-        rowsBox.style.display = mode === 'custom' ? 'grid' : 'none';
-      }
-      const modeLbl = host.querySelector('#v3526OrbModeLabel');
-      if (modeLbl) modeLbl.textContent = cfg.orbMode === 'custom' ? 'Personalizados' : 'Con el tema';
-    };
-  });
-  host.querySelectorAll('[data-orb-hue]').forEach((sl) => {
-    sl.oninput = () => {
-      const idx = Number(sl.dataset.orbHue || 0);
-      const cur = getGlassConfig();
-      const hues = [...cur.orbHues];
-      hues[idx] = Number(sl.value || 0);
-      const next = applyGlassConfig({ orbMode: 'custom', orbHues: hues }, true);
-      const dot = host.querySelector(`#v3526OrbDot${idx}`);
-      if (dot) {
-        dot.style.background = next.orbColors[idx];
-        dot.style.color = next.orbColors[idx];
-        if (dot.parentElement) dot.parentElement.lastChild.textContent = ` ${hues[idx]}°`;
-      }
-    };
-  });
-  host.querySelector('#v3526OrbBlur').oninput = (ev) => {
-    const val = Number(ev.target.value || 52);
-    applyGlassConfig({ orbBlur: val }, true);
-    const lbl = host.querySelector('#v3526BlurVal');
-    if (lbl) lbl.textContent = `${val} px`;
-  };
-  host.querySelector('#v3526OrbOpacity').oninput = (ev) => {
-    const val = Number(ev.target.value || 78);
-    applyGlassConfig({ orbOpacity: val }, true);
-    const lbl = host.querySelector('#v3526AlphaVal');
-    if (lbl) lbl.textContent = `${val}%`;
-  };
-  const updateScaleSpeed = () => {
-    const sc = Number(host.querySelector('#v3526OrbScale')?.value || 100);
-    const sp = Number(host.querySelector('#v3526OrbSpeed')?.value || 1);
-    applyGlassConfig({ orbScale: sc, orbSpeed: sp }, true);
-    const lbl = host.querySelector('#v3526ScaleVal');
-    if (lbl) lbl.textContent = `${sc}% · ${sp.toFixed(1)}×`;
-  };
-  host.querySelector('#v3526OrbScale').oninput = updateScaleSpeed;
-  host.querySelector('#v3526OrbSpeed').oninput = updateScaleSpeed;
-  host.querySelector('#v3526GlassAlpha').oninput = (ev) => {
-    const val = Number(ev.target.value || 54);
-    applyGlassConfig({ glassAlpha: val }, true);
-    const lbl = host.querySelector('#v3526GlassVal');
-    if (lbl) lbl.textContent = `${val}%`;
-  };
-  host.querySelector('#v3526GlassResetBtn').onclick = () => {
-    applyGlassConfig({ ...DEFAULT_GLASS_CFG, orbHues: [...DEFAULT_GLASS_CFG.orbHues], orbColors: [...DEFAULT_GLASS_CFG.orbColors] }, true);
-    renderSettingsHost();
-    showToast('Luces y vidrio restaurados.', false, '✨');
   };
   host.querySelector('#v3526FxRefreshBtn').onclick = async () => {
     await loadInbox(true);
@@ -2415,8 +2252,8 @@ function recentCutsHtml(data) {
       <h3 style="margin:22px 0 8px">Cierres registrados por Caja</h3>
       <p class="soft-note" style="margin:0 0 12px">Historial sincronizado. Estos cierres no se vuelven a confirmar ni a sumar desde aquí.</p>
       ${recentCuts.map((cut) => `<div class="v3526-list-row">
-        <div><b>${esc(formatCutDate(cut.closed_at || ''))} · ${esc(cut.branch_name || 'Caja')}</b>
-          <div style="font-size:12px;opacity:.75">${esc(formatCutTime12h(cut.closed_at || ''))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin acuse de nube'}</div></div>
+        <div><b>${esc(verFecha(formatCutDate(cut.closed_at || '')))} · ${esc(cut.branch_name || 'Caja')}</b>
+          <div style="font-size:12px;opacity:.75">${esc(verHora(formatCutTime12h(cut.closed_at || '')))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin acuse de nube'}</div></div>
         <div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos, 'DOP')}</strong>
           <div class="${cut.difference_centavos ? 'expense-text' : 'income-text'}" style="font-size:12px">Dif. ${fmtMoney(cut.difference_centavos, 'DOP')}</div></div>
       </div>`).join('')}`;
@@ -2428,7 +2265,7 @@ function reviewedCutsHtml(data, showCutFiles = false) {
   return `<details class="card" style="padding:12px;margin-top:14px">
     <summary><strong>Cortes revisados (${data.reviewedCuts.length})</strong></summary>
     ${data.reviewedCuts.map(cut => `<div class="v3526-list-row"><div>
-      <b>${esc(formatCutDate(cut.closed_at || ''))}${cut.report_code ? ' · '+esc(cut.report_code) : ''}</b>
+      <b>${esc(verFecha(formatCutDate(cut.closed_at || '')))}${cut.report_code ? ' · '+esc(cut.report_code) : ''}</b>
       <div class="soft-note">${cut.review_status==='validated_with_difference'||cut.difference_centavos ? 'Validado con diferencia' : 'Validado'}</div>
       ${showCutFiles && cut.id ? `<button type="button" class="secondary-btn cut-files-link" data-cut-files="${esc(cut.id)}">Adjuntos</button>` : ''}
     </div><div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos,'DOP')}</strong>
@@ -2559,20 +2396,20 @@ function renderModalRoot() {
       const suggestedPesos = (review.transfer / 100).toFixed(review.transfer % 100 === 0 ? 0 : 2);
       const confirmLabel = custom.enabled && !custom.validCustom
         ? 'Confirmar otra cantidad'
-        : (effective > 0 ? `Confirmar (+${fmtMoney(effective, cut.currency)})` : (cut.kind === 'cash_cut' ? 'Confirmar en RD$0.00' : 'Confirmar corte'));
+        : (effective > 0 ? `Confirmar${review.difference < 0 ? ' con faltante' : ''} (+${fmtMoney(effective, cut.currency)})` : (cut.kind === 'cash_cut' ? 'Confirmar en RD$0.00' : 'Confirmar corte'));
       return `
       <div class="card" data-cut-card="${esc(cut.id)}" style="padding:12px;margin-bottom:10px">
         <div class="v3526-cut-card-head">
           <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">${ae(cut.kind === 'cash_cut' ? '💵' : '🖥️', 16)} ${esc(cut.title)}</div>
           <div class="v3526-cut-badges">
-            ${cut.cutTime ? `<span class="v3526-cut-time-pill">🕒 ${esc(cut.cutTime)}</span>` : ''}
+            ${cut.cutTime ? `<span class="v3526-cut-time-pill">🕒 ${esc(verHora(cut.cutTime))}</span>` : ''}
             ${review.difference ? `<span class="v3526-cut-diff-pill is-diff">Dif. ${fmtMoney(review.difference, cut.currency)}</span>` : ''}
           </div>
         </div>
-        <div style="font-size:12px;opacity:.78;margin:4px 0">${esc(cut.summary)} · ${esc(cut.date)}${cut.shift ? ` · ${esc(cut.shift)}` : ''}</div>
+        <div style="font-size:12px;opacity:.78;margin:4px 0">${esc(cut.summary)} · ${esc(verFecha(cut.date))}${cut.shift ? ` · ${esc(cut.shift)}` : ''}</div>
         <div class="info-line"><span>Esperado</span><strong>${formatCutAmount(cut.systemCentavos, cut.currency)}</strong></div>
         <div class="info-line"><span>Contado / Reportado</span><strong>${formatCutAmount(cut.reportedCentavos, cut.currency)}</strong></div>
-        <div class="info-line"><span>Diferencia</span><strong class="${review.difference ? 'expense-text' : ''}">${review.consistent ? fmtMoney(review.difference, cut.currency) : 'Requiere revisión'}</strong></div>
+        <div class="info-line"><span>Diferencia</span><strong class="${review.difference ? 'expense-text' : ''}"${review.difference ? ' style="font-weight:700"' : ''}>${review.consistent ? fmtMoney(review.difference, cut.currency) : 'Requiere revisión'}</strong></div>
         ${cut.kind === 'cash_cut' ? `<div class="info-line"><span>Se suma a Efectivo</span><strong data-cut-effective="${esc(cut.id)}" class="${review.transferSupported && effective > 0 ? 'income-text' : ''}">${review.transferSupported ? (custom.enabled && !custom.validCustom ? 'Ingresa RD$' : (effective > 0 ? `+${fmtMoney(effective, cut.currency)}${custom.enabled ? ' (otra)' : ''}` : `${fmtMoney(0, cut.currency)}${custom.enabled ? ' (sin mov.)' : ''}`)) : 'Requiere config. sucursal'}</strong></div>` : ''}
         ${review.canConfirmCustom ? `
           <div class="v3526-cut-custom-box" data-custom-box="${esc(cut.id)}" ${custom.enabled ? '' : 'hidden'}>
@@ -2604,7 +2441,7 @@ function renderModalRoot() {
     titleHtml = '<span>Revisar corte</span>';
     bodyHtml = `
       <div class="card v3526-cut-review" data-review-cut-id="${esc(cut.id)}">
-        <b>${esc(cut.title)} · ${esc(cut.date)}${cut.cutTime ? ` · ${esc(cut.cutTime)}` : ''}${cut.shift ? ` · ${esc(cut.shift)}` : ''}</b>
+        <b>${esc(cut.title)} · ${esc(verFecha(cut.date))}${cut.cutTime ? ` · ${esc(verHora(cut.cutTime))}` : ''}${cut.shift ? ` · ${esc(cut.shift)}` : ''}</b>
         <p class="soft-note">${esc(cut.summary)}${cut.cashier ? ` · ${esc(cut.cashier)}` : ''}</p>
         <div class="info-line"><span>Esperado por Caja</span><strong>${formatCutAmount(cut.systemCentavos, cut.currency)}</strong></div>
         <div class="info-line"><span>${cut.kind === 'cash_cut' ? 'Efectivo contado' : 'Reportado por terminal'}</span><strong>${formatCutAmount(cut.reportedCentavos, cut.currency)}</strong></div>
@@ -2629,7 +2466,7 @@ function renderModalRoot() {
             ? `<p class="soft-note">Diferencia de ${fmtMoney(review.difference, cut.currency)} vs esperado. Puedes confirmar con los ${fmtMoney(review.transfer, cut.currency)} del cierre o pulsar <b>Otra cantidad</b> si recibiste distinto.</p>`
             : '<p class="soft-note">Al confirmar, se transferirá el importe indicado de Caja Chica a Efectivo una sola vez (o usa <b>Otra cantidad</b> si recibiste un monto diferente).</p>')
           : '<p class="soft-note">Al confirmar, se validará el reporte de la terminal. No se moverá dinero.</p>')
-          : `<p class="soft-note expense-text">${!review.transferSupported ? 'La transferencia de esta sucursal requiere configuración propia. Solo puedes reportar el corte para revisión.' : review.canReport ? 'Este corte requiere revisión. Reportar la diferencia no moverá dinero.' : 'Este corte ya está enviado a revisión. Actualiza la bandeja para ver su estado.'}</p>`}
+          : `<p class="soft-note expense-text">${!review.transferSupported ? 'La transferencia de esta sucursal requiere configuración propia. Solo puede reportar el corte para revisión.' : review.canReport ? 'Este corte requiere revisión. Reportar la diferencia no moverá dinero.' : 'Este corte ya está enviado a revisión. Actualiza la bandeja para ver su estado.'}</p>`}
         <label class="v3526-cut-check"><input type="checkbox" id="v3526CutReviewed"> Revisé la fecha, el importe reportado, la diferencia${cut.kind === 'cash_cut' && review.transferSupported ? ' y la cantidad a sumar a Efectivo' : ''}.</label>
         <label class="v3526-cut-note-label" for="v3526CutNote">Nota / motivo (obligatorio si reportas diferencia)</label>
         <textarea id="v3526CutNote" class="field-control" rows="2" maxlength="300" placeholder="Explica lo que falta verificar o por qué entra otra cantidad">${esc(custom.note)}</textarea>
@@ -2671,7 +2508,7 @@ function renderModalRoot() {
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
             <div>
               <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">${ae(linker().emojiForMerchant(item.merchant), 16)} ${esc(item.merchant)}</div>
-              <div style="font-size:12px;opacity:.78">${esc(resolved.bankLabel || item.bankName)}${item.cardLast4 ? ` · ****${esc(item.cardLast4)}` : ''} · ${esc(item.date)}</div>
+              <div style="font-size:12px;opacity:.78">${esc(resolved.bankLabel || item.bankName)}${item.cardLast4 ? ` · ****${esc(item.cardLast4)}` : ''} · ${esc(verFecha(item.date))}</div>
             </div>
             <div style="text-align:right">
               <div style="font-size:15px;font-weight:700">${fmtMoney(item.originalCentavos, cur)}</div>
@@ -2811,7 +2648,7 @@ function renderModalRoot() {
     bodyHtml = `
       <div class="card" style="padding:11px;margin-bottom:10px">
         <div style="font-size:13px;font-weight:700">${esc(m.subject)}</div>
-        <div style="font-size:12px;opacity:.78">${esc(m.bank)} · ${mailMoneyText} · ${esc(m.date)}</div>
+        <div style="font-size:12px;opacity:.78">${esc(m.bank)} · ${mailMoneyText} · ${esc(verFecha(m.date))}</div>
       </div>
       <form id="v3526MailRegForm">
         <label class="field-label" style="margin-top:0">Tipo de registro</label>
@@ -2907,13 +2744,14 @@ function renderModalRoot() {
   if (sheet) {
     if (!isFreshOpen) sheet.scrollTop = previousScroll;
     window.DcarelaAppleMotion?.animateCountUps?.(sheet);
-    const h2 = sheet.querySelector('.sheet-header h2');
-    const h2Span = h2?.querySelector('span') || h2;
-    const wordsWrapped = Boolean(h2Span && window.DcarelaAppleMotion?.wrapMotionWords?.(h2Span));
-    if (isFreshOpen && !motionReduced() && typeof sheet.animate === 'function') {
-      appleMotion(root, { opacity: [0, 1] }, { preset: 'smooth', duration: 220 });
-      motionGlassExpand(sheet, { duration: 440, damping: 0.78 });
-      if (wordsWrapped) motionRevealText(h2Span, { delay: 40, stagger: 24, duration: 340 });
+    const M = window.DcarelaMovimiento;
+    if (M?.activarModal) M.activarModal(root, { inertar: [document.getElementById('app')] });
+    if (isFreshOpen && typeof sheet.animate === 'function') {
+      if (M?.abrirHoja) M.abrirHoja(root, sheet, { cascada: false });
+      else if (!motionReduced()) {
+        appleMotion(root, { opacity: 0 }, { opacity: 1 }, { preset: 'smooth', duration: 220 });
+        motionGlassExpand(sheet, { duration: 440, damping: 0.78 });
+      }
     }
     if (!motionReduced() && typeof sheet.animate === 'function') {
       const modalItems = [...sheet.querySelectorAll('.v3526-cut-sum-banner, .v3526-card, .v3526-kpi, .v3526-list-row')].slice(0, 12);
@@ -3173,7 +3011,7 @@ function bindModalEvents(root, payload) {
       if (btnEl) {
         btnEl.textContent = custom.enabled && !custom.validCustom
           ? 'Confirmar otra cantidad'
-          : (eff > 0 ? `Confirmar (+${fmtMoney(eff, cut.currency)})` : (cut.kind === 'cash_cut' ? 'Confirmar en RD$0.00' : 'Confirmar corte'));
+          : (eff > 0 ? `Confirmar${rv.difference < 0 ? ' con faltante' : ''} (+${fmtMoney(eff, cut.currency)})` : (cut.kind === 'cash_cut' ? 'Confirmar en RD$0.00' : 'Confirmar corte'));
       }
       const revEffEl = root.querySelector(`[data-review-effective="${cut.id}"]`);
       if (revEffEl && cut.kind === 'cash_cut') {
@@ -3253,7 +3091,7 @@ function bindModalEvents(root, payload) {
       if (!cut) return;
       const custom = getEffectiveCutEntry(cut);
       if (custom.enabled && !custom.validCustom) {
-        showToast('Escribe la cantidad en RD$ (o 0 si no entró efectivo).', true);
+        showToast('Escriba la cantidad en RD$ (o 0 si no entró efectivo).', true);
         root.querySelector(`[data-custom-cut-input="${cut.id}"]`)?.focus();
         return;
       }
@@ -3319,12 +3157,12 @@ function bindModalEvents(root, payload) {
       const cut = uiState.data?.cuts?.find((x) => x.id === id);
       if (!cut) return;
       if (decision === 'mismatch' && !root.querySelector('#v3526CutReviewed')?.checked) {
-        showToast('Revisa los importes y marca la casilla antes de continuar.', true);
+        showToast('Revise los importes y marca la casilla antes de continuar.', true);
         return;
       }
       const custom = getEffectiveCutEntry(cut);
       if (decision === 'confirm' && custom.enabled && !custom.validCustom) {
-        showToast('Escribe la cantidad en RD$ (o 0 si no entró efectivo).', true);
+        showToast('Escriba la cantidad en RD$ (o 0 si no entró efectivo).', true);
         root.querySelector('#v3526CutCustomReview')?.focus();
         return;
       }
@@ -3581,7 +3419,7 @@ function bindModalEvents(root, payload) {
     copyBtn.onclick = async () => {
       const text = root.querySelector('#v3526GsCode')?.value || '';
       try { await navigator.clipboard.writeText(text); showToast('Script copiado al portapapeles.', false, '📋'); }
-      catch { showToast('Selecciona y copia el código manualmente.', true); }
+      catch { showToast('Seleccione y copia el código manualmente.', true); }
     };
   }
 
@@ -3616,7 +3454,7 @@ function bindModalEvents(root, payload) {
         return;
       }
       if (mode === 'transfer_cash' && (!destAcc || !isCashFinAccount(destAcc) || destId === accountId)) {
-        showToast('Elige una cuenta de Caja / Efectivo destino válida.', true);
+        showToast('Elija una cuenta de Caja / Efectivo destino válida.', true);
         return;
       }
 
@@ -3727,7 +3565,7 @@ async function handleEnablePush() {
     return;
   }
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    showToast('Tu navegador no soporta Web Push. Usa Safari en iPhone instalado en Pantalla de Inicio.', true);
+    showToast('Su navegador no soporta Web Push. Use Safari en iPhone instalado en Pantalla de Inicio.', true);
     return;
   }
   uiState.pushBusy = true;
@@ -3766,7 +3604,7 @@ async function handleTestPush() {
   }
   try {
     const r = await apiCall({ action: 'pwaPushTest' });
-    showToast(r?.sent > 0 ? `Push enviado a ${r.sent} dispositivo(s).` : 'Sin suscripciones Push activas aún.', false, '🧪');
+    showToast(r?.sent > 0 ? `Push enviado a ${plural(r.sent, 'dispositivo', 'dispositivos')}.` : 'Sin suscripciones Push activas aún.', false, '🧪');
   } catch (err) { showToast(err.message, true); }
 }
 
@@ -3817,7 +3655,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.96';
+    sc.src = './v35-26-category-emojis.js?v=35.97';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

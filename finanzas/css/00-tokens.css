@@ -1,0 +1,68 @@
+/* Tokens del sistema "Bloom Negro" (ver reorganizacion/DISENO-ESTETICO.md §2). Oscuro = protagonista; crema = espejo. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url("./assets/fonts/inter-400.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url("./assets/fonts/inter-500.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url("./assets/fonts/inter-600.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700 900;font-display:swap;src:url("./assets/fonts/inter-700.woff2") format("woff2")}
+@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url("./assets/fonts/instrument-serif-italic.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 700;font-display:swap;src:url("./assets/fonts/jetbrains-mono-500.woff2") format("woff2")}
+
+:root,:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#050505;--bg-lift:#0a0a0b;--surface:#0e0e0f;--surface-2:#151516;--surface-3:#1c1c1e;--sheet-bg:#0c0c0d;
+  --tx:#f6f5f1;--tx-2:rgba(246,245,241,.70);--tx-3:rgba(246,245,241,.58);--on-btn:#0a0a0a;
+  --line:rgba(255,255,255,.085);--line-soft:rgba(255,255,255,.055);--line-strong:rgba(255,255,255,.17);
+  --edge:rgba(255,255,255,.30);--edge-soft:rgba(255,255,255,.06);
+  /* Superficie (DISENO-AJUSTE-TARJETAS.md): relleno en degradado muy tenue + trazo hairline GLOBAL e incompleto. UNA sola receta, en 01-base-shell.css §Superficies. */
+  --fill-ink:255,255,255;--fill-a:.04;--fill-mid:.012;--fill-b:.006;
+  --trazo-ink:255,255,255;--trazo-1:.13;--trazo-2:.08;--trazo-ang:115deg;
+  --glow:255,255,255;--glow-a:.17;--under:var(--bg);
+  --pos:#c9f25b;--pos-bg:rgba(201,242,91,.11);--pos-ln:rgba(201,242,91,.30);
+  --neg:#ff6b5b;--neg-bg:rgba(255,107,91,.12);--neg-ln:rgba(255,107,91,.32);
+  --warn:#e2c36b;--warn-bg:rgba(226,195,107,.11);--warn-ln:rgba(226,195,107,.30);
+  --btn-bg:#f6f5f1;
+  --btn-glow:0 0 0 1px rgba(255,255,255,.55),0 10px 34px -6px rgba(255,255,255,.34),inset 0 1px 0 #fff;
+  --thumb-bg:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.09));
+  --thumb-sh:inset 0 0 0 1px rgba(255,255,255,.30),inset 0 1px 0 rgba(255,255,255,.45),0 0 26px -4px rgba(255,255,255,.38);
+  --field-bg:rgba(255,255,255,.04);--field-ln:rgba(255,255,255,.34);--field-in:inset 0 1px 0 rgba(255,255,255,.05),inset 0 10px 18px rgba(0,0,0,.28);
+  --depth:0 22px 34px -28px rgba(0,0,0,.9);
+  --scrim:rgba(0,0,0,.62);--nav-bg:rgba(16,16,17,.72);
+  /* escala */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s7:32px;--s8:40px;--s9:56px;
+  --gutter:20px;--r-xs:10px;--r-sm:14px;--r-md:18px;--r-lg:24px;--r-xl:30px;--r-pill:999px;--tap:44px;--nav-h:64px;
+  /* tipografía */
+  --f-ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"Instrument Serif","Times New Roman",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",monospace;
+  /* movimiento */
+  --ease:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.34,1.4,.64,1);--t-fast:.16s;--t-med:.28s;--t-slow:.42s;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f2ede1;--bg-lift:#f7f2e7;--surface:#fbf8f0;--surface-2:#f5f0e4;--surface-3:#ede6d6;--sheet-bg:#fbf8f0;
+  --tx:#17140f;--tx-2:rgba(23,20,15,.74);--tx-3:rgba(23,20,15,.70);--on-btn:#fbf8f0;
+  --line:rgba(40,30,10,.10);--line-soft:rgba(40,30,10,.06);--line-strong:rgba(40,30,10,.20);
+  --edge:#fff;--edge-soft:rgba(40,30,10,.05);
+  --fill-ink:255,253,247;--fill-a:.66;--fill-mid:.30;--fill-b:.20;
+  --trazo-ink:104,72,26;--trazo-1:.16;--trazo-2:.10;
+  --glow:255,255,255;--glow-a:.9;
+  --pos:#3f5a04;--pos-bg:rgba(104,148,10,.12);--pos-ln:rgba(76,107,5,.30);
+  --neg:#b8301f;--neg-bg:rgba(200,60,40,.10);--neg-ln:rgba(184,48,31,.30);
+  --warn:#7a5806;--warn-bg:rgba(170,128,20,.13);--warn-ln:rgba(122,88,6,.34);
+  --btn-bg:#17140f;
+  --btn-glow:0 0 0 1px rgba(23,20,15,.9),0 12px 26px -10px rgba(23,20,15,.55),inset 0 1px 0 rgba(255,255,255,.22);
+  --thumb-bg:#fff;--thumb-sh:0 6px 14px -6px rgba(23,20,15,.45),inset 0 0 0 1px rgba(40,30,10,.08);
+  --field-bg:rgba(255,255,255,.7);--field-ln:rgba(23,20,15,.50);--field-in:inset 0 1px 2px rgba(40,30,10,.07);
+  --depth:0 12px 22px -20px rgba(90,62,20,.30);
+  --scrim:rgba(30,22,8,.38);--nav-bg:rgba(251,248,240,.82);
+}
+
+/* Tonos monocromos de categoría (donut, puntos de estadística): escala de blanco en oscuro, tinta en crema. Añadido por C-finanzas. */
+:root,:root[data-theme="dark"]{--tone-1:#f2efe8;--tone-2:#cfcbc3;--tone-3:#a8a49c;--tone-4:#7d7a74;--tone-5:#55534f}
+:root[data-theme="light"]{--tone-1:#141412;--tone-2:#3c3a36;--tone-3:#625e57;--tone-4:#8f8b84;--tone-5:#c4bfb2}
+
+/* Tokens de movimiento y foco (DISENO-ESTETICO §4.1, §3.12). Añadido por A-base-shell. */
+:root{--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.5,0,.75,0);--ease-io:cubic-bezier(.65,0,.35,1);--spring:cubic-bezier(.22,1.28,.36,1);--spring-soft:cubic-bezier(.2,1.12,.3,1);--spring-sheet:cubic-bezier(.2,1.04,.3,1);--d-fast:.16s;--d-base:.28s;--d-slow:.42s;--d-sheet:.46s;--d-count:1.25s;--ring:rgba(255,255,255,.8);--bg-deep:#000}
+:root[data-theme="light"]{--ring:#17140f;--bg-deep:#e6dfcc}
+
+/* Pantallas anchas: la columna de la app queda en el centro; el trazo pasa a bandas casi horizontales para que también se encienda ahí. */
+@media (min-width:700px){:root{--trazo-ang:166deg}}

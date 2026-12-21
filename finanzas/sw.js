@@ -1,47 +1,82 @@
-// DCARELA_PWA_VERSION: 35.96
-const CACHE = 'dcarela-finanzas-v35-96';
+// DCARELA_PWA_VERSION: 35.97
+const CACHE = 'dcarela-finanzas-v35-97';
 const SHELL = [
+  // Raíz del sitio: configuración, módulos financieros y SDK (index.html y plaza.html los cargan con ../)
+  '../firebase-config.js',
   '../nube-config.js',
+  '../finance-revision-core.js',
+  '../finance-core.js?v=35.97',
+  '../money-manager-core.js?v=35.97',
+  '../simple-finance-core.js',
+  '../firebase-adapter.js?v=35.97',
   '../nube-sdk/compat.mjs',
   '../nube-sdk/core.mjs',
   '../nube-sdk/app.mjs',
   '../nube-sdk/auth.mjs',
   '../nube-sdk/firestore.mjs',
-  './facturador-sales.mjs?v=35.96',
-  './facturador-sales.css?v=35.96',
+  // Documentos y manifiestos
   './',
   './index.html',
   './plaza.html',
   './manifest.webmanifest',
   './manifest-plaza.webmanifest',
-  './app.css?v=35.96',
-  './minimal-v34.css',
-  './monochrome-glass-v35.css?v=35.96',
-  './apple-motion.css?v=35.96',
-  './v35-26-motion.css?v=35.96',
-  './apple-motion.mjs?v=35.96',
-  './app.js?v=35.96',
-  './data-source.js?v=35.96',
-  './demo-data.js?v=35.96',
-  './v35-26-category-emojis.js?v=35.96',
-  './v35-26-inbox-fiscal.js?v=35.96',
-  './cut-review.js?v=35.96',
-  './cut-attachments.js?v=35.96',
-  './review-queue.js?v=35.96',
-  './bancos.js?v=35.96',
-  './bancos-archivos.js?v=35.96',
-  './reconcile-guard.js?v=35.96',
+  './sin-conexion.html',
+  // Estilo único y tipografías
+  './sistema.css?v=35.97',
+  './assets/fonts/inter-400.woff2',
+  './assets/fonts/inter-500.woff2',
+  './assets/fonts/inter-600.woff2',
+  './assets/fonts/inter-700.woff2',
+  './assets/fonts/instrument-serif-italic.woff2',
+  './assets/fonts/jetbrains-mono-500.woff2',
+  // Aplicación
+  './app.js?v=35.97',
+  './movimiento.js?v=35.97',
+  './apple-motion.mjs?v=35.97',
+  './data-source.js?v=35.97',
+  './demo-data.js?v=35.97',
+  './facturador-sales.mjs?v=35.97',
+  './recurrentes-core.js?v=35.97',
+  './recurrentes-ui.js?v=35.97',
+  './v35-26-category-emojis.js?v=35.97',
+  './v35-26-inbox-fiscal.js?v=35.97',
+  './cut-review.js?v=35.97',
+  './cut-attachments.js?v=35.97',
+  './review-queue.js?v=35.97',
+  './bancos.js?v=35.97',
+  './bancos-archivos.js?v=35.97',
+  './reconcile-guard.js?v=35.97',
+  // Íconos y pantallas de arranque
   './icons/dcarela-logo.png',
   './icons/apple-touch-icon.png',
+  './icons/apple-touch-icon-120.png',
+  './icons/apple-touch-icon-152.png',
+  './icons/apple-touch-icon-167.png',
   './icons/apple-touch-icon-plaza.png',
+  './icons/apple-touch-icon-plaza-120.png',
+  './icons/apple-touch-icon-plaza-152.png',
+  './icons/apple-touch-icon-plaza-167.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
   './icons/icon-plaza-192.png',
   './icons/icon-plaza-512.png',
-  './assets/bancos/popular.png',
-  './assets/bancos/banreservas.png',
-  './assets/bancos/bhd.png',
-  './assets/bancos/qik.png',
+  './icons/icon-plaza-maskable-192.png',
+  './icons/icon-plaza-maskable-512.png',
+  './icons/splash/splash-1125x2436.png',
+  './icons/splash/splash-1170x2532.png',
+  './icons/splash/splash-1179x2556.png',
+  './icons/splash/splash-1206x2622.png',
+  './icons/splash/splash-1242x2208.png',
+  './icons/splash/splash-1242x2688.png',
+  './icons/splash/splash-1260x2736.png',
+  './icons/splash/splash-1284x2778.png',
+  './icons/splash/splash-1290x2796.png',
+  './icons/splash/splash-1320x2868.png',
+  './icons/splash/splash-750x1334.png',
+  './icons/splash/splash-828x1792.png',
+  // Emojis de categoría (imágenes locales)
   './assets/emojis/1f4b8.png',
   './assets/emojis/1f4b0.png',
   './assets/emojis/1f501.png',
@@ -149,10 +184,13 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() => caches.match(req).then((cached) => (
-        cached
-        || (req.mode === 'navigate' ? caches.match(req, { ignoreSearch: true }) : undefined)
+        // Mismo archivo con otra versión en la dirección (?v=): se sirve la copia guardada antes que fallar sin conexión.
+        cached || caches.match(req, { ignoreSearch: true })
       )).then((matched) => (
         matched || (req.mode === 'navigate' ? caches.match(url.pathname.endsWith('/plaza.html') ? './plaza.html' : './index.html') : undefined)
+      )).then((matched) => (
+        // Última red de seguridad: sin conexión y sin nada guardado, pantalla propia en lugar del error del navegador.
+        matched || (req.mode === 'navigate' ? caches.match('./sin-conexion.html') : undefined)
       )))
   );
 });

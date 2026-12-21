@@ -1,0 +1,5 @@
+Tipografias incluidas con licencia SIL Open Font License 1.1 (OFL):
+- Inter (Rasmus Andersson)
+- Instrument Serif (Rodrigo Fuenzalida, Jordan Egstad)
+- JetBrains Mono (JetBrains)
+Los archivos son subconjuntos latinos (WOFF2) para uso sin conexion.

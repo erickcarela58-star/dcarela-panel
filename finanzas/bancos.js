@@ -3,7 +3,7 @@
 // lo registra por el mismo camino que «Registrar movimiento». Excepción (16/12): las salidas que el banco confirma pueden registrarse
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Por confirmar» son cobros de la Caja por transferencia de otro banco.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.96';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.97';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -125,7 +125,7 @@ function htmlConciliacion(c, moneda) {
     <div class="info-line"><span>Saldo declarado${c.saldo_declarado_fecha ? ' al ' + esc(c.saldo_declarado_fecha) : ''}</span><strong>${esc(pesos(c.saldo_declarado_centavos, moneda))}</strong></div>
     <div class="info-line"><span>Pendientes sin confirmar</span><strong>${c.pendientes} · ${esc(pesos(c.pendientes_neto_centavos, moneda))}</strong></div>
     ${c.sin_apertura ? '<div class="notice">Falta el saldo inicial: sin él la comparación no es completa.</div>' : ''}
-    ${c.cortes?.sin_deposito ? `<div class="notice">${c.cortes.sin_deposito} corte(s) revisado(s) sin depósito parecido en esta cuenta (solo lectura).</div>` : ''}`;
+    ${c.cortes?.sin_deposito ? `<div class="notice">${c.cortes.sin_deposito} ${c.cortes.sin_deposito===1?'corte revisado sin depósito parecido':'cortes revisados sin depósito parecido'} en esta cuenta (solo lectura).</div>` : ''}`;
 }
 
 // Cobros de la Caja «otro banco, por confirmar»: la venta ya se contó; confirmar solo la enlaza con el depósito.
@@ -219,7 +219,7 @@ export function htmlImportar(data, imp) {
     ${lista('cuentaId', 'Cuenta', cuentas, imp?.cuentaId || cuentas[0][0])}
     <label class="field-label" for="bn-archivo">Archivo</label><input class="field-control" id="bn-archivo" data-f="archivo" type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,text/plain">
     <label class="option-line"><input type="checkbox" data-f="mesPrimero"${imp?.mesPrimero ? ' checked' : ''}><span>Las fechas vienen mes/día/año</span></label>
-    ${imp?.error ? `<div class="notice warning">${esc(imp.error)}</div>` : ''}${imp?.omitidas ? `<div class="notice">${imp.omitidas} línea(s) sin fecha o importe se omitieron.</div>` : ''}
+    ${imp?.error ? `<div class="notice warning">${esc(imp.error)}</div>` : ''}${imp?.omitidas ? `<div class="notice">${imp.omitidas} ${imp.omitidas===1?'línea sin fecha o importe se omitió':'líneas sin fecha o importe se omitieron'}.</div>` : ''}
     ${boton('lee-archivo', 'Ver vista previa', 'secondary-btn full')}</div>
     ${vista ? `<div class="notice">${esc(resumen)}</div>${tabla}${vista.some(f => f.estado !== 'ya_importada') ? boton('importa', 'Importar como pendientes', 'primary-btn full') : ''}` : ''}`;
 }
@@ -361,7 +361,7 @@ export function crea({ pedir, contexto = () => ({}) }) {
         for (const lote of lotes(imp.crudas)) { const r = await usa(cuerpo.importaConfirma(imp.cuentaId, lote)); nuevas += r.nuevas || 0; recibidas += r.ya_recibidas || 0; }
       } catch (e) { falla(e); return; }
       estado.importa = null; estado.pestana = 'pendientes';
-      estado.mensaje = `Importado: ${nuevas} nuevo(s) como pendientes y ${recibidas} que ya habían llegado por aviso.`;
+      estado.mensaje = `Importado: ${nuevas} ${nuevas===1?'nuevo como pendiente':'nuevos como pendientes'} y ${recibidas} que ya habían llegado por aviso.`;
       await cargar();
     },
   };

@@ -3,76 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#050607">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#050505">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2ede1">
   <meta name="description" content="Finanzas de D' Carela conectadas al libro del CRM.">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Plaza Finanzas">
+  <meta name="apple-mobile-web-app-title" content="Plaza">
+  <meta name="application-name" content="Plaza">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
   <meta name="dcarela-branch-app" content="plaza">
- <link rel="manifest" href="./manifest-plaza.webmanifest">
-  <link rel="icon" type="image/png" href="./icons/apple-touch-icon-plaza.png">
+  <link rel="manifest" href="./manifest-plaza.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-plaza-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon-plaza.png">
+  <link rel="apple-touch-icon" sizes="120x120" href="./icons/apple-touch-icon-plaza-120.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="./icons/apple-touch-icon-plaza-152.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="./icons/apple-touch-icon-plaza-167.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-plaza.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1320x2868.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1260x2736.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1206x2622.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1290x2796.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1179x2556.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1284x2778.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1170x2532.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1125x2436.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1242x2688.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./icons/splash/splash-828x1792.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1242x2208.png">
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./icons/splash/splash-750x1334.png">
+  <style>html{background:#050505;color-scheme:dark}html[data-theme="light"]{background:#f2ede1;color-scheme:light}</style>
   <script>
   try {
-    var p = localStorage.getItem('dcarela-mm-palette') || 'sapphire';
-    document.documentElement.dataset.palette = p;
-    var c = localStorage.getItem('dcarela-mm-accent');
-    if (p === 'custom' && /^#[0-9a-f]{6}$/i.test(c || '')) {
-      document.documentElement.style.setProperty('--v3526-accent-custom', c);
-    }
-    var isDarkPref = localStorage.getItem('dcarela-mm-theme') === 'dark';
-    document.documentElement.dataset.theme = isDarkPref ? 'dark' : 'light';
-    var g = JSON.parse(localStorage.getItem('dcarela-mm-glass-config') || 'null');
-    if (g && typeof g === 'object') {
-      if (g.visualStyle) document.documentElement.dataset.visualStyle = g.visualStyle === 'solid' ? 'solid' : 'glass';
-      if (g.solidBg) {
-        document.documentElement.dataset.solidBg = g.solidBg;
-        var spMap = {
-          default: ['#090b10', '#121620', '#f3f5f8', '#ffffff'],
-          midnight: ['#070b14', '#101829', '#eef3fb', '#ffffff'],
-          slate: ['#0e131b', '#18202c', '#f1f5f9', '#ffffff'],
-          emerald: ['#071310', '#0f211c', '#eff8f4', '#ffffff'],
-          amethyst: ['#100a19', '#1b1229', '#f6f2fc', '#ffffff'],
-          pureblack: ['#000000', '#101014', '#f8fafc', '#ffffff']
-        };
-        var sp = spMap[g.solidBg] || spMap.default;
-        document.documentElement.style.setProperty('--v3526-solid-bg-custom', isDarkPref ? sp[0] : sp[2]);
-        document.documentElement.style.setProperty('--v3526-solid-surface-custom', isDarkPref ? sp[1] : sp[3]);
-      }
-      if (g.orbMode) document.documentElement.dataset.orbMode = g.orbMode;
-      if (g.orbColors && Array.isArray(g.orbColors)) {
-        g.orbColors.forEach(function(col, idx){ if (/^#[0-9a-f]{6}$/i.test(col || '')) document.documentElement.style.setProperty('--v3526-orb-custom-' + (idx + 1), col); });
-      }
-      if (Number.isFinite(Number(g.orbBlur))) document.documentElement.style.setProperty('--v3526-orb-blur', Number(g.orbBlur) + 'px');
-      if (Number.isFinite(Number(g.orbOpacity))) document.documentElement.style.setProperty('--v3526-orb-alpha', String(Number(g.orbOpacity) / 100));
-      if (Number.isFinite(Number(g.orbScale))) document.documentElement.style.setProperty('--v3526-orb-scale', String(Number(g.orbScale) / 100));
-      if (Number.isFinite(Number(g.orbSpeed))) document.documentElement.style.setProperty('--v3526-orb-speed', String(Number(g.orbSpeed)));
-      if (Number.isFinite(Number(g.glassAlpha))) document.documentElement.style.setProperty('--v3526-glass-alpha', String(Number(g.glassAlpha) / 100));
-    }
-  } catch (_) {}
+    document.documentElement.dataset.theme = localStorage.getItem('dcarela-mm-theme') === 'light' ? 'light' : 'dark';
+  } catch (_) { document.documentElement.dataset.theme = 'dark'; }
   </script>
-  <link rel="stylesheet" href="./app.css?v=35.96">
-  <link rel="stylesheet" href="./minimal-v34.css">
-  <link rel="stylesheet" href="./monochrome-glass-v35.css?v=35.96">
-  <link rel="stylesheet" href="./apple-motion.css?v=35.96">
-  <link rel="stylesheet" href="./v35-26-motion.css?v=35.96">
-  <link rel="stylesheet" href="./facturador-sales.css?v=35.96">
+  <script>
+  // El color de la barra sigue al tema elegido en la app (no al del sistema); los dos meta con media solo valen antes de este guion.
+  (function () {
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    function sync() { var c = document.documentElement.dataset.theme === 'light' ? '#f2ede1' : '#050505'; for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', c); }
+    sync();
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  })();
+  </script>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/inter-600.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/instrument-serif-italic.woff2">
+  <link rel="modulepreload" href="./movimiento.js?v=35.97">
+  <link rel="stylesheet" href="./sistema.css?v=35.97">
   <title>D' Carela · Plaza Artesanal Finanzas</title>
   <script src="../firebase-config.js" defer></script>
   <script src="../nube-config.js" defer></script>
   <script src="../finance-revision-core.js" defer></script>
-  <script src="../finance-core.js?v=35.96" defer></script>
-  <script src="../money-manager-core.js?v=35.96" defer></script>
+  <script src="../finance-core.js?v=35.97" defer></script>
+  <script src="../money-manager-core.js?v=35.97" defer></script>
   <script src="../simple-finance-core.js" defer></script>
-  <script src="../firebase-adapter.js?v=35.96" defer></script>
-  <script type="module" src="./app.js?v=35.96"></script>
+  <script src="../firebase-adapter.js?v=35.97" defer></script>
+  <script src="./recurrentes-core.js?v=35.97" defer></script>
+  <script type="module" src="./app.js?v=35.97"></script>
 </head>
 <body>
-<div id="v3526GlassBackdrop" class="v3526-glass-backdrop" aria-hidden="true">
-  <div class="v3526-orb-track-x orb-1"><div class="v3526-orb-track-y orb-1"><div class="v3526-orb orb-1"></div></div></div>
-  <div class="v3526-orb-track-x orb-2"><div class="v3526-orb-track-y orb-2"><div class="v3526-orb orb-2"></div></div></div>
-  <div class="v3526-orb-track-x orb-3"><div class="v3526-orb-track-y orb-3"><div class="v3526-orb orb-3"></div></div></div>
-</div>
   <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="ic-house" viewBox="0 0 24 24"><path style="fill:currentColor;fill-opacity:.2;stroke:none" d="M4.5 10.6 12 4.3l7.5 6.3v8.1a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><path d="M3.5 10.5 12 3.5l8.5 7v8a2 2 0 0 1-2 2h-4.2v-5.3a1.3 1.3 0 0 0-1.3-1.3h-2a1.3 1.3 0 0 0-1.3 1.3v5.3H5.5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="ic-bars" viewBox="0 0 24 24"><circle style="fill:currentColor;fill-opacity:.2;stroke:none" cx="12" cy="12" r="8.8"/><path d="M12 3.2A8.8 8.8 0 1 0 20.8 12H12z"/><path d="M14.7 3.7A8.8 8.8 0 0 1 20.3 9.3H14.7z"/></symbol>
@@ -127,6 +117,6 @@
   </svg>
   <div id="app" aria-live="off"></div>
   <div id="toast-region" aria-live="polite" aria-atomic="true"></div>
-<script type="module" src="./v35-26-inbox-fiscal.js?v=35.96"></script>
+<script type="module" src="./v35-26-inbox-fiscal.js?v=35.97"></script>
 </body>
 </html>

@@ -186,7 +186,10 @@ function cutHtml(cut, { esc, money, allowPosReview = false, showCutFiles = false
       ? [['Esperado', money(cut.systemCentavos, 'DOP')], ['Contado o reportado', money(cut.reportedCentavos, 'DOP')], ['Diferencia', money(cut.differenceCentavos, 'DOP')]]
       : [['Importes', 'Importes incompletos o que no cuadran: verifique en Caja']]),
   ];
-  const when = [cut.date, cut.cutTime].filter(Boolean).join(' · ') || 'Sin fecha';
+  const MV = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const vf = (f) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f ?? '')); return m ? `${Number(m[3])} ${MV[Number(m[2]) - 1]} ${m[1]}` : f; };
+  const vh = (t) => { const m = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\.?$/i.exec(String(t ?? '').trim()); return m ? `${Number(m[1])}:${m[2] || '00'} ${m[3].toUpperCase()}M` : t; };
+  const when = [vf(cut.date), vh(cut.cutTime)].filter(Boolean).join(' · ') || 'Sin fecha';
   const canReview = allowPosReview && complete && cut.kind === 'pos_cut' && cut.id
     && cut.updatedAt && ['pending_review','needs_review'].includes(cut.status);
   const action = canReview ? `<button type="button" class="secondary-btn" data-pos-cut-review="${esc(cut.id)}">${cut.differenceCentavos ? 'Validar con diferencia' : 'Validar corte'}</button>` : '';

@@ -1,0 +1,88 @@
+/* 05-integracion — ajustes de la integración final (reconcilia partes A-D y el marcado nuevo). Carga última: puede sobrescribir. */
+
+/* FAB: solo en Compromisos (primario). "Registrar un movimiento" en Resumen y Finanzas es un botón secundario de la cabecera (app.js entryBtnHtml). */
+
+/* Icono del encabezado de Libros fiscales: svg.ico.lg ganaba por especificidad y dejaba el glifo en 2 px. */
+.books-head>svg.ico{box-sizing:border-box;width:44px;height:44px;padding:11px}
+
+/* KPIs de Caja y CRM: dos reglas distintas (02 y 04) se pisaban y dejaban celdas con bordes sueltos. Una sola: celdas con hairline superior. */
+.v3526-kpi-row{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:0 var(--s6)}
+.v3526-kpi,.v3526-kpi+.v3526-kpi,.v3526-kpi:nth-child(3){padding:var(--s4) 0;border-left:0;border-top:0;margin-top:0;grid-column:auto;padding-left:0}
+@media (max-width:520px){.v3526-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Etiquetas en cabeceras de tarjeta: sin recorte ni salto interno; si no caben, bajan a otra línea. */
+.v3526-card-head{flex-wrap:wrap;row-gap:var(--s2)}
+.v3526-card-head .v3526-tag{max-width:100%;white-space:nowrap;flex:none}
+
+/* Filas con acciones apiladas a la derecha (correos): en pantallas estrechas las acciones bajan en una fila y el texto respira. */
+@media (max-width:560px){
+  .v3526-list-row:has(>[style*="flex-direction:column"] .compact){flex-wrap:wrap;row-gap:var(--s3)}
+  .v3526-list-row:has(>[style*="flex-direction:column"] .compact)>:first-child{flex:1 1 100%}
+  .v3526-list-row>[style*="flex-direction:column"]:has(.compact){flex:1 1 100%!important;flex-direction:row!important;gap:var(--s3)!important}
+  .v3526-list-row>[style*="flex-direction:column"]:has(.compact) .compact{flex:1 1 0;min-width:0}
+}
+
+/* Nota dentro de tarjetas de Facturador: sin relleno inferior doble. */
+.page>.card:is(.facturador-filter,.facturador-totals,.facturador-search)>.soft-note{padding-left:0;padding-right:0;padding-bottom:0}
+.page>.card.facturador-filter>.soft-note{padding-top:0;margin-top:var(--s3)}
+
+/* Modal de cortes: el halo respirante es solo del primario "Confirmar N cortes"; los demás botones de acción son secundarios. */
+[data-modal-type="cuts"] .primary-btn:not(#v3526ConfirmAllCutsBtn)::after{display:none}
+.page>.card.facturador-totals>.soft-note{padding-top:var(--s3);margin-top:0;border-top:1px solid var(--line)}
+
+/* El bloom del héroe sangra fuera del ancho: se recorta en la página (sin crear contenedor de scroll). */
+.page{overflow-x:clip}
+
+/* Barras de ingreso/gasto del año: pista neutra (mes sin movimientos = barra vacía, no roja) y sin halo en datos pequeños. */
+.horizontal-bar{background:var(--line-soft);border-radius:4px}
+.horizontal-bar .gain,.horizontal-bar .spend{box-shadow:none}
+
+/* FAB: se aparta al desplazar hacia abajo (movimiento.js alterna .is-away) y vuelve al subir; así nunca tapa un importe mientras se lee. */
+.fab{transition:transform .42s var(--spring),opacity .22s var(--ease-out)}
+.fab.is-away{opacity:0;transform:translateY(22px) scale(.86);pointer-events:none;transition:transform .32s var(--ease-out),opacity .18s var(--ease-out)}
+.fab.is-away:focus-visible{opacity:1;transform:none;pointer-events:auto}
+.pay-copy{min-height:var(--tap)}
+.v3526-list-row span:empty,.v3526-card-head h3>span:empty{display:none}
+
+/* Variables heredadas del marcado (--border, --muted) que ya no existían en los tokens. */
+:root{--border:var(--line);--muted:var(--tx-3)}
+/* Tarjetas del esqueleto con relleno en línea (Ajustes): se unifican a 20 px y la línea de datos se alinea al contenido. */
+.page>.card[style*="padding: 15px"],.page>.card[style*="padding:15px"]{padding:var(--s5)!important}
+.page>.card[style*="padding"]>.info-line{padding-left:0;padding-right:0}
+
+/* Chips activos dentro de tiras con scroll horizontal: el halo se recortaba con borde recto. Solo filo interior. */
+.search-chips .chip.is-active,.year-chips .chip.is-active,.v3526-eco-tabs .chip.is-active{box-shadow:inset 0 0 0 1px rgba(255,255,255,.30),inset 0 1px 0 rgba(255,255,255,.45)}
+[data-theme="light"] .search-chips .chip.is-active,[data-theme="light"] .year-chips .chip.is-active,[data-theme="light"] .v3526-eco-tabs .chip.is-active{box-shadow:0 6px 14px -6px rgba(23,20,15,.45),inset 0 0 0 1px rgba(40,30,10,.08)}
+
+/* ---- Segunda pasada de revisión ------------------------------------------------ */
+/* Aviso dentro de una tarjeta: nota con hairline superior, no una segunda caja (DISENO-ESTETICO §6.3). Los avisos de estado conservan su fondo. */
+.card>.notice:not(.warning):not(.warn):not(.error):not(.ok):not(.success){background:none;box-shadow:none;padding:var(--s3) 0 0;margin:var(--s3) var(--s5) var(--s4);border-radius:0;border-top:1px solid var(--line-soft)}
+.card.small-card>.notice:not(.warning):not(.warn):not(.error):not(.ok):not(.success){margin-left:0;margin-right:0;margin-bottom:0}
+
+/* Iconos sin recuadro decorativo: filas de Gestión, cabecera de Libros y categorías de Presupuestos (solo glifo en --tx-3). */
+.setting-icon,.budget-head>.cat-bubble{background:none;box-shadow:none;width:28px;height:28px;border-radius:0;color:var(--tx-3)}
+[data-theme="light"] .setting-icon,[data-theme="light"] .budget-head>.cat-bubble{background:none;box-shadow:none}
+.setting-icon svg,.budget-head>.cat-bubble svg{width:22px;height:22px}
+.books-head>svg.ico{width:28px;height:28px;padding:0;background:none;box-shadow:none;border-radius:0;color:var(--tx-3)}
+
+/* «Nuevo pago recurrente»: botón compacto a la derecha, no una barra blanca de ancho completo. */
+.recur-body>.primary-btn.full{width:auto;min-width:0;margin:var(--s4) 0 0 auto;padding:0 22px;display:flex}
+
+/* Tiras con scroll horizontal: se desvanecen por el lado donde hay más opciones (movimiento.js pone data-fade="r|l|lr"). */
+[data-fade]{-webkit-mask-image:linear-gradient(90deg,#000,#000);mask-image:linear-gradient(90deg,#000,#000)}
+[data-fade="r"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+[data-fade="l"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px);mask-image:linear-gradient(90deg,transparent,#000 34px)}
+[data-fade="lr"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
+
+/* Hoja «Registrar movimiento»: el importe queda visible bajo la cabecera mientras se baja a cuenta, categoría, fecha y concepto. */
+.sheet>.input-amount{position:sticky;top:86px;z-index:2;margin:0 calc(var(--gutter)*-1) var(--s2);padding:var(--s2) var(--gutter);background:var(--sheet-bg);box-shadow:0 12px 14px -12px var(--sheet-bg)}
+
+/* Tarjeta de cortes dentro de Finanzas: una línea (título y «Ver cortes»), sin repetir el detalle ni el botón primario de Resumen. */
+.v3526-cut-action-card.is-compact{flex-direction:row;padding:var(--s3) var(--s4);align-items:center;gap:var(--s3);margin-top:var(--s4)}
+.v3526-cut-action-card.is-compact .v3526-cut-action-btn{width:auto;flex:none;min-height:var(--tap);padding:0 var(--s4)}
+.v3526-cut-action-card.is-compact .v3526-cut-action-sub{display:none}
+
+/* Importe dentro de una frase: en línea, sin heredar el bloque de .money. */
+.money.money--frase{display:inline;flex:none;position:static}
+/* Cabecera con tres acciones (notificaciones, actualizar, registrar): la marca cede interletrado para no tocarlas. */
+@media (max-width:420px){.brand-sub{letter-spacing:.08em}}

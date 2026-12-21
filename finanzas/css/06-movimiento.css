@@ -1,0 +1,103 @@
+/* ==========================================================================
+   06 · Movimiento unificado (reorganizacion/ANIMACIONES.md)
+   Carga última. Una sola capa para: entrada de pantallas y filas, gráficos, segmentados, estados de carga, toasts, validación, tema.
+   Reglas: solo transform y opacity; duraciones 160-420 ms (token --d-*); resortes = --spring* (movimiento.js los sustituye por linear()).
+   backdrop-filter solo en la nav y el scrim. Reduced-motion = estado final inmediato (bloque final).
+   ========================================================================== */
+
+/* ---- Pulsación genérica: toda pieza tocable que app.js marca con .apple-press y no tenga regla propia (especificidad 0) -------------- */
+:where(.apple-press){touch-action:manipulation;transition:transform .42s var(--spring)}
+:where(.apple-press):active{transform:scale(.97);transition-duration:.1s}
+
+/* ---- Filtro de Finanzas: apertura y cierre los hace app.js con apple-motion (resorte); aquí se retira la animación CSS paralela ---- */
+.finance-filter-menu{animation:none}
+
+/* ---- Gráficos: crecen y se dibujan con transform/opacity (nada de dashoffset ni anchos animados) --------------------------------- */
+/* Línea del flujo: revelado de izquierda a derecha con dos transforms contrarios (la ventana .wipe se desliza, su contenido se queda quieto). */
+.wipe{overflow:hidden;margin:0 -6px;padding:0 6px}
+.wipe-a,.wipe-b{display:block;will-change:transform}
+.wipe-a{overflow:hidden}
+.finance-view-body.dc-sub-enter .wipe-a,.shell.view-enter .wipe-a{animation:wipe-a var(--d-slow) .1s var(--ease-out) backwards}
+.finance-view-body.dc-sub-enter .wipe-b,.shell.view-enter .wipe-b{animation:wipe-b var(--d-slow) .1s var(--ease-out) backwards}
+@keyframes wipe-a{from{transform:translate3d(-101%,0,0)}to{transform:none}}
+@keyframes wipe-b{from{transform:translate3d(101%,0,0)}to{transform:none}}
+.finance-view-body.dc-sub-enter .flow-svg .flow-income,.shell.view-enter .flow-svg .flow-income{opacity:1;animation:none}
+.finance-view-body.dc-sub-enter .flow-svg .flow-expense,.shell.view-enter .flow-svg .flow-expense{animation:fin-fade .28s .3s ease backwards}
+/* Barras: crecen desde su origen (izquierda en horizontales, base en las verticales de la mini gráfica). */
+.category-track span,.horizontal-bar span,.progress-track span,.stack-bar>i{transform-origin:left center}
+.finance-view-body.dc-sub-enter .category-track span,.shell.view-enter .category-track span,
+.finance-view-body.dc-sub-enter .horizontal-bar span,.shell.view-enter .horizontal-bar span{animation:fin-grow var(--d-slow) .08s var(--ease-out) backwards}
+.finance-view-body.dc-sub-enter .horizontal-bar span+span,.shell.view-enter .horizontal-bar span+span{animation-delay:.16s}
+.shell.view-enter .progress-track span{animation:fin-grow var(--d-slow) .12s var(--ease-out) backwards}
+.progress-track span{animation:none}
+.shell.view-enter .stack-bar>i{animation:fin-grow var(--d-slow) .1s var(--ease-out) backwards}
+.stack-bar>i{animation:none}
+.shell.view-enter .stack-bar>i:nth-child(2){animation-delay:.18s}.shell.view-enter .stack-bar>i:nth-child(3){animation-delay:.26s}
+.mini-svg rect{transform-box:fill-box;transform-origin:50% 100%}
+.finance-view-body.dc-sub-enter .donut,.shell.view-enter .donut{animation:fin-donut var(--d-slow) var(--ease-out) backwards}
+.spark .ln{animation:b-draw .42s .15s var(--ease-out) forwards}
+.spark .fill{animation:b-fade .42s .4s ease forwards}
+
+/* ---- Segmentados con pulgar deslizante (movimiento.js crea .seg-thumb en todos) ------------------------------------------------- */
+:root :is(.segmented,.mini-switch,.sheet-tabs,.v3526-seg-tabs,.v3526-eco-tabs):has(>.seg-thumb)>:is(.active,.is-active,[aria-selected="true"],[aria-pressed="true"]){background:none;box-shadow:none}
+.seg-thumb{transition:transform .46s var(--spring)}
+/* con pulgar, el botón activo no cruza-funde su fondo (lo pinta el pulgar) */
+:is(.segmented,.mini-switch,.sheet-tabs,.v3526-seg-tabs,.v3526-eco-tabs):has(>.seg-thumb)>button{transition:color .25s,transform .42s var(--spring)}
+
+/* ---- Estados de carga: esqueleto (una sola animación de opacity para todo el bloque) --------------------------------------------- */
+.skeleton{display:grid;gap:var(--s3);padding:var(--s5);animation:skel 1.5s ease-in-out infinite}
+.skeleton>i{display:block;height:13px;width:100%;border-radius:7px;background:rgba(var(--glow),.09)}
+.skeleton>i.t{height:34px;width:58%;border-radius:10px}
+.skeleton>i.m{width:76%}.skeleton>i.s{width:42%}
+[data-theme="light"] .skeleton>i{background:rgba(23,20,15,.08)}
+@keyframes skel{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* ---- Estados vacíos: el texto entra en cascada corta ---------------------------------------------------------------------------- */
+.shell.view-enter .empty>*,.group.enter .empty>*,.sheet .empty>*{animation:rise-row .36s var(--ease-out) backwards}
+.shell.view-enter .empty>:nth-child(1),.group.enter .empty>:nth-child(1),.sheet .empty>:nth-child(1){animation-delay:.18s}
+.shell.view-enter .empty>:nth-child(2),.group.enter .empty>:nth-child(2),.sheet .empty>:nth-child(2){animation-delay:.24s}
+.shell.view-enter .empty>:nth-child(n+3),.group.enter .empty>:nth-child(n+3),.sheet .empty>:nth-child(n+3){animation-delay:.3s}
+
+/* ---- Toast: marca de éxito / aviso ------------------------------------------------------------------------------------------------ */
+.toast{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
+.toast-mark{flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--marca) center/contain no-repeat;mask:var(--marca) center/contain no-repeat}
+.toast[data-tone="ok"] .toast-mark{--marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 12.5 5 5L19.5 7'/%3E%3C/svg%3E");color:var(--pos)}
+.toast[data-tone="error"] .toast-mark,.toast[data-tone="warn"] .toast-mark{--marca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5m0 3v.01'/%3E%3C/svg%3E");color:var(--neg)}
+.toast[data-tone="warn"] .toast-mark{color:var(--warn)}
+
+/* ---- Fila recién guardada: realce de un pseudo-elemento (opacity) ------------------------------------------------------------------- */
+.is-nuevo{position:relative}
+.is-nuevo::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(90deg,rgba(var(--glow),.16),rgba(var(--glow),.03));animation:nuevo 1.4s var(--ease-out) both}
+[data-theme="light"] .is-nuevo::before{background:linear-gradient(90deg,rgba(104,148,10,.22),rgba(104,148,10,.04))}
+@keyframes nuevo{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+
+/* ---- Campana: la insignia aparece con resorte --------------------------------------------------------------------------------------- */
+.v3526-bell-badge{animation:badge-pop .42s var(--spring-soft) backwards}
+@keyframes badge-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+
+/* ---- FAB: salida ------------------------------------------------------------------------------------------------------------------------ */
+.fab.is-leaving{pointer-events:none}
+
+/* ---- Campo con error: el marco ya lo da [aria-invalid]; la sacudida la hace movimiento.js (senalarError) ------------------------------- */
+.field-control[aria-invalid="true"],.field-select[aria-invalid="true"],.field-area[aria-invalid="true"]{background-color:var(--neg-bg)}
+
+/* ---- Tema: fundido de instantáneas (View Transitions; compositor). Mientras dura, se apagan las transiciones de color para no mezclar dos fundidos. */
+::view-transition-group(root){animation-duration:.34s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.34s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+:root[data-cambia-tema] *,:root[data-cambia-tema] *::before,:root[data-cambia-tema] *::after{transition:none!important}
+
+/* ---- Movimiento reducido: estado final inmediato, sin instantáneas ni fundidos -------------------------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  [data-rise-row],.v3526-bell-badge,.wipe-a,.wipe-b,.empty>*{animation:none!important;opacity:1!important;transform:none!important}
+  .skeleton{animation:none}
+  .page-exit{display:none!important}
+  .is-nuevo::before{animation:none;opacity:0}
+  .seg-thumb{transition:none}
+  :where(.apple-press):active{transform:none}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* Con una hoja o un modal abierto, lo de debajo no gasta cuadros: se pausan los ciclos infinitos (bloom, halos, ping). */
+:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .bloom,:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .hero::before,:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .pulse-dot::after,:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .primary-btn::after,:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .route-add-btn::after,:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .v3526-cut-action-btn::after,:is(body.modal-open,body:has(#v3526ModalRoot)) .shell .fab::after{animation-play-state:paused}
+/* Dentro de hojas y modales el botón primario no pulsa sin fin (ahorra batería): conserva el halo fijo. */
+.sheet .primary-btn::after,.v3526-modal-sheet .primary-btn::after,.v3526-modal-sheet .v3526-cut-action-btn::after{animation:none;opacity:.35}

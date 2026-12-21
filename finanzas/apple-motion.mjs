@@ -1,10 +1,11 @@
 // Apple-inspired web motion. No runtime dependencies.
 export const presets = Object.freeze({
-  smooth: { duration: 550, damping: 1 },
-  snappy: { duration: 430, damping: .78 },
-  bouncy: { duration: 650, damping: .48 },
-  glass: { duration: 540, damping: .72 },
-  press: { duration: 260, damping: .85 },
+  // Banda 160-420 ms del catálogo de movimiento (reorganizacion/ANIMACIONES.md). Los resortes de CSS/WAAPI son los de movimiento.js.
+  smooth: { duration: 380, damping: 1 },
+  snappy: { duration: 320, damping: .78 },
+  bouncy: { duration: 420, damping: .5 },
+  glass: { duration: 400, damping: .74 },
+  press: { duration: 200, damping: .85 },
 });
 const running = new WeakMap();
 const activeElements = new Set();
@@ -35,8 +36,10 @@ export function motion(element, from, to, {preset='snappy', duration, damping, d
   if (!element || element.isConnected === false) return Promise.resolve(false);
   stop(element);
   const p = presets[preset] ?? presets.snappy;
-  const start = {x:0,y:0,sx:1,sy:1,rotate:0,opacity:1,...from};
-  const end = {...start,...to};
+  // Solo valores numéricos finitos: un arreglo o `undefined` dejaba keyframes con NaN (opacity inválida).
+  const finiteOnly = values => Object.fromEntries(Object.entries(values ?? {}).filter(([, v]) => Number.isFinite(v)));
+  const start = {x:0,y:0,sx:1,sy:1,rotate:0,opacity:1,...finiteOnly(from)};
+  const end = {...start,...finiteOnly(to)};
   const frame = t => {
     const q = springProgress(t, damping ?? p.damping);
     const n = k => start[k] + (end[k]-start[k])*q;
@@ -74,7 +77,7 @@ export function revealText(element,{stagger=55,preset='smooth',duration=430}={})
   return Promise.all(units.map((unit,i)=>reveal(unit,{preset,duration,delay:Math.min(i*stagger,400)})));
 }
 export function enterScreen(element,{direction=1}={}) {
-  return motion(element,{x:22*direction,opacity:0},{x:0,opacity:1},{preset:'smooth',duration:350});
+  return motion(element,{x:22*direction,opacity:0},{x:0,opacity:1},{preset:'smooth',duration:320});
 }
 const dialogVersions = new WeakMap();
 function nextVersion(dialog) { const v=(dialogVersions.get(dialog)??0)+1;dialogVersions.set(dialog,v);return v; }
