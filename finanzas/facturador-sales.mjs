@@ -16,6 +16,26 @@ export function filterFacturadorSales(rows,query){
   return terms.every(term=>fields.some(field=>field.includes(term)));
  });
 }
+// Mes (AAAA-MM) de un comprobante en hora de República Dominicana. «fecha» normalmente ya es el día RD (AAAA-MM-DD, o con hora sin zona):
+// se respeta tal cual. Solo si trae zona explícita (Z o ±hh:mm) se convierte a America/Santo_Domingo, para que una venta de las 11 p. m. del 31
+// (ya 1.º en UTC) no caiga en el mes siguiente.
+const RD_MONTH=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santo_Domingo',year:'numeric',month:'2-digit'});
+// El instante se calcula a mano con la regex (no con Date.parse), porque Safari es más estricto que V8 con «+00», «-04», «+0000» o fracciones largas.
+const ZONED=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(?:(Z)|([+-])(\d{2})(?::?(\d{2}))?)$/i;
+function zonedInstant(text){
+ const m=ZONED.exec(text);if(!m)return NaN;
+ const [Y,M,D,h,mi,s]=[m[1],m[2],m[3],m[4],m[5],m[6]||'0'].map(Number),oh=Number(m[9]||0),om=Number(m[10]||0);
+ if(M<1||M>12||D<1||D>31||h>23||mi>59||s>59||oh>23||om>59)return NaN;
+ const day=new Date(Date.UTC(Y,M-1,D));if(day.getUTCMonth()!==M-1)return NaN;
+ const offset=m[7]?0:(m[8]==='-'?-1:1)*(oh*60+om);
+ return Date.UTC(Y,M-1,D,h,mi,s)-offset*60000;
+}
+export function facturadorSaleMonth(fecha){
+ const text=String(fecha??'').trim();
+ const instant=zonedInstant(text);
+ if(Number.isFinite(instant)){const p=Object.fromEntries(RD_MONTH.formatToParts(new Date(instant)).map(x=>[x.type,x.value]));return `${p.year}-${p.month}`;}
+ return text.slice(0,7);
+}
 function hasMatchingXmlReview(row){
  const review=row.revision_documental;
  return review?.fuente==='xml_dgii'&&typeof review.sha256==='string'&&/^[a-f0-9]{64}$/.test(review.sha256)
@@ -49,7 +69,7 @@ export function summarizeFacturadorSales(rows,{month='',businessId}={}){
   }else unique.set(key,row);
  }
  const allRows=[...unique.values()].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.encf||'').localeCompare(String(a.encf||'')));
- const selected=allRows.filter(r=>!month||String(r.fecha||'').slice(0,7)===month),groups=new Map();
+ const selected=allRows.filter(r=>!month||facturadorSaleMonth(r.fecha)===month),groups=new Map();
  for(const row of selected){
   let group=groups.get(row.moneda);if(!group){group={currency:row.moneda,salesCount:0,creditCount:0,excludedCount:0,pendingVerificationCount:0,pendingVerificationTotal:0,gross:0,credits:0,subtotal:0,itbis:0,total:0};groups.set(row.moneda,group);}
   if(row.excluded){group.excludedCount++;continue;}
@@ -60,4 +80,29 @@ export function summarizeFacturadorSales(rows,{month='',businessId}={}){
  }
  return {rows:selected,groups:[...groups.values()].sort((a,b)=>a.currency==='DOP'?-1:b.currency==='DOP'?1:a.currency.localeCompare(b.currency)),
   totalRecords:allRows.length,selectedRecords:selected.length,duplicates,withoutDate:allRows.filter(r=>!/^\d{4}-\d{2}-\d{2}/.test(String(r.fecha||''))).length};
+}
+
+// Resumen del mes para la pantalla de inicio: reutiliza summarizeFacturadorSales (mismas reglas que el Facturador) y solo reordena el resultado.
+// Neto = ventas − notas de crédito; anulados, rechazados y descartados no suman. «Por confirmar» son los comprobantes que ya entran en el neto
+// pero siguen sin cotejo (Hermes pendiente o datos por confirmar). Cada moneda va aparte: nunca se suman entre sí.
+export function facturadoDelMes(rows,{month,businessId}={}){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Elige un mes válido.');
+ const s=summarizeFacturadorSales(rows,{month,businessId});
+ const groups=s.groups.map(g=>({currency:g.currency,net:g.total,itbis:g.itbis,subtotal:g.subtotal,receipts:g.salesCount+g.creditCount,salesCount:g.salesCount,creditCount:g.creditCount,
+  credits:g.credits,excludedCount:g.excludedCount,pendingCount:g.pendingVerificationCount,pendingTotal:g.pendingVerificationTotal}));
+ // Sin comprobantes que cuenten: ni ventas, ni notas, ni anulados en el mes.
+ const empty=!groups.some(g=>g.receipts>0||g.excludedCount>0);
+ // Comprobantes sin fecha legible: no pertenecen a ningún mes, así que no entran en el neto; se cuentan aparte para avisarlo.
+ const withoutDate=summarizeFacturadorSales(rows,{businessId}).rows.filter(r=>!/^\d{4}-(0[1-9]|1[0-2])$/.test(facturadorSaleMonth(r.fecha))).length;
+ return {month,empty,groups:empty?[]:groups,monthRecords:s.selectedRecords,withoutDate};
+}
+// Modelo de la tarjeta del Resumen a partir del estado de lectura del Facturador (view). Puro y probado.
+// Un fallo de relectura con datos ya verificados no los borra: queda «refreshError» y las cifras del último dato bueno.
+export function facturadoHomeModel(view,{month,businessId}={}){
+ if(view.error)return {status:'error',message:view.error};
+ if(!view.loadedAt)return {status:'loading'};
+ try{
+  const vm=facturadoDelMes(view.rows,{month,businessId}),extra={withoutDate:vm.withoutDate,refreshError:view.refreshError||''};
+  return vm.empty?{status:'empty',...extra}:{status:'ready',groups:vm.groups,...extra};
+ }catch(error){return {status:'error',message:error?.message||'No se pudieron sumar los comprobantes.'};}
 }

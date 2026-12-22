@@ -1,7 +1,8 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=35.97';
-import { loadFacturadorSales } from './data-source.js?v=35.97';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=35.97';
-import { cutAttachments } from './cut-attachments.js?v=35.97';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.04';
+import { loadFacturadorSales } from './data-source.js?v=36.04';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.04';
+import { cutAttachments } from './cut-attachments.js?v=36.04';
+import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.04';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -10,7 +11,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=35.97';
+} from './apple-motion.mjs?v=36.04';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -414,6 +415,11 @@ const verHora = (t) => { const m = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m\.?$/
 
 function formatCutAmount(centavos, currency) {
   return Number.isSafeInteger(centavos) ? fmtMoney(centavos, currency) : 'Sin importe verificado';
+}
+
+// Venta de hoy menos lo devuelto hoy, como el reporte de la Caja. Un servidor viejo no manda el neto: queda el bruto.
+function ventaNetaHoy(caja) {
+  return Number.isFinite(caja.netSalesTodayCentavos) ? caja.netSalesTodayCentavos : Number(caja.salesTodayCentavos) || 0;
 }
 
 function fmtMoney(centavos, currency = 'DOP') {
@@ -1067,7 +1073,9 @@ function closeModal() {
 }
 
 function openModal(type, payload = null) {
-  uiState.activeModal = { type, payload };
+  // Se abre desde botones, avisos y enlaces, que no traen datos: la sucursal y la persona se fijan aquí.
+  uiState.activeModal = { type, payload: type === 'subir-factura' ? payload || nuevaFactura({
+    branch: appSnapshot().business, uid: currentUid(), demo: uiState.mode === 'demo' }) : payload };
   renderModalRoot();
 }
 
@@ -1785,7 +1793,7 @@ function renderCajaCrmHost() {
           <span class="v3526-tag ${caja.onlineDevices > 0 || caja.activeShift ? 'ok' : ''}">${caja.onlineDevices > 0 ? `${caja.onlineDevices} PC en línea` : caja.activeShift ? 'Turno abierto' : 'En espera'}</span>
         </div>
         <div class="v3526-kpi-row">
-          <div class="v3526-kpi"><small>Ventas de hoy</small><strong>${fmtMoney(caja.salesTodayCentavos || 0, 'DOP')}</strong><span>${plural(Number(caja.salesTodayCount || 0), 'ticket', 'tickets')}</span></div>
+          <div class="v3526-kpi"><small>Ventas de hoy</small><strong>${fmtMoney(ventaNetaHoy(caja), 'DOP')}</strong><span>${plural(Number(caja.salesTodayCount || 0), 'ticket', 'tickets')}${Number(caja.returnsTodayCentavos) > 0 ? ` · ya sin ${fmtMoney(caja.returnsTodayCentavos, 'DOP')} devueltos` : ''}</span></div>
           <div class="v3526-kpi"><small>Cortes pendientes</small><strong>${Number(caja.pendingCutsCount || 0)}</strong><span>${caja.lastAppliedEventAt ? `Acuse ${relEn(caja.lastAppliedEventAt)}` : 'POS sincronizado'}</span></div>
         </div>
         ${caja.activeShift ? `
@@ -1870,7 +1878,7 @@ function renderCajaCrmHost() {
       <div class="v3526-card">
         <div class="v3526-card-head">
           <h3>${ae('🛍️', 17)} Ventas recientes de Caja</h3>
-          <strong>${fmtMoney(caja.salesTodayCentavos || 0, 'DOP')} hoy</strong>
+          <strong>${fmtMoney(ventaNetaHoy(caja), 'DOP')} hoy</strong>
         </div>
         ${sales.length ? sales.map((s) => `
           <div class="v3526-list-row">
@@ -2273,6 +2281,11 @@ function reviewedCutsHtml(data, showCutFiles = false) {
     </div></div>`).join('')}</details>`;
 }
 
+const currentUid = () => window.DcarelaFirebase?.getCurrentUser?.()?.uid || '';
+
+const currentFactura = (payload) => uiState.activeModal?.payload === payload &&
+  appSnapshot().business === payload.branch && currentUid() === payload.uid;
+
 function currentCutFiles(payload) {
   return Boolean(payload) && uiState.activeModal?.type==='cut-files' && uiState.activeModal.payload===payload &&
     appSnapshot().business===payload.branch && window.DcarelaFirebase?.getCurrentUser?.()?.uid===payload.uid;
@@ -2346,6 +2359,7 @@ function renderModalRoot() {
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los avisos: ${esc(uiState.error)}</div>` : ''}
       <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Cortes TPV y Caja</b><div style="font-size:12px;opacity:.75">${inboxFromCopy ? 'Datos de la copia' : `${c.cuts || 0} pendientes`} · ${data.recentCuts?.length || 0} cierres sincronizados</div></div><button type="button" class="primary-btn" data-jump-modal="cuts">Ver cortes</button></div>
       <div class="v3526-list-row"><div><b>${ae('📑', 14)} Por revisar: facturas y cortes</b><div style="font-size:12px;opacity:.75">Lista de solo lectura; no registra nada</div></div><button type="button" class="secondary-btn" data-jump-modal="review">Ver lista</button></div>
+      <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Subir factura</b><div style="font-size:12px;opacity:.75">Foto o PDF, a la carpeta del mes</div></div><button type="button" class="secondary-btn" data-jump-modal="subir-factura">Subir</button></div>
       <div class="v3526-list-row"><div><b>${ae('💳', 14)} Consumos y compras USD</b><div style="font-size:12px;opacity:.75">Tasa web del banco vinculado + auto-débito</div></div><button type="button" class="primary-btn" data-jump-modal="consumptions">${c.consumptions || 0} revisar</button></div>
       <div class="v3526-list-row"><div><b>${ae('⏰', 14)} Alertas de pagos</b><div style="font-size:12px;opacity:.75">Vencimientos de hoy y próximos</div></div><button type="button" class="primary-btn" data-jump-modal="alerts">${c.paymentAlerts || 0} ver</button></div>
       <div class="v3526-list-row"><div><b>${ae('✉️', 14)} Correos y Códigos Cash</b><div style="font-size:12px;opacity:.75">Transferencias y retiros detectados</div></div><button type="button" class="secondary-btn" data-jump-route="mail">${c.mailAttention || 0} abrir</button></div>
@@ -2361,10 +2375,15 @@ function renderModalRoot() {
     if (uiState.data) {
       bodyHtml='<button type="button" class="secondary-btn" data-jump-modal="cuts">Ver cortes e historial</button>'+bodyHtml;
     }
+    bodyHtml = '<button type="button" class="secondary-btn" data-jump-modal="subir-factura">Subir factura</button> ' + bodyHtml;
   } else if (type === 'cut-files') {
     titleText = 'Adjuntos del corte';
     titleHtml = '<span>Adjuntos del corte</span>';
     bodyHtml = cutFilesBody(payload,snap,inboxFromCopy);
+  } else if (type === 'subir-factura') {
+    titleText = 'Subir factura';
+    titleHtml = '<span>Subir factura</span>';
+    bodyHtml = '<div class="sf" data-factura-host></div>';
   } else if (isCutModal && !cutActions) {
     titleText = 'Cortes de Caja';
     titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
@@ -2768,6 +2787,8 @@ function renderModalRoot() {
 }
 
 function bindModalEvents(root, payload) {
+  const facturaHost = root.querySelector('[data-factura-host]');
+  if (facturaHost) montaFactura(facturaHost, payload, { vigente: () => currentFactura(payload), avisa: showToast });
   root.querySelectorAll('[data-jump-modal]').forEach((b) => {
     b.onclick = () => openModal(b.dataset.jumpModal);
   });
@@ -3655,7 +3676,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=35.97';
+    sc.src = './v35-26-category-emojis.js?v=36.04';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

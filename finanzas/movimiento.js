@@ -665,7 +665,7 @@ export function toastSalida(panel) {
 }
 
 /* ------------------------------------------------------------------ Entrada de filas de lista (todas las pantallas) */
-const SEL_FILAS = '.movement-row,.account-row,.setting-row,.recur-row,.pay-row,.facturador-sale,.category-bar-row,.signal-row,.period-card,.v3526-list-row,.budget-card,.card-row,.bank-row,.mail-row';
+const SEL_FILAS = '.movement-row,.account-row,.setting-row,.recur-row,.pay-row,.facturador-sale,.category-bar-row,.signal-row,.period-card,.v3526-list-row,.budget-card,.card-row,.bank-row,.mail-row,.inv-row,.inv-trab';
 // Cascada de las primeras filas visibles de cada lista (≤ 10): opacity + 8 px de translateY, 360 ms, 34 ms entre filas. Idempotente.
 export function entradaFilas(raiz, { max = 10 } = {}) {
   if (!hayDom || !raiz || reducir() || typeof raiz.querySelectorAll !== 'function') return 0;

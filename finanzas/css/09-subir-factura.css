@@ -1,0 +1,14 @@
+/* Subir factura: hoja con dos botones, el archivo elegido y las últimas enviadas. */
+.sf .notice{margin:var(--s4) 0 0}
+.sf-botones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin-top:var(--s5)}
+.sf-elegido{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s5)}
+.sf-elegido>div,.sf-lista li>div{min-width:0;overflow-wrap:anywhere}
+.sf-elegido b,.sf-lista b{display:block;font-weight:600;font-size:15px;line-height:1.3;color:var(--tx)}
+.sf-elegido small,.sf-lista small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--tx-2)}
+.sf-elegido .text-link{flex:none}
+.sf-titulo{margin:var(--s7) 0 0;font:600 15px/1.3 var(--f-ui);color:var(--tx)}
+.sf-lista{list-style:none;margin:var(--s2) 0 0;padding:0}
+.sf-lista li{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) 0}
+.sf-lista li+li{border-top:1px solid var(--line)}
+.sf-lista .v3526-tag{flex:none}
+.sf>.soft-note:first-child{margin-top:0}

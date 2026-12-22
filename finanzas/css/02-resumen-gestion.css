@@ -268,3 +268,34 @@ body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un so
   .progress-track span,.stack-bar>i{animation:none}
   :is(.account-row,.movement-row,.setting-row,.recur-row,.pay-copy,.route-add-btn,.pay-btn):active{transform:none}
 }
+
+/* ---- Resumen · Facturado (comprobantes) ---------------------------------------------------------------------------------------
+   Una sola superficie (.card): neto del mes en grande, filas separadas por filo fino. Concepto aparte del saldo y de los movimientos. */
+.fact-home>.section-head{margin:var(--s8) 0 var(--s2)}
+.fact-home>.section-head+*{margin-top:0}
+.fact-card{padding:var(--s5)}
+.fact-group+.fact-group{margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--line)}
+.fact-label{display:flex;align-items:center;gap:var(--s2);margin:0;font:500 11px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tx-3)}
+.fact-cur{padding:2px 7px;border-radius:var(--r-pill);font:500 11px var(--f-mono);letter-spacing:.08em;color:var(--tx-2);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.fact-net{display:block;margin-top:var(--s2);font:600 clamp(30px,9.2vw,40px)/1.05 var(--f-ui);letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--tx)}
+.fact-net .cents{font-size:.5em;color:var(--tx-3);letter-spacing:-.01em}
+.fact-rows{display:grid;margin:var(--s4) 0 0}
+.fact-rows>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line-soft)}
+.fact-rows dt{min-width:0;font-size:14px;color:var(--tx-2)}
+.fact-rows dd{margin:0;text-align:right;font:600 14.5px/1.3 var(--f-ui);font-variant-numeric:tabular-nums;color:var(--tx)}
+.fact-rows .cents{font-size:.78em;color:var(--tx-3)}
+.fact-rows .is-credit dd{color:var(--neg)}
+.fact-rows .is-warn dt,.fact-rows .is-warn dd{color:var(--warn)}
+.fact-note{margin:var(--s4) 0 0;font-size:12.5px;line-height:1.5;color:var(--tx-3)}
+.fact-skel{animation:skel 1.5s ease-in-out infinite}
+.fact-skel .sk{border-radius:7px;color:transparent;background:rgba(var(--glow),.09)}
+[data-theme="light"] .fact-skel .sk{background:rgba(23,20,15,.08)}
+.fact-skel .fact-cur{box-shadow:none}
+.fact-stale,.fact-undated{color:var(--warn)}
+.fact-stale .text-link{display:flex;margin:var(--s2) 0 0 calc(var(--s2) * -1)}
+@media (prefers-reduced-motion:reduce){.fact-skel{animation:none}}
+.fact-state h3{margin:var(--s3) 0 var(--s1);font-size:17px;font-weight:600;letter-spacing:-.015em}
+.fact-state p:not(.fact-label){margin:0;font-size:14px;line-height:1.5;color:var(--tx-2)}
+.fact-state .secondary-btn{margin-top:var(--s4)}
+.fact-home.is-entering{animation:rise-row .42s var(--ease-out) backwards}
+@media (prefers-reduced-motion:reduce){.fact-home.is-entering{animation:none}}

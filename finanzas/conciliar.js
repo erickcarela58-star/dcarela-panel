@@ -1,0 +1,390 @@
+// «Conciliar con una lista» (Gestión y Bancos): el dueño pega o dicta un texto corrido y la pantalla lo vuelve acciones propuestas.
+// SIN IA y sin salir del teléfono para entenderlo. Vista previa editable renglón por renglón; nada se guarda hasta tocar «Aplicar».
+// - Interruptor «Guardar de verdad» APAGADO de fábrica: apagado solo ensaya y dice qué haría.
+// - Solo usa las escrituras que ya existen (Registrar movimiento, Compromisos, Bancos, Pagos recurrentes, Cuadrar): llegan por `deps.envia`.
+// - Idempotente: cada renglón guarda su requestId y su envío EXACTO antes de mandarlo. Doble toque, recarga o corte de red: el reintento manda lo mismo.
+// Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-cl. Sin montos ni nombres en consola.
+import * as N from './conciliar-core.js?v=36.04';
+
+const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#ic-${id}"></use></svg>`;
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const boton = (a, texto, clase = 'secondary-btn', datos = {}, extra = '') => `<button type="button" class="${clase}" data-cl="${a}"${Object.entries(datos).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}${extra}>${texto}</button>`;
+
+// Ejemplo inventado: ningún nombre ni monto es real.
+export const EJEMPLO = 'pagué ayer 4,000 a Ana de salario, pagué la luz 2,300, falta internet, quita el recurrente de agua, agrega ChatGPT como recurrente, tengo 800 más 300 más 75 sin contar la Caja';
+const SIN_CONFIRMAR = 'No se pudo confirmar si se guardó. Toque «Reintentar»: si ya se guardó, no se duplica.';
+export const FINALES = ['enviando', 'hecho', 'sin_confirmar', 'deshecho'];
+const bloqueado = r => FINALES.includes(r.estado);
+const TONO = { listo: 'ok', elegir: 'warn', ya_esta: 'neutro', no_disponible: 'neutro', no_entendi: 'warn', omitido: 'neutro', hecho: 'ok', ensayo: 'ok', sin_confirmar: 'warn', enviando: 'neutro', deshecho: 'neutro' };
+const ICONO = { listo: 'check', elegir: 'edit', ya_esta: 'check', no_disponible: 'info', no_entendi: 'info', omitido: 'x', hecho: 'check', ensayo: 'check', sin_confirmar: 'clock', enviando: 'clock', deshecho: 'repeat' };
+const TEXTO = { ...N.ESTADOS, hecho: 'Guardado', ensayo: 'Ensayado', sin_confirmar: 'Sin confirmar', enviando: 'Guardando…', deshecho: 'Deshecho' };
+
+// Rechazo seguro (no se guardó nada) contra «no se sabe». Ante la duda, NO se sabe: se reintenta con el mismo identificador.
+export function rechazoSeguro(e) {
+  if (e?.definitivo === true) return true;
+  const m = String(e?.message || ''), st = Number(e?.status) || 0, cod = String(e?.code || '').replace(/^.*\//, '');
+  if (/^No se pudo confirmar/i.test(m)) return false;
+  if (st) return st >= 400 && st < 500 && ![408, 425, 429].includes(st);
+  if (cod) return ['permission-denied', 'invalid-argument', 'failed-precondition', 'not-found', 'unauthenticated'].includes(cod);
+  return e instanceof Error && e.name === 'Error' && !!m && !/red|conexi|network|fetch|timeout|tiempo|offline|abort|unavailable|servidor/i.test(m);
+}
+const yaConfirmado = e => Number(e?.status) === 409 && /ya est[aá] «?(?:confirmado|confirmando)/i.test(String(e?.message || ''));
+
+// ============================================================ HTML puro
+
+function htmlTexto(E) {
+  return `<section class="card cl-entrada"><label class="field-label" for="cl-texto">Su lista, como la diría</label>
+    <textarea class="field-area" id="cl-texto" data-cl-in="texto" rows="5" maxlength="4000" autocapitalize="sentences" placeholder="Pagué la luz 1,850, falta internet…"${E.ocupado ? ' disabled' : ''}>${esc(E.texto)}</textarea>
+    <p class="cl-nota">Para dictar, toque el micrófono de su teclado. Los montos son en pesos; si son dólares, dígalo.</p>
+    ${boton('analiza', 'Revisar la lista', 'primary-btn full', {}, E.ocupado ? ' disabled' : '')}
+    ${E.texto.trim() ? '' : boton('ejemplo', 'Ver un ejemplo inventado', 'text-link')}</section>`;
+}
+
+const optCuentas = (ctx, actual, vacia) => `<option value="">${vacia}</option>${ctx.cuentas.filter(a => a.moneda === 'DOP').map(a => `<option value="${esc(a.id)}"${a.id === actual ? ' selected' : ''}>${esc(a.nombre)}</option>`).join('')}`;
+function htmlPregunta(q, i, r, ctx) {
+  const id = `cl-${r.id}-${q.campo}`;
+  if (q.campo === 'cuentaId' && q.opciones.length > 3 && r.campos.accion !== 'cuadrar') return `<div class="cl-pregunta"><label for="${id}">${esc(q.texto)}</label><select class="field-select" id="${id}" data-cl-in="campo" data-id="${esc(r.id)}" data-c="cuentaId"><option value="">Elija la cuenta</option>${q.opciones.map(o => `<option value="${esc(o.pone.cuentaId)}">${esc(o.texto)}${o.detalle ? ' · ' + esc(o.detalle) : ''}</option>`).join('')}</select></div>`;
+  const escribe = q.escribe ? `<div class="cl-escribe"><input class="field-control" id="${id}" data-cl-escribe="${esc(r.id)}:${esc(q.campo)}" ${q.escribe === 'fecha' ? 'type="date"' : q.escribe === 'concepto' ? 'type="text" maxlength="80"' : q.escribe === 'dia' ? 'type="text" inputmode="numeric" maxlength="2" placeholder="Día, del 1 al 31"' : `type="text" inputmode="decimal" autocomplete="off" placeholder="${q.escribe === 'pesos' ? 'Pesos' : 'Otro monto'}"`} aria-label="${esc(q.texto)}">${boton('escribe', 'Usar', 'secondary-btn', { id: r.id, c: q.campo, t: q.escribe })}</div>` : '';
+  return `<div class="cl-pregunta" role="group" aria-label="${esc(q.texto)}"><p>${esc(q.texto)}</p>${q.opciones.length ? `<div class="cl-opciones">${q.opciones.map((o, k) => boton('elige', `<span>${esc(o.texto)}</span>${o.detalle ? `<small>${esc(o.detalle)}</small>` : ''}`, 'cl-opcion', { id: r.id, q: i, o: k })).join('')}</div>` : ''}${escribe}</div>`;
+}
+
+const campoForm = (r, c, etiqueta, tipo, valor, extra = '') => `<label class="field-label" for="cl-f-${r.id}-${c}">${etiqueta}</label><input class="field-control" id="cl-f-${r.id}-${c}" data-cl-in="campo" data-id="${esc(r.id)}" data-c="${c}" type="${tipo}" value="${esc(valor ?? '')}" ${extra}>`;
+const listaForm = (r, c, etiqueta, opciones, actual) => `<label class="field-label" for="cl-f-${r.id}-${c}">${etiqueta}</label><select class="field-select" id="cl-f-${r.id}-${c}" data-cl-in="campo" data-id="${esc(r.id)}" data-c="${c}">${opciones.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(actual ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+const montoTexto = c => (Number.isSafeInteger(c) ? `${String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${String(c % 100).padStart(2, '0')}` : '');
+function htmlEditar(r, ctx, error) {
+  const c = r.campos, a = c.accion, cuerpo = [listaForm(r, 'accion', 'Qué hacer', [...(a ? [] : [['', 'Elija']]), ...N.ACCIONES], a || '')];
+  if (a !== 'cuadrar' && a !== 'nada') cuerpo.push(campoForm(r, 'concepto', 'Nombre', 'text', c.concepto, 'maxlength="80"'));
+  if (['pagar', 'pendiente', 'crear', 'cuadrar'].includes(a)) cuerpo.push(`<div class="cl-dos"><div>${campoForm(r, 'montoCentavos', 'Monto', 'text', montoTexto(c.montoCentavos), 'inputmode="decimal" autocomplete="off"')}</div><div>${listaForm(r, 'moneda', 'Moneda', [['DOP', 'Pesos'], ['USD', 'Dólares']], c.moneda)}</div></div>`);
+  if (['pagar', 'pendiente'].includes(a) && c.moneda !== 'DOP') cuerpo.push(campoForm(r, 'pesosCentavos', 'En pesos fueron', 'text', montoTexto(c.pesosCentavos), 'inputmode="decimal" autocomplete="off"'));
+  if (a === 'pagar') cuerpo.push(campoForm(r, 'fecha', 'Fecha del pago', 'date', c.fecha || ctx.diaLista || ctx.hoy, `max="${esc(ctx.hoy)}"`), `<label class="field-label" for="cl-f-${r.id}-cuentaId">Salió de</label><select class="field-select" id="cl-f-${r.id}-cuentaId" data-cl-in="campo" data-id="${esc(r.id)}" data-c="cuentaId">${optCuentas(ctx, c.cuentaId, 'Elija la cuenta')}</select>`,
+    listaForm(r, 'objetivo', 'Corresponde a', [['', 'Lo que reconozca la app'], ['suelto', 'Gasto suelto'], ...(c.objetivo === 'reparto' ? [['reparto', 'Repartido entre varios']] : []), ...ctx.compromisos.map(k => [k.id, `${k.nombre} · ${N.detalleCompromiso(k)}`])], c.objetivo || ''));
+  if (a === 'pendiente') cuerpo.push(campoForm(r, 'fecha', 'Vence', 'date', c.fecha || ''));
+  if (a === 'cuadrar') cuerpo.push(`<label class="field-label" for="cl-f-${r.id}-cuentaId">Cuenta contada</label><select class="field-select" id="cl-f-${r.id}-cuentaId" data-cl-in="campo" data-id="${esc(r.id)}" data-c="cuentaId">${optCuentas(ctx, c.cuentaId, 'Elija la cuenta')}</select>`, listaForm(r, 'rotulo', 'Si falta efectivo, se anota como', [['', 'Lo que corresponda'], ['cambio', 'Gastos sin registrar del cambio de sistema'], ['otro', 'Cuadre corriente']], c.rotulo || ''));
+  if (a === 'crear') cuerpo.push(`<div class="cl-dos"><div>${listaForm(r, 'frecuencia', 'Se cobra', [['mensual', 'Cada mes'], ['semanal', 'Cada semana'], ['quincenal', 'Cada quincena'], ['bimestral', 'Cada 2 meses'], ['trimestral', 'Cada 3 meses'], ['semestral', 'Cada 6 meses'], ['anual', 'Cada año']], c.frecuencia)}</div><div>${c.frecuencia === 'semanal' ? listaForm(r, 'dia', 'Día', [['', 'Elija'], ...N.DIAS_SEMANA.map((t, i) => [i, t])], c.dia ?? '') : campoForm(r, 'dia', 'Día del mes', 'text', c.dia ?? '', 'inputmode="numeric" maxlength="2"')}</div></div>`);
+  if (['pagar', 'pendiente'].includes(a) && ctx.categorias.length) cuerpo.push(listaForm(r, 'categoriaId', 'Categoría', [['', 'La que reconozca la app'], ...ctx.categorias.map(k => [k.id, k.nombre])], c.categoriaId || ''));
+  return `<div class="cl-form">${error ? `<div class="notice warning" role="alert">${esc(error)}</div>` : ''}${cuerpo.join('')}<div class="btn-pair">${boton('omite', 'Quitar renglón', 'secondary-btn', { id: r.id })}${boton('cierra-edita', 'Listo', 'primary-btn', { id: r.id })}</div></div>`;
+}
+
+export function htmlFila(r, e, E, ctx) {
+  const est = bloqueado(r) || r.estado === 'ensayo' ? r.estado : e.estado, env = r.envio, fijo = bloqueado(r);
+  const titulo = fijo && env ? env.titulo : e.titulo, detalle = fijo && env ? env.detalle : e.detalle, monto = fijo && env ? env.monto : e.monto;
+  const abierto = E.abierto === r.id && !fijo;
+  const acciones = [];
+  if (est === 'sin_confirmar') acciones.push(boton('reintenta', 'Reintentar', 'secondary-btn', { id: r.id }, E.ocupado ? ' disabled' : ''), boton('olvida', 'Ya lo revisé', 'text-link', { id: r.id }));
+  else if (est === 'hecho') { if (r.resultado?.deshacer && (r.resultado.deshacer.tipo !== 'movimiento' || ctx.puede.anular)) acciones.push(boton('deshace', 'Deshacer', 'text-link', { id: r.id }, E.ocupado ? ' disabled' : '')); }
+  else if (!fijo && est !== 'omitido' && !abierto) acciones.push(...(e.puedeOtro ? [boton('otro', 'No es el mismo', 'text-link', { id: r.id })] : []), boton('edita', 'Cambiar', 'text-link', { id: r.id }), boton('omite', 'Quitar', 'text-link', { id: r.id }));
+  else if (est === 'omitido') acciones.push(boton('incluye', 'Devolver a la lista', 'text-link', { id: r.id }));
+  const avisos = [...(r.fallo ? [`<div class="notice warning" role="alert">${esc(r.fallo)}</div>`] : []), ...(fijo ? [] : e.avisos.map(a => `<p class="cl-aviso">${esc(a)}</p>`))].join('');
+  const dicho = r.resultado?.texto || (est === 'hecho' && r.resultado?.deshacer?.tipo === 'movimiento' && !ctx.puede.anular ? 'Para anularlo, hágalo en la Caja o el panel.' : '');
+  const nota = (fijo || est === 'ensayo') && dicho ? `<p class="cl-resultado">${esc(dicho)}</p>` : '';
+  return `<article class="cl-fila" data-fila="${esc(r.id)}" data-estado="${est}" data-cl-tono="${TONO[est]}">
+    <div class="cl-cab"><span class="cl-marca" aria-hidden="true">${ico(ICONO[est], 'sm')}</span><div class="cl-que"><b>${esc(titulo)}</b><span class="cl-estado">${esc(TEXTO[est])}</span></div>${monto ? `<strong class="cl-monto">${esc(N.dinero(monto.centavos, monto.moneda))}</strong>` : ''}</div>
+    <div class="cl-cuerpo">${est === 'omitido' ? '' : `<p class="cl-detalle">${esc(detalle)}</p>`}${nota}${avisos}
+      ${fijo || abierto || est === 'omitido' ? '' : e.preguntas.map((q, i) => htmlPregunta(q, i, r, ctx)).join('')}
+      ${abierto ? htmlEditar(r, ctx, E.errorCampo) : ''}
+      ${acciones.length ? `<div class="cl-acciones">${acciones.join('')}</div>` : ''}</div></article>`;
+}
+
+function htmlCuentaTodos(evs, E, ctx, sugerida) {
+  const faltan = evs.filter(e => e.preguntas.some(q => q.campo === 'cuentaId') && E.renglones.find(r => r.id === e.id)?.campos.accion === 'pagar');
+  if (faltan.length < 2) return '';
+  const lst = ctx.cuentas.filter(a => a.moneda === 'DOP');
+  const ord = [...lst.filter(a => a.id === sugerida), ...lst.filter(a => a.id !== sugerida)];
+  return `<section class="cl-todos" aria-label="Cuenta para todos los pagos"><p>¿Los ${faltan.length} pagos salieron de la misma cuenta?</p><div class="search-chips">${ord.map(a => boton('cuenta-todos', esc(a.nombre), 'chip', { cta: a.id })).join('')}</div></section>`;
+}
+function htmlSaldos(total) {
+  if (!total.length) return '';
+  return `<div class="section-head"><h2>Cómo quedarían sus cuentas</h2></div><div class="card cl-saldos">${total.map(t => `<div class="info-line"><span>${esc(t.nombre)}</span><strong>${t.antes === null ? 'Sin verificar' : `<small>${esc(N.dinero(t.antes, t.moneda))}</small><i aria-hidden="true">→</i><span class="sr-only">queda en </span>${esc(N.dinero(t.despues, t.moneda))}`}</strong></div>`).join('')}</div>`;
+}
+function htmlPie(n, E, ctx) {
+  const v = E.deVerdad;
+  const txt = E.ocupado ? (v ? 'Guardando…' : 'Ensayando…') : `${v ? 'Aplicar' : 'Ensayar'} ${plural(n.listo, 'cambio', 'cambios')}`;
+  const falta = n.elegir + n.no_entendi;
+  return `<section class="card cl-pie"><div class="cl-interruptor"><div class="row-copy"><b id="cl-sw">Guardar de verdad</b><small>${v ? 'Encendido: al tocar «Aplicar» se guarda en sus cuentas.' : 'Apagado: solo ensaya y le dice qué haría. No guarda nada.'}</small></div><button class="switch ${v ? 'on' : ''}" type="button" role="switch" aria-checked="${v}" aria-labelledby="cl-sw" data-cl="interruptor"${E.ocupado ? ' disabled' : ''}><span></span></button></div>
+    ${ctx.demo && v ? '<p class="cl-nota">En la demostración solo los pagos recurrentes se guardan, en este teléfono. Lo demás se ensaya.</p>' : ''}
+    ${falta ? `<p class="cl-nota is-warn">${falta === 1 ? 'Hay 1 renglón que necesita' : `Hay ${falta} renglones que necesitan`} que usted elija. ${n.listo ? 'Puede aplicar los demás ahora.' : 'Resuélvalos para poder aplicar.'}</p>` : ''}
+    ${boton('aplica', txt, 'primary-btn full', {}, !n.listo || E.ocupado ? ' disabled' : '')}</section>`;
+}
+export function htmlPantalla(E, evs, ctx, extra = {}) {
+  const avisos = `${E.error ? `<div class="notice warning" role="alert">${esc(E.error)}</div>` : ''}${E.mensaje ? `<div class="notice ${E.mensajeTono || ''}" role="status">${esc(E.mensaje)}</div>` : ''}`;
+  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlTexto(E)}</div>`;
+  const vivos = evs.filter(e => { const r = E.renglones.find(x => x.id === e.id); return !bloqueado(r); }), n = N.cuenta(vivos);
+  const hechos = E.renglones.filter(r => r.estado === 'hecho').length, dudas = E.renglones.filter(r => r.estado === 'sin_confirmar').length;
+  const resumen = [[hechos, 'guardado', 'guardados', 'ok'], [dudas, 'sin confirmar', 'sin confirmar', 'warn'], [n.listo, 'listo', 'listos', 'ok'], [n.elegir + n.no_entendi, 'por elegir', 'por elegir', 'warn'], [n.ya_esta, 'ya está', 'ya están', ''], [n.no_disponible, 'no se puede aquí', 'no se pueden aquí', '']].filter(x => x[0]);
+  const banco = E.banco.estado === 'error' ? `<div class="notice warning" role="status">No se pudieron leer los cargos de Bancos: puede haber alguno sin confirmar que ya cuente uno de estos pagos. ${boton('lee-banco', 'Reintentar', 'text-link')}</div>` : '';
+  const vieja = E.creada && E.creada < ctx.hoy && vivos.some(e => ['listo', 'elegir'].includes(e.estado)) ? `<div class="notice" role="status">Esta lista es del ${esc(N.fechaCorta(E.creada))}. Los pagos sin fecha se anotan con ese día.</div>` : '';
+  return `<div class="cl">${avisos}
+    <section class="cl-resumen"><div class="cl-cuentas" role="status">${resumen.map(([k, uno, var_, t]) => `<span data-cl-tono="${t}"><b>${k}</b> ${k === 1 ? uno : var_}</span>`).join('')}</div>${boton('texto', 'Cambiar el texto', 'text-link', {}, E.ocupado ? ' disabled' : '')}</section>
+    ${E.recortado ? '<div class="notice warning" role="status">La lista era muy larga: se leyó solo la primera parte. Revise el final y péguelo aparte.</div>' : ''}${vieja}${banco}
+    ${htmlCuentaTodos(vivos, E, ctx, extra.ultimaCuenta)}
+    <div class="card cl-lista">${E.renglones.map((r, i) => htmlFila(r, evs[i], E, ctx)).join('')}</div>
+    ${htmlSaldos(N.efectoTotal(vivos, ctx))}
+    ${vivos.some(e => e.estado !== 'omitido') ? htmlPie(n, E, ctx) : ''}
+    ${boton('nueva', 'Empezar otra lista', 'text-link cl-nueva', {}, E.ocupado ? ' disabled' : '')}</div>`;
+}
+
+// ============================================================ controlador (sin DOM)
+/* deps: { contexto(), leeBanco?(), recarga?(), envia(paso,{intentos}), deshace?(info,rid), preparaCuadre?(paso), almacen, clave, nuevoId(), enLinea(), ultimaCuenta?(), alCambiar?() } */
+export function crea(deps) {
+  const { contexto, almacen = null, clave = 'dcarela-conciliar-v1', nuevoId, enLinea = () => true } = deps;
+  const avisa = () => deps.alCambiar?.();
+  const E = { texto: '', renglones: [], creada: null, recortado: false, abierto: null, errorCampo: null, deVerdad: false, ocupado: false, mensaje: null, mensajeTono: '', error: null, banco: { estado: deps.leeBanco ? 'sin_leer' : 'no', pendientes: [] }, aplicados: [], rev: 0, sello: null };
+
+  // ---- memoria del teléfono: la lista, sus decisiones y los envíos en curso sobreviven a cerrar la app
+  const lee = k => { try { return JSON.parse(almacen?.getItem(k) || 'null'); } catch { return null; } };
+  const pon = (k, v) => { if (!almacen) return false; try { almacen.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  // `sello`: marca de cada guardado; si la del teléfono no es la mía, otra ventana escribió después.
+  const otraVentana = () => { const g = lee(clave); return !!g && (g.sello ?? null) !== E.sello; };
+  const guarda = () => { const previo = E.sello; E.rev++; E.sello = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; const ok = pon(clave, { v: 1, rev: E.rev, sello: E.sello, texto: E.texto, creada: E.creada, recortado: E.recortado, renglones: E.renglones }); if (!ok) { E.rev--; E.sello = previo; } return ok; };
+  const guardaAplicados = () => pon(clave + ':aplicados', E.aplicados.slice(-200));
+  function restaura() {
+    const g = lee(clave);
+    if (g?.v === 1 && Array.isArray(g.renglones)) {
+      Object.assign(E, { texto: String(g.texto || ''), creada: g.creada || null, recortado: !!g.recortado, rev: g.rev || 0, sello: g.sello ?? null, renglones: g.renglones.filter(r => r?.id && r.frase && r.campos) });
+      // Se cerró mientras guardaba: no se sabe si llegó. Se reintenta a mano con el mismo identificador.
+      for (const r of E.renglones) if (r.estado === 'enviando') { r.estado = 'sin_confirmar'; r.fallo = 'La app se cerró mientras se guardaba. ' + SIN_CONFIRMAR; }
+    }
+    const a = lee(clave + ':aplicados'); E.aplicados = Array.isArray(a) ? a : [];
+    E.deVerdad = lee(clave + ':interruptor') === true;
+  }
+  restaura();
+
+  const ctx = () => { const c = contexto(); const anulados = new Set(c.anulados || []); const sinConfirmar = E.renglones.filter(r => ['sin_confirmar', 'enviando'].includes(r.estado) && r.envio?.apunte).map(r => ({ ...r.envio.apunte, enDuda: true }));
+    return { ...c, cambioHecho: lee(clave + ':cambio') === true || (c.movimientos || []).some(m => N.esAjusteDelCambio(m.nota || '')), banco: E.banco, diaLista: E.creada && E.creada < c.hoy ? E.creada : c.hoy, aplicados: [...E.aplicados.filter(a => !anulados.has(a.id)), ...sinConfirmar],
+      cargosEnCurso: E.renglones.filter(bloqueado).flatMap(r => (r.envio?.pasos || []).filter(p => p.via === 'banco').map(p => p.datos.id)) }; };
+  const vacia = id => ({ id, estado: 'omitido', titulo: '', detalle: '', monto: null, preguntas: [], avisos: [], efectos: [], plan: null });
+  // Los renglones ya enviados no se vuelven a evaluar (su propio pago ya está en el libro).
+  function evalua(c = ctx()) {
+    const vivos = E.renglones.filter(r => !bloqueado(r)), m = new Map(N.evalua(vivos, c).map(e => [e.id, e]));
+    return E.renglones.map(r => m.get(r.id) || vacia(r.id));
+  }
+  const de = id => E.renglones.find(r => r.id === id);
+  const di = (texto, tono = '') => { E.mensaje = texto; E.mensajeTono = tono; };
+  const limpia = () => { E.mensaje = null; E.error = null; };
+  const tocado = r => { if (r.estado === 'ensayo' || r.estado === 'rechazado') r.estado = null; r.resultado = null; r.fallo = null; for (const x of E.renglones) if (x.estado === 'ensayo') { x.estado = null; x.resultado = null; } };
+
+  async function leeBanco() {
+    if (!deps.leeBanco) return;
+    try { E.banco = await deps.leeBanco(); } catch { E.banco = { estado: 'error', pendientes: E.banco.pendientes || [] }; }
+    avisa();
+  }
+
+  // ---- cambios del dueño en un renglón
+  const REINICIA = { accion: ['objetivo', 'igual', 'banco', 'confirmado', 'seguro', 'sobrante', 'pases'], concepto: ['objetivo', 'igual', 'banco', 'sobrante'], objetivo: ['sobrante'], montoCentavos: ['igual', 'banco', 'confirmado', 'seguro', 'sobrante'], moneda: ['igual', 'banco', 'pesosCentavos'], fecha: ['igual', 'banco'], frecuencia: ['dia'] };
+  const VACIO = { confirmado: false };
+  function cambia(r, pone) {
+    const previa = r.campos.accion;
+    for (const [c, v] of Object.entries(pone)) {
+      if (r.campos[c] === v) continue;
+      r.campos[c] = v;
+      for (const k of REINICIA[c] || []) if (!(k in pone)) r.campos[k] = VACIO[k] ?? null;
+    }
+    if (pone.accion === 'nada') { r.campos.omitido = true; r.campos.accion = previa; }   // «Devolver a la lista» lo deja como estaba
+    tocado(r);
+  }
+  // Texto escrito por el dueño → valor del campo. Devuelve { error } si no se entiende.
+  function leeCampo(c, v, ctxA) {
+    const t = String(v ?? '').trim();
+    if (c === 'montoCentavos' || c === 'pesosCentavos') { if (!t) return { valor: null }; const n = N.leeNumero(t.replace(/^(?:RD\$|US\$|\$)\s*/i, '')); return n === null || (n <= 0 && c === 'pesosCentavos') ? { error: 'No se entiende ese monto. Escríbalo así: 1,250.50' } : { valor: n }; }
+    if (c === 'fecha') return !t ? { valor: null } : N.esFecha(t) ? { valor: t } : { error: 'Esa fecha no es válida.' };
+    if (c === 'dia') return !t ? { valor: null } : /^\d{1,2}$/.test(t) && Number(t) <= 31 ? { valor: Number(t) } : { error: 'El día va del 1 al 31.' };
+    if (c === 'concepto') return { valor: t.slice(0, 80) };
+    if (c === 'cuentaId') return { valor: ctxA.cuentas.some(a => a.id === t) ? t : null };
+    if (c === 'moneda') return { valor: ['DOP', 'USD'].includes(t) ? t : 'DOP' };
+    return { valor: t || null };
+  }
+
+  // ---- aplicar
+  const firma = e => JSON.stringify([e.id, e.plan && { ...e.plan, obj: e.plan.obj?.id, objetivo: e.plan.objetivo?.id ?? e.plan.objetivo, partes: e.plan.partes?.map(x => [x.obj?.id, x.pesos]), cargo: e.plan.cargo?.id }]);
+  function falla(r, err) {
+    // Reintento de algo que quizá ya llegó: un fallo de sesión, de permiso o del propio teléfono no demuestra que no se guardó.
+    const st = Number(err?.status) || 0, cod = String(err?.code || '').replace(/^.*\//, '');
+    const dudaPrevia = r.envio.intentos > 1 && (err?.definitivo === true || st === 401 || st === 403 || ['permission-denied', 'unauthenticated'].includes(cod));
+    if (!dudaPrevia && rechazoSeguro(err) && !(r.envio.i > 0)) { r.estado = 'rechazado'; r.fallo = `No se guardó: ${String(err.message || 'rechazado').slice(0, 240)}`; r.envio = { ...r.envio, rechazado: true }; return 'rechazado'; }
+    r.estado = 'sin_confirmar';
+    if (r.envio.i > 0 && r.envio.i < r.envio.partes) { r.fallo = `Se anotaron ${r.envio.i} de las ${r.envio.partes} partes de este pago${rechazoSeguro(err) ? `: ${String(err.message).slice(0, 200)}` : ''}. Toque «Reintentar»: lo ya anotado no se repite.`; return 'duda'; }
+    r.fallo = r.envio.i > 0 ? `El pago ya quedó anotado, pero falta marcar el cargo en Bancos${rechazoSeguro(err) ? `: ${String(err.message).slice(0, 200)}` : ''}. Toque «Reintentar» o confírmelo en Bancos como «Ya está registrado».` : SIN_CONFIRMAR;
+    return 'duda';
+  }
+  // Manda los pasos que falten de un renglón. Todo queda escrito en el teléfono ANTES de cada envío.
+  async function manda(r) {
+    const env = r.envio;
+    r.estado = 'enviando'; r.fallo = null;
+    while (env.i < env.pasos.length) {
+      let paso = env.pasos[env.i], res;
+      try {
+        if (paso.via === 'cuadre') { paso = env.pasos[env.i] = deps.preparaCuadre(paso); }
+        env.intentos++;
+        if (!guarda()) throw Object.assign(new Error('No hay espacio en este teléfono para llevar la cuenta de lo guardado, así que no se envió.'), { definitivo: true });
+        avisa();
+        res = await deps.envia(paso, { intentos: env.intentos });
+        if (res?.ok !== true && !res?.ensayo) throw new Error('No se pudo confirmar si se guardó.');
+      } catch (err) {
+        if (paso.via === 'banco' && yaConfirmado(err) && (env.i > 0 || env.intentos > 1)) res = { ok: true };   // el intento anterior sí llegó
+        else { const q = falla(r, err); guarda(); return q; }
+      }
+      if (res.ensayo) { r.estado = 'ensayo'; r.envio = null; r.resultado = { texto: res.texto || 'Demostración: no se guardó nada.' }; guarda(); return 'ensayo'; }
+      if (res.deshacer) env.deshacer = env.deshacer ? { ...env.deshacer, mas: [...(env.deshacer.mas || []), res.deshacer] } : res.deshacer;
+      if (res.id && env.apunte && env.i === 0) env.apunte.id = res.id;   // el identificador real del movimiento, para no contarlo dos veces
+      env.i++; env.intentos = 0;
+      guarda();
+    }
+    r.estado = 'hecho';
+    // Un cargo del banco ya cerrado no se deshace aquí: anular solo el gasto dejaría el cargo confirmado sin su pago.
+    const deshacer = env.tipo === 'banco' ? null : env.deshacer;
+    r.resultado = { texto: env.tipo === 'cuadre' ? 'Un cuadre no se deshace: se corrige con otro cuadre.' : env.tipo === 'banco' ? 'Quedó confirmado también en Bancos. Desde aquí no se deshace.' : '', deshacer };
+    if (env.deCambio) pon(clave + ':cambio', true);
+    if (env.apunte && !E.aplicados.some(a => a.id === env.apunte.id)) { E.aplicados.push(env.apunte); guardaAplicados(); }
+    guarda();
+    return 'hecho';
+  }
+  function preparaEnvio(r, e, c) {
+    const previo = r.envio?.rechazado ? r.envio : null, rid = previo?.rid || nuevoId();
+    let pasos = N.pasosDe(e.plan, c, rid);
+    // Tras un rechazo se conserva el identificador solo si se manda exactamente lo mismo; si cambió algo, es otra operación.
+    if (previo && JSON.stringify(previo.original) !== JSON.stringify(pasos)) { const otro = nuevoId(); pasos = N.pasosDe(e.plan, c, otro); return nuevoEnvio(otro, pasos, e); }
+    return nuevoEnvio(rid, pasos, e);
+  }
+  const nuevoEnvio = (rid, pasos, e) => ({ rid, pasos, original: JSON.parse(JSON.stringify(pasos)), i: 0, intentos: 0, tipo: e.plan.tipo, titulo: e.titulo, detalle: e.detalle, monto: e.monto, deshacer: null, partes: e.plan.partes?.length || 0, deCambio: e.plan.deCambio === true,
+    apunte: ['pago', 'banco'].includes(e.plan.tipo) ? { id: rid, fecha: e.plan.fecha, monto: e.plan.pesos, moneda: 'DOP', concepto: e.titulo, ...(e.plan.moneda !== 'DOP' ? { original: e.plan.montoCentavos } : {}) } : null });
+
+  // Un pago sin resolver bajaría el saldo DESPUÉS de cuadrarlo: el cuadre espera.
+  const pagosPorElegir = evs => evs.some(e => ['elegir', 'no_entendi'].includes(e.estado) && [null, 'pagar'].includes(de(e.id)?.campos.accion ?? null));
+  function ensaya(evs) {
+    const espera = pagosPorElegir(evs), lst = N.ordenAplicar(evs).filter(e => !(espera && e.plan.tipo === 'cuadre')), dejado = espera && evs.some(e => e.estado === 'listo' && e.plan?.tipo === 'cuadre');
+    for (const e of lst) { const r = de(e.id); r.estado = 'ensayo'; r.fallo = null; r.resultado = { texto: e.plan.partes ? `Ensayo: se anotaría en ${e.plan.partes.length} partes.` : ENSAYO[e.plan.tipo] }; }
+    guarda();
+    di(`Ensayo: ${plural(lst.length, 'cambio se haría', 'cambios se harían')}. No se guardó nada. Para guardarlos, encienda «Guardar de verdad».${dejado ? ' El cuadre espera a que elija qué hacer con los pagos que faltan.' : ''}`);
+  }
+  async function aplica(evsVistos) {
+    limpia();
+    // Otra ventana pudo aplicar esta misma lista: manda lo que esté guardado en el teléfono.
+    if (otraVentana()) { restaura(); E.error = 'Esta lista cambió en otra ventana. Revise cómo quedó antes de aplicar.'; return; }
+    if (!E.deVerdad) return ensaya(evsVistos);
+    if (!enLinea()) { E.error = 'Sin conexión: no se guardó nada. Su lista queda aquí; aplíquela cuando vuelva la señal.'; return; }
+    // Se vuelve a leer todo justo antes de guardar: si algo cambió, ese renglón no se aplica sin que usted lo vea.
+    const vistos = new Map(evsVistos.map(e => [e.id, firma(e)]));
+    try { await deps.recarga?.(); } catch { E.error = 'No se pudo leer el libro antes de guardar. No se guardó nada.'; return; }
+    await leeBanco();
+    const c = ctx(), evs = evalua(c), lst = N.ordenAplicar(evs), seguros = lst.filter(e => vistos.get(e.id) === firma(e));
+    const cambiaron = evsVistos.filter(e => e.estado === 'listo').length - seguros.length;
+    const cta = { hecho: 0, ensayo: 0, rechazado: 0, duda: 0 }; let frenado = '';
+    const porElegir = pagosPorElegir(evs);
+    for (const e of seguros) {
+      // Mientras se leía el libro, otra ventana pudo empezar a guardar la misma lista: se mira justo antes de cada envío.
+      if (otraVentana()) { restaura(); E.error = 'Esta lista cambió en otra ventana. Revise cómo quedó antes de aplicar.'; break; }
+      const r = de(e.id);
+      if (e.plan.tipo === 'cuadre' && porElegir) { frenado = ' El cuadre se dejó para después: primero elija qué hacer con los pagos que faltan, o quítelos.'; continue; }
+      if (e.plan.tipo === 'cuadre' && (cta.rechazado || cta.duda || cambiaron)) { frenado = ' El cuadre se dejó para después: primero resuelva lo pendiente.'; continue; }
+      if (e.plan.tipo === 'cuadre' && cta.hecho) { try { await deps.recarga?.(); } catch { frenado = ' El cuadre se dejó para después: no se pudo leer el saldo nuevo.'; continue; } }
+      r.envio = preparaEnvio(r, e, c);
+      const q = await manda(r);
+      cta[q]++;
+      avisa();
+      if (q === 'duda' && !(r.envio?.i > 0)) { frenado = ' Se detuvo ahí: lo que falta sigue listo.'; break; }           // sin red: no se sigue a ciegas
+    }
+    if (cta.hecho) { try { await deps.recarga?.(); } catch { /* lo guardado ya está; el libro se actualiza al volver */ } await leeBanco(); }
+    const partes = [cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.ensayo && `${cta.ensayo} en demostración (sin guardar)`, cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
+    di((partes.length ? partes.join(' · ') + '.' : 'No había nada listo para guardar.') + frenado, cta.rechazado || cta.duda || cambiaron > 0 ? 'warning' : cta.hecho ? 'ok' : '');
+  }
+  async function deshace(r) {
+    limpia();
+    const info = r.resultado?.deshacer;
+    if (!info || r.estado !== 'hecho') return;
+    if (info.tipo !== 'recurrente' && !enLinea()) { E.error = 'Sin conexión: no se deshizo nada.'; return; }
+    try {
+      // Un pago repartido se deshace entero; si se corta, repetirlo no anula dos veces.
+      for (const [i, y] of [info, ...(info.mas || [])].entries()) { const x = await deps.deshace(y, r.envio.rid + '-d' + (i || '')); if (x?.ok !== true) throw new Error('No se pudo confirmar.'); }
+      r.estado = 'deshecho'; r.fallo = null; r.resultado = { texto: 'Se deshizo. Queda anotado en el historial del libro.', deshacer: null };
+      if (info.tipo === 'recurrente') r.resultado.texto = 'Se deshizo.';
+      E.aplicados = E.aplicados.filter(a => a.id !== r.envio.apunte?.id); guardaAplicados();
+      guarda(); di('Se deshizo.', 'ok');
+      try { await deps.recarga?.(); } catch { /* se actualiza al volver */ }
+    } catch (err) {
+      r.fallo = rechazoSeguro(err) ? `No se deshizo: ${String(err.message).slice(0, 240)}` : 'No se pudo confirmar si se deshizo. Toque «Deshacer» otra vez: no se repite.';
+      guarda();
+    }
+  }
+
+  // ---- acciones (data-cl)
+  let candado = false;
+  const conCandado = async fn => { if (candado) return; candado = true; E.ocupado = true; avisa(); try { await fn(); } finally { candado = false; E.ocupado = false; avisa(); } };
+  const A = {
+    ejemplo: () => { E.texto = EJEMPLO; guarda(); },
+    texto: () => { limpia(); if (E.renglones.some(r => r.estado === 'sin_confirmar')) { E.error = 'Primero resuelva lo que quedó «Sin confirmar».'; return; } E.renglones = []; E.abierto = null; guarda(); },
+    nueva: () => { limpia(); if (E.renglones.some(r => r.estado === 'sin_confirmar')) { E.error = 'Primero resuelva lo que quedó «Sin confirmar».'; return; } Object.assign(E, { texto: '', renglones: [], creada: null, abierto: null, recortado: false }); guarda(); },
+    analiza: async () => {
+      limpia();
+      if (!E.texto.trim()) { E.error = 'Escriba, pegue o dicte su lista primero.'; return; }
+      const c = ctx(), r = N.renglones(E.texto, c);
+      if (!r.renglones.length) { E.error = 'No encontré pagos, pendientes ni montos en ese texto. Pruebe así: «pagué la luz 1,850, falta internet».'; return; }
+      Object.assign(E, { renglones: r.renglones.map(x => ({ ...x, estado: null, envio: null, resultado: null, fallo: null })), recortado: r.recortado, creada: c.hoy, abierto: null, errorCampo: null });
+      guarda();
+      await leeBanco();
+    },
+    'lee-banco': () => leeBanco(),
+    elige: ({ id, q, o }) => { const r = de(id), e = evalua().find(x => x.id === id), op = e?.preguntas[Number(q)]?.opciones[Number(o)]; if (!r || bloqueado(r) || !op) return; limpia(); cambia(r, op.pone); guarda(); },
+    escribe: ({ id, c, valor }) => { const r = de(id); if (!r || bloqueado(r)) return; limpia(); const v = leeCampo(c, valor, ctx()); if (v.error || v.valor === null || v.valor === '') { r.fallo = v.error || 'Escriba el dato antes de tocar «Usar».'; return; } cambia(r, { [c]: v.valor }); guarda(); },
+    campo: ({ id, c, valor }) => { const r = de(id); if (!r || bloqueado(r) || !(c in r.campos)) return; limpia(); const v = leeCampo(c, valor, ctx()); E.errorCampo = v.error || null; if (v.error) return; cambia(r, { [c]: v.valor }); if (r.campos.omitido) E.abierto = null; guarda(); },
+    edita: ({ id }) => { E.abierto = id; E.errorCampo = null; },
+    'cierra-edita': () => { E.abierto = null; E.errorCampo = null; },
+    omite: ({ id }) => { const r = de(id); if (r && !bloqueado(r)) { r.campos.omitido = true; tocado(r); E.abierto = null; guarda(); } },
+    incluye: ({ id }) => { const r = de(id); if (r && !bloqueado(r)) { r.campos.omitido = false; guarda(); } },
+    otro: ({ id }) => { const r = de(id); if (r && !bloqueado(r)) { cambia(r, { igual: 'otro' }); guarda(); } },
+    'cuenta-todos': ({ cta }) => { for (const e of evalua()) { const r = de(e.id); if (r.campos.accion === 'pagar' && e.preguntas.some(q => q.campo === 'cuentaId')) cambia(r, { cuentaId: cta }); } guarda(); },
+    interruptor: () => { limpia(); E.deVerdad = !E.deVerdad; if (!pon(clave + ':interruptor', E.deVerdad)) { E.deVerdad = false; E.error = 'Este teléfono no deja guardar el interruptor: se queda apagado.'; } for (const r of E.renglones) if (r.estado === 'ensayo') { r.estado = null; r.resultado = null; } },
+    aplica: () => conCandado(() => aplica(evalua())),
+    reintenta: ({ id }) => conCandado(async () => {
+      const r = de(id); limpia();
+      if (!r || r.estado !== 'sin_confirmar' || !r.envio) return;
+      if (!E.deVerdad) { E.error = 'Encienda «Guardar de verdad» para reintentar.'; return; }
+      if (!enLinea()) { E.error = 'Sin conexión: se queda sin confirmar. Reintente cuando vuelva la señal.'; return; }
+      if (await manda(r) === 'hecho') { di('Confirmado: quedó guardado una sola vez.', 'ok'); try { await deps.recarga?.(); } catch { /* se actualiza al volver */ } await leeBanco(); }
+    }),
+    olvida: ({ id }) => { const r = de(id); if (r?.estado !== 'sin_confirmar') return; if (r.envio?.apunte && !E.aplicados.some(a => a.id === r.envio.apunte.id)) { E.aplicados.push(r.envio.apunte); guardaAplicados(); } E.renglones = E.renglones.filter(x => x !== r); guarda(); },
+    deshace: ({ id }) => conCandado(async () => { const r = de(id); if (r) await deshace(r); }),
+  };
+  async function accion(nombre, datos = {}) {
+    if (!Object.prototype.hasOwnProperty.call(A, nombre)) return false;
+    if (candado && !['edita', 'cierra-edita'].includes(nombre)) return false;    // mientras guarda no se toca nada
+    await A[nombre](datos);
+    avisa();
+    return true;
+  }
+  return { estado: E, accion, evalua, contexto: ctx, leeBanco, escribeTexto: t => { E.texto = String(t || '').slice(0, 4000); guarda(); }, html: () => { const c = ctx(); return htmlPantalla(E, evalua(c), c, { ultimaCuenta: deps.ultimaCuenta?.() }); } };
+}
+const ENSAYO = { pago: 'Ensayo: se anotaría este pago.', banco: 'Ensayo: se confirmaría el cargo del banco.', pendiente: 'Ensayo: quedaría en Compromisos.', recurrente: 'Ensayo: se cambiaría en Pagos recurrentes.', compromiso_quitar: 'Ensayo: se quitaría de Compromisos.', cuadre: 'Ensayo: se cuadraría la cuenta.' };
+
+// ============================================================ montaje
+export function monta(host, deps) {
+  if (!host || host.dataset.conciliarMontado === '1') return null;
+  host.dataset.conciliarMontado = '1';
+  let vivo = true;
+  const pinta = () => {
+    if (!vivo) return;
+    // Un repintado no puede tumbar lo que se está escribiendo.
+    const a = document.activeElement, foco = a && host.contains(a) ? { id: a.id, v: a.value, s: a.selectionStart, e: a.selectionEnd, escribe: a.hasAttribute('data-cl-escribe') } : null;
+    const escritos = new Map([...host.querySelectorAll('[data-cl-escribe]')].map(x => [x.id, x.value]));
+    host.innerHTML = ctrl.html();
+    for (const [id, v] of escritos) { const el = v && document.getElementById(id); if (el) el.value = v; }
+    if (foco?.id) { const el = document.getElementById(foco.id); if (el) { el.focus({ preventScroll: true }); try { if (foco.s != null) el.setSelectionRange(foco.s, foco.e); } catch { /* sin selección */ } } }
+  };
+  const ctrl = crea({ ...deps, alCambiar: pinta });
+  host.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-cl]');
+    if (!b || !host.contains(b) || b.disabled) return;
+    const d = { ...b.dataset };
+    if (b.dataset.cl === 'escribe') d.valor = b.parentElement.querySelector('[data-cl-escribe]')?.value;
+    if (b.dataset.cl === 'analiza' || b.dataset.cl === 'aplica') document.activeElement?.blur?.();
+    const abre = b.dataset.cl === 'edita';
+    Promise.resolve(ctrl.accion(b.dataset.cl, d)).then(() => { if (abre) host.querySelector(`[data-fila="${CSS.escape(d.id)}"] .cl-form select`)?.focus({ preventScroll: false }); });
+  });
+  host.addEventListener('input', ev => { if (ev.target.dataset?.clIn === 'texto') ctrl.escribeTexto(ev.target.value); });
+  host.addEventListener('change', ev => { const t = ev.target; if (t.dataset?.clIn === 'campo') ctrl.accion('campo', { id: t.dataset.id, c: t.dataset.c, valor: t.value }); });
+  pinta();
+  if (ctrl.estado.renglones.length) ctrl.leeBanco();
+  ctrl.pinta = pinta;
+  ctrl.limpia = () => { vivo = false; };
+  return ctrl;
+}

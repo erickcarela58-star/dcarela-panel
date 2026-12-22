@@ -43,6 +43,39 @@ export function almacen(storage, clave) {
 }
 export function nuevoId(items) { let n = items.length + 1; const ids = new Set(items.map(i => i.id)); while (ids.has('rec-' + n)) n++; return 'rec-' + n; }
 
+// ---- Cambios a las definiciones. Las usan «Pagos recurrentes» y «Conciliar con una lista»: una sola forma de crear, pausar y quitar.
+export function guardaDefinicion(store, def, normaliza) {
+  const data = store.leer(), previa = def.id ? data.items.find(x => x.id === def.id) : null;
+  const nueva = { ...def, id: def.id || nuevoId(data.items) }, res = normaliza(nueva);
+  if (res.error) return { error: res.error };
+  const guardado = { ...nueva, pausado: previa?.pausado === true };
+  data.items = previa ? data.items.map(x => (x.id === previa.id ? guardado : x)) : [...data.items, guardado];
+  return store.guardar(data) ? { id: guardado.id } : { error: 'No hay espacio para guardar en este teléfono.' };
+}
+// Sin `pausado` cambia al contrario de como está.
+export function pausaDefinicion(store, id, pausado) {
+  const data = store.leer();
+  if (!data.items.some(x => x.id === id)) return false;
+  data.items = data.items.map(x => (x.id === id ? { ...x, pausado: pausado === undefined ? !x.pausado : pausado === true } : x));
+  return store.guardar(data);
+}
+// Devuelve lo quitado (definición y su historial de períodos) para poder devolverlo a su sitio, o null si no se pudo.
+export function quitaDefinicion(store, id) {
+  const data = store.leer(), lugar = data.items.findIndex(x => x.id === id);
+  if (lugar < 0) return null;
+  const quitado = { item: data.items[lugar], lugar, registros: data.registros.filter(r => r.recurrenteId === id) };
+  data.items = data.items.filter(x => x.id !== id); data.registros = data.registros.filter(r => r.recurrenteId !== id);
+  return store.guardar(data) ? quitado : null;
+}
+export function restauraDefinicion(store, quitado) {
+  const data = store.leer();
+  if (data.items.some(x => x.id === quitado.item.id)) return true;
+  data.items = [...data.items.slice(0, quitado.lugar), quitado.item, ...data.items.slice(quitado.lugar)];
+  const ids = new Set(data.registros.map(r => r.id));
+  data.registros = [...data.registros, ...quitado.registros.filter(r => !ids.has(r.id))];
+  return store.guardar(data);
+}
+
 // Movimientos del libro -> asientos para el módulo (solo salidas confirmadas).
 export function asientosDesdeMovimientos(movs, cuentaMoneda = () => 'DOP') {
   return (movs || []).filter(m => m && m.tipo === 'gasto' && Number.isSafeInteger(Number(m.monto_centavos)) && m.fecha && m.id).map(m => ({

@@ -1,0 +1,67 @@
+/* «Conciliar con una lista» (Gestión → Conciliar). Usa las superficies, avisos y controles del sistema; aquí solo el acomodo de los renglones. */
+.cl>*+*{margin-top:var(--s4)}
+.cl-entrada{padding:var(--s5)}
+.cl-entrada .field-area{min-height:148px;font-size:17px}
+.cl-entrada .text-link{margin:var(--s2) auto 0;display:flex}
+.cl-nota{margin:var(--s3) 0;font-size:13.5px;line-height:1.5;color:var(--tx-2)}
+.cl-nota.is-warn{color:var(--warn)}
+
+.cl-resumen{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
+.cl-cuentas{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14.5px;color:var(--tx-2);font-variant-numeric:tabular-nums}
+.cl-cuentas b{font-weight:600;color:var(--tx)}
+.cl-cuentas [data-cl-tono="ok"] b{color:var(--pos)}
+.cl-cuentas [data-cl-tono="warn"] b{color:var(--warn)}
+.cl-resumen .text-link{flex:none}
+
+.cl-todos p{margin:0 0 var(--s3);font-size:15px;font-weight:500;color:var(--tx)}
+
+/* Un renglón de la lista. Todos viven en una sola superficie, con filo fino entre ellos. */
+.cl-lista{padding:0}
+.cl-fila{padding:var(--s4) var(--s5) var(--s3)}
+.cl-fila+.cl-fila{border-top:1px solid var(--line-soft)}
+.cl-cab{display:flex;align-items:flex-start;gap:var(--s3)}
+.cl-marca{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--r-pill);background:var(--field-bg);color:var(--tx-2)}
+.cl-marca .ico{width:15px;height:15px}
+.cl-que{flex:1;min-width:0}
+.cl-que b{display:block;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
+.cl-estado{display:block;margin-top:2px;font-size:13px;color:var(--tx-2)}
+.cl-monto{flex:none;padding-top:1px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl-fila[data-cl-tono="ok"] .cl-marca{background:var(--pos-bg);color:var(--pos)}
+.cl-fila[data-cl-tono="ok"] .cl-estado{color:var(--pos)}
+.cl-fila[data-cl-tono="warn"] .cl-marca{background:var(--warn-bg);color:var(--warn)}
+.cl-fila[data-cl-tono="warn"] .cl-estado{color:var(--warn)}
+.cl-fila[data-estado="omitido"] .cl-que b{color:var(--tx-3);text-decoration:line-through}
+.cl-cuerpo{padding-left:40px}
+.cl-detalle{margin:var(--s2) 0 0;font-size:14.5px;line-height:1.45;color:var(--tx-2);overflow-wrap:anywhere}
+.cl-resultado{margin:var(--s2) 0 0;font-size:14px;line-height:1.45;color:var(--tx)}
+.cl-aviso{margin:var(--s2) 0 0;font-size:13.5px;line-height:1.45;color:var(--tx-2)}
+.cl-fila .notice{margin:var(--s3) 0 0}
+.cl-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin:var(--s1) 0 0 -8px}
+.cl-acciones .secondary-btn{margin:var(--s2) 0 var(--s1) 8px}
+.cl-acciones .text-link{padding-inline:8px}
+
+.cl-pregunta{margin-top:var(--s4)}
+.cl-pregunta>p,.cl-pregunta>label{display:block;margin:0 0 var(--s2);font-size:15px;font-weight:600;line-height:1.35;color:var(--tx)}
+.cl-opciones{display:grid;gap:var(--s2)}
+.cl-opcion{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px var(--s3);width:100%;min-height:48px;padding:12px var(--s4);border-radius:var(--r-sm);background:var(--field-bg);box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--tx);font-size:15px;font-weight:500;line-height:1.3;text-align:left;transition:transform var(--t-fast) var(--ease),background-color var(--t-fast) var(--ease)}
+.cl-opcion small{font-size:13px;font-weight:400;color:var(--tx-2);font-variant-numeric:tabular-nums}
+.cl-opcion:active{transform:scale(.985)}
+.cl-escribe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);margin-top:var(--s2)}
+.cl-escribe .secondary-btn{margin:0;min-height:52px}
+.cl-form{margin:var(--s3) 0 var(--s3) -40px}
+.cl-dos{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.cl-form .cl-dos .field-label{margin-top:var(--s4)}
+
+.cl-saldos{padding:0}
+.cl-saldos .info-line strong{flex:none;max-width:none;display:grid;grid-template-columns:auto auto;justify-content:end;align-items:baseline;gap:2px 6px;white-space:nowrap}
+.cl-saldos .info-line strong small{grid-column:1/-1}
+.cl-saldos .info-line span:first-child{min-width:0;overflow-wrap:anywhere}
+.cl-saldos small{font-size:13px;font-weight:400;color:var(--tx-2)}
+.cl-saldos i{font-style:normal;color:var(--tx-3)}
+.cl>.card+.cl-pie{margin-top:0}
+.cl-pie{padding:var(--s5)}
+.cl-interruptor{display:flex;align-items:center;gap:var(--s4)}
+.cl-pie .primary-btn{margin-top:var(--s4)}
+.cl-nueva{display:flex;margin-inline:auto}
+@media (max-width:359px){.cl-cuerpo{padding-left:0}.cl-form{margin-left:0}.cl-dos{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.cl-opcion{transition:none}}

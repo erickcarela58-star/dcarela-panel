@@ -1,9 +1,10 @@
 // «Bancos» en Central Finanzas: cuentas bancarias vinculadas, propuestas pendientes, avisos sin reconocer, estados de cuenta y conciliación.
 // Regla del dueño: cada movimiento es una propuesta y se confirma con un toque de dueño/administrador; el servidor (acción `pwaBanco`)
 // lo registra por el mismo camino que «Registrar movimiento». Excepción (16/12): las salidas que el banco confirma pueden registrarse
-// solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Por confirmar» son cobros de la Caja por transferencia de otro banco.
+// solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Cobros por confirmar» (antes «Por confirmar») son ventas de la Caja cobradas por
+// transferencia de otro banco: NADA que ver con las compras de tarjeta; esas, si no se descontaron solas, están en «Pendientes» con su motivo.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=35.97';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.04';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -11,7 +12,18 @@ const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósi
 const TIPO_TXT = Object.fromEntries([...TIPOS, ['salida', 'Salida'], ['entrada', 'Entrada'], ['rechazo', 'Rechazo'], ['informativo', 'Informativo']]);
 const TIPOS_CUENTA = [['corriente', 'Cuenta corriente'], ['ahorro', 'Cuenta de ahorro'], ['tarjeta_credito', 'Tarjeta de crédito']];
 const ESTADO_ARCHIVO = { nueva: 'Nueva', ya_recibida: 'Ya llegó por aviso', ya_importada: 'Ya importada' };
-const PESTANAS = [['pendientes', 'Pendientes'], ['confirmar', 'Por confirmar'], ['cuentas', 'Cuentas'], ['sin', 'Sin reconocer'], ['importar', 'Importar']];
+const PESTANAS = [['pendientes', 'Pendientes'], ['confirmar', 'Cobros por confirmar'], ['cuentas', 'Cuentas'], ['sin', 'Sin reconocer'], ['importar', 'Importar']];
+
+// Por qué un cargo del banco sigue en «Pendientes» sin descontarse solo, en palabras del dueño (el servidor manda el código en auto_motivo_codigo).
+export const ETIQUETA_MOTIVO = {
+  tasa: 'Falta la tasa del dólar', ya_registrado_a_mano: 'Parece que ya lo anotó a mano', duplicado_banco: 'Parece repetido', antes_del_cuadre: 'Entró antes del último cuadre',
+  tarjeta_sin_cuenta: 'Tarjeta sin cuenta enlazada', varias_cuentas: 'Varias cuentas posibles', cuenta_en_dolares: 'Cuenta en dólares', cuenta_sin_enlace: 'Cuenta sin enlace a Finanzas',
+  cuenta_inactiva: 'Cuenta de Finanzas inactiva', sin_categoria: 'Falta una categoría para este gasto', reembolso: 'Reembolso o devolución', reverso: 'Reverso o anulación',
+  formato_sin_verificar: 'Formato de aviso sin verificar', no_aprobado: 'El banco no lo marca como aprobado', fecha_dudosa: 'Fecha dudosa', moneda_dudosa: 'Moneda dudosa',
+  no_es_salida: 'No es una compra, comisión ni retiro', antes_de_encender: 'Anterior al débito automático', simulacion: 'Simulación: no se registró nada',
+  cuenta_por_pagar: 'Parece el pago de una cuenta por pagar', factura_captada: 'Hay una factura del mismo importe', sin_cuenta_efectivo: 'Falta la cuenta de efectivo',
+  registro_rechazado: 'Finanzas no lo aceptó', otro: 'Necesita su confirmación',
+};
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const nulo = v => (v === '' || v === undefined ? null : v);
@@ -72,7 +84,8 @@ export function htmlPendiente(m, ctx, abierto) {
   const dudosa = !m.cuenta_id && (m.cuentas_candidatas || []).length ? '<div class="notice warning">Hay varias cuentas posibles: elija la cuenta al editar.</div>' : '';
   const dup = m.posible_duplicado_de ? '<div class="notice warning">Parece repetido con otro movimiento del banco. Revíselo antes de confirmar.</div>' : '';
   const moneda = m.moneda_inferida ? '<small> · moneda tomada de la cuenta</small>' : '';
-  const motivo = m.auto_motivo ? `<div class="notice">No se registró solo: ${esc(m.auto_motivo)}</div>` : '';
+  const etiqueta = ETIQUETA_MOTIVO[m.auto_motivo_codigo];
+  const motivo = m.auto_motivo ? `<div class="notice">${etiqueta ? `<b>${esc(etiqueta)}.</b> ` : ''}No se registró solo: ${esc(m.auto_motivo)}${m.auto_motivo_codigo === 'tasa' ? ' Si usted escribe los pesos que le cobraron y confirma, queda igual que si lo hubiera hecho el sistema: no se descuenta dos veces.' : ''}</div>` : '';
   // Depósito de una venta ya contada: se enlaza, no se ofrece el formulario de registro (saldría como ingreso).
   const venta = sug.venta && !sug.corte ? sug.venta : null;
   const primero = venta ? boton('enlaza', 'Enlazar con la venta ' + (venta.folio || ''), 'primary-btn', { id: venta.id, mov: m.id }) : boton('abre-confirma', 'Confirmar', 'primary-btn', { id: m.id });
@@ -84,7 +97,7 @@ export function htmlPendiente(m, ctx, abierto) {
 export function htmlConfirma(m, ctx) {
   const sug = m.sugerencia || {};
   // Venta ya contada: ni ingreso ni transferencia (el servidor solo frena el ingreso); únicamente marcarlo visto.
-  if (sug.venta && !sug.corte) return `<div data-form="confirma" data-id="${esc(m.id)}"><div class="notice warning">El depósito queda como visto: no se crea ningún ingreso y la venta ${esc(sug.venta.folio || '')} sigue en «Por confirmar». No se puede deshacer desde aquí. Si es el cobro de esa venta, cancele y use «Enlazar con la venta». Si es otro dinero, anótelo también en «Registrar movimiento».</div>
+  if (sug.venta && !sug.corte) return `<div data-form="confirma" data-id="${esc(m.id)}"><div class="notice warning">El depósito queda como visto: no se crea ningún ingreso y la venta ${esc(sug.venta.folio || '')} sigue en «Cobros por confirmar». No se puede deshacer desde aquí. Si es el cobro de esa venta, cancele y use «Enlazar con la venta». Si es otro dinero, anótelo también en «Registrar movimiento».</div>
     <div class="btn-pair">${boton('confirma', 'Confirmar', 'primary-btn', { id: m.id })}${boton('cierra', 'Cancelar')}</div></div>`;
   const finanzas = (ctx.cuentasFinanzas || []).filter(c => c.moneda === 'DOP' || !c.moneda);
   const tipo = sug.tipo_finanzas || (m.signo > 0 ? 'ingreso' : 'gasto');
@@ -130,7 +143,7 @@ function htmlConciliacion(c, moneda) {
 
 // Cobros de la Caja «otro banco, por confirmar»: la venta ya se contó; confirmar solo la enlaza con el depósito.
 export function htmlPorConfirmar(data, abierto) {
-  if (!servidorNuevo(data)) return '<div class="card small-card"><p>«Por confirmar» estará disponible cuando se actualice el servidor del negocio. Lo demás de Bancos funciona igual.</p></div>';
+  if (!servidorNuevo(data)) return '<div class="card small-card"><p>«Cobros por confirmar» estará disponible cuando se actualice el servidor del negocio. Lo demás de Bancos funciona igual.</p></div>';
   const tarjetas = (data.por_confirmar || []).map(v => {
     const titulo = v.clase === 'abono' ? 'Abono' : 'Venta ' + (v.folio || '');
     const depositos = (v.sugerencias || []).map(d => `<div class="info-line"><span>Depósito ${esc(d.fecha || 'sin fecha')}${d.comercio ? ' · ' + esc(d.comercio) : ''} · ${esc(pesos(d.monto_centavos))}</span>${boton('enlaza', 'Es este', 'primary-btn', { id: v.id, mov: d.movimiento_id })}</div>`).join('')
@@ -142,13 +155,16 @@ export function htmlPorConfirmar(data, abierto) {
         : boton('abre-yacayo', 'Ya cayó (sin aviso del banco)', 'secondary-btn full', { id: v.id })}</article>`;
   }).join('') || '<div class="card small-card"><p>No hay transferencias por confirmar.</p></div>';
   const hechas = (data.confirmados || []).filter(m => m.venta).slice(0, 10).map(m => `<div class="info-line"><span>Venta ${esc(m.venta.folio || '')} · ${esc(pesos(m.monto_centavos, m.moneda))}</span>${boton('reabre', 'Deshacer', 'secondary-btn', { id: m.id })}</div>`).join('');
-  return `${data.por_confirmar_error ? '<div class="notice warning">No se pudieron leer las ventas. Reintente.</div>' : ''}${tarjetas}${hechas ? `<h3>Confirmadas con depósito</h3><div class="card">${hechas}</div>` : ''}`;
+  return `<div class="notice">Aquí solo van las ventas cobradas por transferencia a otro banco. Las compras con tarjeta que no se descontaron solas están en «Pendientes», con su motivo.</div>${data.por_confirmar_error ? '<div class="notice warning">No se pudieron leer las ventas. Reintente.</div>' : ''}${tarjetas}${hechas ? `<h3>Confirmadas con depósito</h3><div class="card">${hechas}</div>` : ''}`;
 }
 
 function htmlAutomaticos(data) {
-  const filas = (data.confirmados || []).filter(m => m.automatico).slice(0, 15)
-    .map(m => `<div class="info-line"><span>${esc(m.fecha || '')} · ${esc(m.comercio || TIPO_TXT[m.tipo] || m.tipo)}</span><strong>- ${esc(pesos(m.monto_centavos, m.moneda))}</strong></div>`).join('');
-  return filas ? `<h3>Registrados solos por aviso del banco</h3><div class="card">${filas}</div>` : '';
+  const original = m => (m.original?.moneda === 'USD' ? ` <small>(US$ ${esc((m.original.monto_centavos / 100).toFixed(2))}${m.pesos_estimados ? ', pesos estimados' : ''})</small>` : '');
+  const fila = m => `<div class="info-line"><span>${esc(m.fecha || '')} · ${esc(m.comercio || TIPO_TXT[m.tipo] || m.tipo)}${original(m)}</span><strong>- ${esc(pesos(m.monto_centavos, m.moneda))}</strong></div>`;
+  const filas = (data.confirmados || []).filter(m => m.automatico).slice(0, 15).map(fila).join('');
+  const enlazados = (data.confirmados || []).filter(m => m.auto_enlazado).slice(0, 15).map(fila).join('');
+  return (filas ? `<h3>Registrados solos por aviso del banco</h3><div class="notice">Estos ya están descontados. Si usted también los anota en Registrar movimiento, quedarán dos veces.</div><div class="card">${filas}</div>` : '')
+    + (enlazados ? `<h3>Ya estaban anotados a mano: enlazados solos, sin descontar otra vez</h3><div class="card">${enlazados}</div>` : '');
 }
 
 export function htmlCuentas(data, ctx, abierto) {
@@ -242,7 +258,7 @@ export function htmlPrincipal(estado, ctx) {
     : pestana === 'confirmar' ? htmlPorConfirmar(data, abierto)
     : pestana === 'sin' ? htmlSinReconocer(data, abierto, estado.prueba)
       : pestana === 'importar' ? htmlImportar(data, estado.importa)
-        : htmlImpuestos(data.impuestos) + ((data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data);
+        : htmlImpuestos(data.impuestos) + ((data.pendientes || []).length ? '<div class="notice">' + ((data.pendientes || []).some(m => m.auto_motivo) ? 'Pendientes: movimientos del banco que el sistema no descontó solo. Cada uno dice por qué.' : 'Pendientes: movimientos del banco por confirmar.') + '</div>' : '') + ((data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data);
   const cuenta = n => (n ? ` (${n})` : '');
   const nums = { pendientes: data.totales?.pendientes, confirmar: (data.por_confirmar || []).length, sin: data.totales?.sin_reconocer };
   return `<div class="sheet-tabs" style="grid-template-columns:repeat(5,auto);gap:2px;overflow-x:auto">${PESTANAS.map(([k, t]) => `<button type="button" class="${k === pestana ? 'active' : ''}" data-bn="pestana" data-p="${k}">${esc(t)}${cuenta(nums[k])}</button>`).join('')}</div>
