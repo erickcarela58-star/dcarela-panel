@@ -1,8 +1,8 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.06';
-import { loadFacturadorSales } from './data-source.js?v=36.06';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.06';
-import { cutAttachments } from './cut-attachments.js?v=36.06';
-import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.06';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.07';
+import { loadFacturadorSales } from './data-source.js?v=36.07';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.07';
+import { cutAttachments } from './cut-attachments.js?v=36.07';
+import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.07';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -11,7 +11,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=36.06';
+} from './apple-motion.mjs?v=36.07';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -1131,7 +1131,8 @@ function topLevelFinanceBlock(el) {
 
 function renderReviewCard() {
   const view = currentViewKey();
-  const copy = reviewCardText(uiState.data, { cutsAlone: !cutActionsAllowed(),
+  // 22/12/2026: el dueño pidió ocultar «facturas captadas por revisar». Aquí solo quedan los cortes; la lista sigue en el buzón.
+  const copy = reviewCardText(uiState.data && { ...uiState.data, invoiceCapturesState: 'hidden', invoiceCaptures: [], invoiceCapturesTotal: 0 }, { cutsAlone: !cutActionsAllowed(),
     fromCopy: uiState.data?.inboxFromCopy || Boolean(appSnapshot().state?.copyAt) });
   let card = document.getElementById('v3569ReviewCard');
   const anchor = view === 'home'
@@ -2788,7 +2789,8 @@ function renderModalRoot() {
 
 function bindModalEvents(root, payload) {
   const facturaHost = root.querySelector('[data-factura-host]');
-  if (facturaHost) montaFactura(facturaHost, payload, { vigente: () => currentFactura(payload), avisa: showToast });
+  if (facturaHost) montaFactura(facturaHost, payload, { vigente: () => currentFactura(payload), avisa: showToast,
+    registraGasto: (nota) => openNativePrefilled({ type: 'gasto', note: nota }) });
   root.querySelectorAll('[data-jump-modal]').forEach((b) => {
     b.onclick = () => openModal(b.dataset.jumpModal);
   });
@@ -3676,7 +3678,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=36.06';
+    sc.src = './v35-26-category-emojis.js?v=36.07';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

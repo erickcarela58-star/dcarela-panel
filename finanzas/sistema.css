@@ -1016,7 +1016,7 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 .account-large small{display:block;font:500 11px/1.35 var(--f-mono);letter-spacing:.1em;color:var(--tx-3);text-transform:uppercase;overflow-wrap:anywhere}
 .account-large strong{display:block;margin-top:var(--s2);font-size:clamp(30px,9.4vw,38px);font-weight:600;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums lining-nums;color:var(--tx);overflow-wrap:anywhere}
 .account-large strong.income-text{color:var(--pos)}
-.account-large strong.expense-text{color:var(--tx)}
+.account-large strong.expense-text{color:var(--neg)}
 .account-large strong.warning-text{color:var(--warn)}
 .sheet .btn-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
 .sheet h3{margin:var(--s7) 0 var(--s3);font-size:17px;font-weight:600;letter-spacing:-.015em}
@@ -2032,6 +2032,7 @@ body.offline-page a{display:inline-flex;align-items:center;justify-content:cente
 /* Subir factura: hoja con dos botones, el archivo elegido y las últimas enviadas. */
 .sf .notice{margin:var(--s4) 0 0}
 .sf-botones{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin-top:var(--s5)}
+.sf-pregunta{margin-top:var(--s5)}.sf-pregunta .sf-botones{margin-top:var(--s3)}
 .sf-elegido{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:var(--s5)}
 .sf-elegido>div,.sf-lista li>div{min-width:0;overflow-wrap:anywhere}
 .sf-elegido b,.sf-lista b{display:block;font-weight:600;font-size:15px;line-height:1.3;color:var(--tx)}

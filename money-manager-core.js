@@ -694,7 +694,9 @@
       const kw = extractCommitmentKeywords(item);
       const itemGroup = kw.groups[0] || kw.tokens[0] || "";
       const normType = lower(item.type).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      // Un pendiente escrito a mano por el dueño solo se cierra con su pago: nunca se oculta porque otro gasto se le parezca.
       const skipFuzzySuppression =
+        text(item.raw?.source) === "panel_telefono" ||
         isLoanType(item.type) ||
         SUPPLIER_DEBT_TYPES.has(normType) ||
         kw.groups.some(g => SUPPLIER_DEBT_GROUPS.has(g));

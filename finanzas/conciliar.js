@@ -4,7 +4,7 @@
 // - Solo usa las escrituras que ya existen (Registrar movimiento, Compromisos, Bancos, Pagos recurrentes, Cuadrar): llegan por `deps.envia`.
 // - Idempotente: cada renglón guarda su requestId y su envío EXACTO antes de mandarlo. Doble toque, recarga o corte de red: el reintento manda lo mismo.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-cl. Sin montos ni nombres en consola.
-import * as N from './conciliar-core.js?v=36.06';
+import * as N from './conciliar-core.js?v=36.07';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#ic-${id}"></use></svg>`;

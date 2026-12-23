@@ -1,19 +1,19 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=36.06';
-import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.06';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.06';
-import {fixture as demoFixture} from './demo-data.js?v=36.06';
-import {monta as montaBancos,cuerpo as cuerpoBanco} from './bancos.js?v=36.06';
-import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.06';
-import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.06';
-import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.06';
-import * as recurUi from './recurrentes-ui.js?v=36.06';
-import * as recurNube from './recurrentes-nube.js?v=36.06';
-import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.06';
-import * as conDatos from './conciliar-datos.js?v=36.06';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.06';
-import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.06';
-const APP_VERSION='36.06';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=36.07';
+import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.07';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.07';
+import {fixture as demoFixture} from './demo-data.js?v=36.07';
+import {monta as montaBancos,cuerpo as cuerpoBanco} from './bancos.js?v=36.07';
+import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.07';
+import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.07';
+import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.07';
+import * as recurUi from './recurrentes-ui.js?v=36.07';
+import * as recurNube from './recurrentes-nube.js?v=36.07';
+import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.07';
+import * as conDatos from './conciliar-datos.js?v=36.07';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.07';
+import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.07';
+const APP_VERSION='36.07';
 const OFFICIAL_PWA=new URL('https://panel.dcarelacompufoto.com/finanzas/');
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
@@ -434,7 +434,7 @@ function upcomingPayments(){
  if(!list.length)return '';
  const can=canWriteBranch();
  return `<div class="section-head"><h2>Próximos pagos</h2><button class="text-link" type="button" data-do="route" data-route="debts">Ver todos</button></div><div class="card">${list.map(x=>{const late=Boolean(x.due&&x.due<today),disp=debtDisplayInfo(x);
-  return `<div class="pay-row ${late?'late':''}">${dateBlock(x.due,late)}<button class="pay-copy" type="button" data-do="debt" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><small>${late?'Vencido · ':''}${x.due?esc(new Intl.DateTimeFormat('es-DO',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${x.due}T12:00:00Z`))):'Configurar fecha de pago'}</small></button><span class="pay-amount">${disp.amount==null?'—':animMoney(disp.amount,'DOP')}</span>${can||(x.source==='tarjeta'&&canWriteMovement())?`<button class="pay-btn" type="button" data-do="debt-pay" data-id="${esc(x.id)}">Pagar</button>`:''}</div>`}).join('')}</div>`}
+  return `<div class="pay-row ${late?'late':''}">${dateBlock(x.due,late)}<button class="pay-copy" type="button" data-do="debt" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><small>${late?'Vencido · ':''}${x.due?esc(new Intl.DateTimeFormat('es-DO',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${x.due}T12:00:00Z`))):'Configurar fecha de pago'}</small></button><span class="pay-amount${x.source==='tarjeta'&&disp.amount>0?' expense-text':''}">${disp.amount==null?'—':animMoney(disp.amount,'DOP')}</span>${can||(x.source==='tarjeta'&&canWriteMovement())?`<button class="pay-btn" type="button" data-do="debt-pay" data-id="${esc(x.id)}">Pagar</button>`:''}</div>`}).join('')}</div>`}
 function renderHome(){const total=monthTotals('DOP');const acct=accounts().filter(a=>a.estado!=='eliminada');
  return `<main class="page" id="main" data-v3526-page="home"><section class="screen-intro"><div class="eyebrow">VISTA GENERAL</div><h1 class="page-title">Resumen</h1><div class="subline">${esc(branches[state.business]||state.business)} · ${esc(longMonth(state.month))}</div></section>
  ${summaryCard()}<div class="metric-grid">${metricCard('Ingresos del mes',animMoney(total.ingresos_centavos,'DOP',{prefix:'+'}),'income','+'+moneyText(total.ingresos_centavos))}${metricCard('Gastos del mes',animMoney(total.gastos_centavos,'DOP',{prefix:'−'}),'expense','−'+moneyText(total.gastos_centavos))}</div>${botonSubirFactura()}
@@ -605,7 +605,7 @@ function bancosContexto(){return {puedeRegistrar:canWriteOnServer(),cuentasFinan
 function renderInventario(){return `<main class="page" id="main" data-inventario-page>${routeHead('Inventario','Qué queda y registro desde el teléfono; la Caja registra, usted confirma')}<div id="inventarioHost" class="inv-host"></div></main>`}
 // Servidor ficticio del modo demostración: uno por carga de la página, así la tarjeta del Resumen y la pantalla ven lo mismo.
 let inventarioDemo=null;
-const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.06')).creaServidorDemo());
+const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.07')).creaServidorDemo());
 const inventarioUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 const inventarioPedir=body=>isLive?window.DcarelaFirebase.assistantRequest(body):inventarioDemoSrv().then(x=>x.pedir(body));
 function inventarioDeps(){

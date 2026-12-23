@@ -291,7 +291,7 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 .account-large small{display:block;font:500 11px/1.35 var(--f-mono);letter-spacing:.1em;color:var(--tx-3);text-transform:uppercase;overflow-wrap:anywhere}
 .account-large strong{display:block;margin-top:var(--s2);font-size:clamp(30px,9.4vw,38px);font-weight:600;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums lining-nums;color:var(--tx);overflow-wrap:anywhere}
 .account-large strong.income-text{color:var(--pos)}
-.account-large strong.expense-text{color:var(--tx)}
+.account-large strong.expense-text{color:var(--neg)}
 .account-large strong.warning-text{color:var(--warn)}
 .sheet .btn-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
 .sheet h3{margin:var(--s7) 0 var(--s3);font-size:17px;font-weight:600;letter-spacing:-.015em}

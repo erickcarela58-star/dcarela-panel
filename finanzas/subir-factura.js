@@ -1,7 +1,7 @@
 // «Subir factura»: manda una foto o un PDF al buzón de facturas; la PC del estudio lo lleva después a la carpeta del mes.
 // Solo mueve el documento: no registra gastos, pagos ni inventario. «Recibida» se dice únicamente cuando el servidor devuelve la ficha.
 // El servidor reconoce el mismo archivo por su contenido: reintentar con los mismos bytes no lo duplica.
-import { comprimeImagen, decodificaNavegador, codificaNavegador } from './inventario-foto.js?v=36.06';
+import { comprimeImagen, decodificaNavegador, codificaNavegador } from './inventario-foto.js?v=36.07';
 
 export const MAX_ARCHIVO = 5 * 1024 * 1024;
 const LADO_MAX = 3000;                      // para que se lean la letra pequeña y el código QR
@@ -138,7 +138,7 @@ const EJEMPLOS = [
 ];
 
 export const nuevoEstado = ({ branch, uid, demo }) => ({ branch, uid, demo: demo === true, fase: 'elegir', archivo: null, aviso: null,
-  fichas: demo ? EJEMPLOS : [], listaEstado: demo ? 'lista' : 'cargando', listaError: '' });
+  pregunta: null, fichas: demo ? EJEMPLOS : [], listaEstado: demo ? 'lista' : 'cargando', listaError: '' });
 
 function htmlFicha(f) {
   const e = estadoDe(f);
@@ -156,9 +156,13 @@ export function html(s) {
   const elegido = s.archivo ? `<div class="sf-elegido"><div><b>${esc(s.archivo.nombre)}</b><small>${peso(s.archivo.blob.size)}${s.archivo.reducida ? ' · foto reducida para enviarla' : ''}</small></div>
     <button type="button" class="text-link" data-sf="quita"${off}>Quitar</button></div>
     <button type="button" class="primary-btn full" data-sf="envia"${off}>${s.fase === 'enviando' ? 'Enviando…' : 'Enviar'}</button>` : '';
+  // Se pregunta después de recibirla: así el gasto y el documento no dependen uno del otro.
+  const pregunta = s.pregunta && !ocupado ? `<div class="sf-pregunta" role="group" aria-label="Registrar como gasto"><b>¿La registra como gasto?</b>
+    <div class="sf-botones"><button type="button" class="primary-btn" data-sf="gasto">Sí, registrar gasto</button>
+    <button type="button" class="secondary-btn" data-sf="soloGuardar">No, solo guardarla</button></div></div>` : '';
   const icono = id => `<svg class="ico sm" aria-hidden="true"><use href="#ic-${id}"/></svg>`;
-  return `<p class="soft-note">Solo guarda el documento: no registra gastos, pagos ni inventario.</p>
-    ${aviso}${s.fase === 'preparando' ? '<p class="soft-note" role="status">Preparando el archivo…</p>' : ''}${elegido}
+  return `<p class="soft-note">Guarda el documento. Después usted decide si también se registra como gasto.</p>
+    ${aviso}${pregunta}${s.fase === 'preparando' ? '<p class="soft-note" role="status">Preparando el archivo…</p>' : ''}${elegido}
     <div class="sf-botones"><button type="button" class="${s.archivo ? 'secondary-btn' : 'primary-btn'}" data-sf="camara"${off}>${icono('camera')} Tomar foto</button>
     <button type="button" class="secondary-btn" data-sf="archivo"${off}>Elegir foto o PDF</button></div>
     <h3 class="sf-titulo">Últimas facturas</h3>${htmlLista(s)}`;
@@ -180,13 +184,13 @@ export function crea(s, deps) {
   }
   async function elige(archivo) {
     if (!archivo || s.fase !== 'elegir') return;
-    s.fase = 'preparando'; s.aviso = null; pinta();
+    s.fase = 'preparando'; s.aviso = null; s.pregunta = null; pinta();
     try { s.archivo = await (deps.prepara || prepara)(archivo); } catch (e) { s.archivo = null; s.aviso = { tono: 'bad', texto: e.message }; }
     s.fase = 'elegir'; pinta();
   }
   async function envia() {
     if (!s.archivo || s.fase !== 'elegir') return;
-    if (s.demo) { s.archivo = null; avisa('ok', 'Demostración: no se envió nada.'); pinta(); return; }
+    if (s.demo) { s.pregunta = s.archivo.nombre; s.archivo = null; avisa('ok', 'Demostración: no se envió nada.'); pinta(); return; }
     if (!deps.enLinea()) { avisa('bad', `${SIN_CONEXION} No se envió.`); pinta(); return; }
     s.fase = 'enviando'; s.aviso = null; pinta();
     try {
@@ -194,13 +198,22 @@ export function crea(s, deps) {
       if (s.listaEstado !== 'lista' && !await carga()) { avisa('bad', `${s.listaError} No se envió.`); return; }
       const { file, duplicate } = await sube(s.branch, s.archivo, deps);
       s.archivo = null;
+      // Una repetida pudo registrarse la primera vez: no se vuelve a ofrecer.
+      s.pregunta = duplicate ? null : file.name;
       s.fichas = [file, ...s.fichas.filter(f => f.id !== file.id)];
       avisa('ok', duplicate ? YA[file.status] : RECIBIDA);
     } catch (e) { avisa('bad', e.message); } finally { s.fase = 'elegir'; pinta(); }
   }
   const quita = () => { if (s.fase === 'elegir') { s.archivo = null; s.aviso = null; pinta(); } };
   const recarga = () => { s.listaEstado = 'cargando'; pinta(); return carga(); };
-  return { deps, carga, elige, envia, quita, recarga };
+  const soloGuardar = () => { s.pregunta = null; pinta(); };
+  const gasto = () => {
+    if (!s.pregunta) return;
+    const nota = 'Factura ' + s.pregunta.replace(/\.[a-z0-9]{1,6}$/i, '');
+    s.pregunta = null;
+    deps.registraGasto?.(nota);
+  };
+  return { deps, carga, elige, envia, quita, recarga, gasto, soloGuardar };
 }
 
 // El selector vive fuera de la hoja: si la app repinta mientras la cámara está abierta, la foto no se pierde.
@@ -216,7 +229,7 @@ function pideArchivo(camara, alElegir) {
 }
 
 // Se llama cada vez que la app vuelve a poner la hoja: el estado y el envío en curso son los mismos, solo cambia dónde se pintan.
-export function monta(host, s, { vigente, avisa }) {
+export function monta(host, s, { vigente, avisa, registraGasto }) {
   s.host = host;
   if (!s.ctrl) {
     const pinta = () => {
@@ -224,7 +237,7 @@ export function monta(host, s, { vigente, avisa }) {
       s.host.innerHTML = html(s);
       if (foco) (s.host.querySelector(`[data-sf="${foco}"]:not(:disabled)`) || s.host.querySelector('[data-sf]:not(:disabled)'))?.focus({ preventScroll: true });
     };
-    s.ctrl = crea(s, { ...navegador(), vigente, avisa, pinta });
+    s.ctrl = crea(s, { ...navegador(), vigente, avisa, pinta, registraGasto });
     void s.ctrl.carga();
   }
   host.innerHTML = html(s);
