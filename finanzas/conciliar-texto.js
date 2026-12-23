@@ -120,7 +120,7 @@ const VERBOS = [
 const FRECUENCIAS = [['semanal', 'cada semana|todas las semanas|semanal(?:es|mente)?'], ['quincenal', 'cada quincena|cada 15 dias|quincenal(?:es|mente)?'], ['bimestral', 'cada (?:dos|2) meses|bimestral(?:es)?'], ['trimestral', 'cada (?:tres|3) meses|trimestral(?:es)?'],
   ['semestral', 'cada (?:seis|6) meses|semestral(?:es)?'], ['anual', 'cada ano|al ano|por ano|todos los anos|anual(?:es|mente)?'], ['mensual', 'cada mes|al mes|por mes|todos los meses|mensual(?:es|mente)?|mensualidad(?:es)?']];
 const BANDERAS = [
-  { b: 'sinCaja', re: /\b(?:sin (?:contar|incluir|sumar|tomar en cuenta|tocar)|no (?:cuento|cuentes|incluyas|incluye|cuenta)|aparte de|fuera de|menos|sin) (?:lo (?:de|que hay en) )?(?:la caja|caja|el efectivo de la caja)(?: (?:registradora|del negocio|del estudio))?\b/g },
+  { b: 'sinCaja', re: /\b(?:sin (?:contar|incluir|sumar|tomar en cuenta|tocar)|no (?:cuento|cuentes|incluyas|incluye|cuenta)|aparte de|fuera de|menos|sin) (?:lo (?:de|que hay en) |(?:las )?ventas (?:de|en) |el (?:dinero|efectivo) de (?:(?:las )?ventas de )?)?(?:la caja|caja)(?: (?:registradora|del negocio|del estudio))?\b/g },
   ...FRECUENCIAS.map(([v, re]) => ({ b: 'frecuencia', v, re: new RegExp(`\\b(?:${re})\\b`, 'g') })),
   { b: 'recurrente', re: /\b(?:como |de |en |un |una |el |la |los |las )*(?:nuevos? |nuevas? )?(?:pagos? |gastos? |cargos? )?(?:recurrentes?|suscripcion(?:es)?)\b(?: (?:de|a|del|en|llamado|llamada)\b)?/g },
 ];

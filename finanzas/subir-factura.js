@@ -1,7 +1,7 @@
 // «Subir factura»: manda una foto o un PDF al buzón de facturas; la PC del estudio lo lleva después a la carpeta del mes.
 // Solo mueve el documento: no registra gastos, pagos ni inventario. «Recibida» se dice únicamente cuando el servidor devuelve la ficha.
 // El servidor reconoce el mismo archivo por su contenido: reintentar con los mismos bytes no lo duplica.
-import { comprimeImagen, decodificaNavegador, codificaNavegador } from './inventario-foto.js?v=36.04';
+import { comprimeImagen, decodificaNavegador, codificaNavegador } from './inventario-foto.js?v=36.05';
 
 export const MAX_ARCHIVO = 5 * 1024 * 1024;
 const LADO_MAX = 3000;                      // para que se lean la letra pequeña y el código QR

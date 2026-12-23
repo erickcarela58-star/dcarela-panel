@@ -1,7 +1,7 @@
 // «Conciliar con una lista» · reglas: empareja cada frase con lo que YA está registrado, dice qué haría y arma el envío exacto.
 // Todo puro (sin DOM, sin red, sin guardar): `renglones()` → `evalua()` → `pasosDe()`. Se recalcula completo con cada cambio.
 // Regla del dueño: nada se duplica (mismo monto y fecha cercana = «ya está») y lo ambiguo queda «necesita que elija»: no se puede aplicar.
-import { analiza, plano, esFecha, sumaDias, diasEntre, leeNumero } from './conciliar-texto.js?v=36.04';
+import { analiza, plano, esFecha, sumaDias, diasEntre, leeNumero } from './conciliar-texto.js?v=36.05';
 
 export const ESTADOS = { listo: 'Listo', elegir: 'Necesita que elija', ya_esta: 'Ya está', no_disponible: 'No se puede desde aquí', no_entendi: 'No se entendió', omitido: 'Quitado' };
 export const ACCIONES = [['pagar', 'Ya se pagó'], ['pendiente', 'Queda pendiente'], ['crear', 'Agregar pago recurrente'], ['pausar', 'Pausar recurrente'], ['reanudar', 'Reanudar recurrente'], ['quitar', 'Quitar recurrente'], ['cuadrar', 'Cuadrar una cuenta'], ['nada', 'No hacer nada']];
@@ -92,7 +92,7 @@ function camposDe(f, ctx) {
 }
 
 // ============================================================ evaluación
-/* ctx: { hoy, puede:{ rama, servidor, bancos, recurrentes, anular }, cuentas:[{id,nombre,tipo,moneda,saldo,esCaja}], compromisos:[{id,nombre,acreedor,palabras,origen,vence,monto,saldo,enlace,tarjetaCuentaId,item}],
+/* ctx: { hoy, puede:{ rama, servidor, bancos, recurrentes, anular }, cuentas:[{id,nombre,tipo,moneda,saldo,esCaja,recibeVentas,turno}], compromisos:[{id,nombre,acreedor,palabras,origen,vence,monto,saldo,enlace,tarjetaCuentaId,item}],
          movimientos:[{id,fecha,tipo,monto,moneda,descripcion,cuentaId,destinoId}], recurrentes:[{id,nombre,palabras,monto,moneda,pausado,dia,frecuencia}], banco:{ estado:'ok'|'no'|'error', pendientes:[…] },
          aplicados:[{fecha,monto,moneda,concepto}], categorias:[{id,nombre}], coincide }
    devuelve [{ id, estado, titulo, detalle, preguntas:[{campo,texto,opciones:[{v,texto,detalle}]}], avisos:[], efectos:[{cuentaId,centavos}|{cuentaId,objetivo}], plan }] en el mismo orden. */
@@ -416,7 +416,7 @@ function evaluaCuadre(r, ctx, usados, saldos) {
   if (m) { preguntas.push(m); return { ...base, detalle: 'Escriba cuánto tiene.' }; }
   const dif = s => { const d = c.montoCentavos - s; return d === 0 ? 'cuadra' : `${d > 0 ? 'sobran' : 'faltan'} ${dinero(Math.abs(d))}`; };
   if (c.objetivo === 'comparar') {
-    const suma = pool.reduce((t, a) => t + (saldos.get(a.id) ?? 0), 0);
+    const suma = pool.reduce((t, a) => t + (saldos.get(a.id) ?? 0) - (f.sinCaja ? a.turno || 0 : 0), 0);
     return { ...base, estado: 'ya_esta', detalle: `Solo comparación, no cambia nada: ${f.sinCaja ? 'sin contar la Caja, ' : ''}sus cuentas suman ${dinero(suma)} (${pool.map(a => a.nombre).join(', ') || 'ninguna'}); ${dif(suma)}.${partes ? ' Dijo ' + partes + '.' : ''}` };
   }
   const id = c.cuentaId, cta = id ? ctx.cuentas.find(a => a.id === id && a.moneda === 'DOP') : null;
@@ -425,7 +425,10 @@ function evaluaCuadre(r, ctx, usados, saldos) {
     preguntas.push(elige('cuentaId', `${partes ? partes + '. ' : ''}¿De cuál cuenta es ese dinero?`, [...(lista.length ? lista : pool).map(a => ({ v: a.id, texto: a.nombre, detalle: `tiene ${dinero(saldos.get(a.id))} · ${dif(saldos.get(a.id))}` })), { campo: 'objetivo', v: 'comparar', texto: 'Solo comparar', detalle: 'suma las cuentas y no cambia nada' }]));
     return { ...base, detalle: f.sinCaja ? 'La Caja no se toca.' : 'Elija la cuenta que contó.' };
   }
-  if (f.sinCaja && cta.esCaja) avisos.push('Dijo «sin contar la Caja» y eligió la Caja: revise.');
+  if (f.sinCaja && cta.esCaja) return { ...base, estado: 'no_disponible', detalle: `Dijo «sin contar la Caja» y ${cta.nombre} es la Caja. Elija la cuenta donde está ese dinero.` };
+  // Comparar un conteo sin la Caja con un saldo que la incluye anotaría las ventas del turno como gastos.
+  if (f.sinCaja && cta.turno) return { ...base, estado: 'no_disponible', detalle: `El saldo de ${cta.nombre} tiene dentro ${dinero(cta.turno)} de ventas de la Caja sin corte. Cierre el turno y confirme el corte; después cuadre sin contar la Caja.` };
+  if (!f.sinCaja && cta.recibeVentas) avisos.push(cta.turno ? `Ese saldo tiene dentro ${dinero(cta.turno)} de ventas de la Caja: cuente también ese dinero.` : 'Cuente solo el dinero que está fuera de la Caja: las ventas del turno entran con su corte.');
   const antes = saldos.get(cta.id);
   if (!Number.isSafeInteger(antes)) return { ...base, estado: 'no_disponible', detalle: `No hay un saldo verificado de ${cta.nombre}.` };
   if (antes === c.montoCentavos) return { ...base, estado: 'ya_esta', detalle: `${cta.nombre} ya tiene ${dinero(antes)}: cuadra.` };
@@ -437,7 +440,7 @@ function evaluaCuadre(r, ctx, usados, saldos) {
   const pase = c.pases === true ? null : usados.pases.find(r => !r.frase.cuentas.length || r.frase.cuentas.includes(cta.id) || cta.tipo === 'efectivo');
   if (pase) preguntas.push(elige('pases', `Dijo «${pase.frase.texto}» y aquí no se anotan pases. Regístrelo antes como Transferencia: si no, este cuadre lo cuenta como diferencia. ¿Ya está anotado?`, [{ v: true, texto: 'Sí, ya está anotado' }, { campo: 'accion', v: 'nada', texto: 'No: dejar el cuadre para después' }]));
   // Decisión del dueño: lo que falte en el efectivo se anota en UN solo ajuste, sin inventar gastos. Una vez hecho, los demás son cuadres corrientes.
-  const deCambio = cta.tipo === 'efectivo' && !cta.esCaja && c.montoCentavos < antes && (c.rotulo ? c.rotulo === 'cambio' : !ctx.cambioHecho && !usados.cambio);
+  const deCambio = cta.tipo === 'efectivo' && !cta.esCaja && !cta.turno && c.montoCentavos < antes && (c.rotulo ? c.rotulo === 'cambio' : (f.sinCaja || !cta.recibeVentas) && !ctx.cambioHecho && !usados.cambio);
   if (deCambio) usados.cambio = true;
   const pagos = usados.salidas.get(cta.id);
   avisos.push('Un cuadre no se deshace: si se equivoca, se corrige con otro cuadre.');

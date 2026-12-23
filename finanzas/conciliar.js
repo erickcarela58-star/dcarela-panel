@@ -4,7 +4,7 @@
 // - Solo usa las escrituras que ya existen (Registrar movimiento, Compromisos, Bancos, Pagos recurrentes, Cuadrar): llegan por `deps.envia`.
 // - Idempotente: cada renglón guarda su requestId y su envío EXACTO antes de mandarlo. Doble toque, recarga o corte de red: el reintento manda lo mismo.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-cl. Sin montos ni nombres en consola.
-import * as N from './conciliar-core.js?v=36.04';
+import * as N from './conciliar-core.js?v=36.05';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#ic-${id}"></use></svg>`;
@@ -14,11 +14,13 @@ const boton = (a, texto, clase = 'secondary-btn', datos = {}, extra = '') => `<b
 // Ejemplo inventado: ningún nombre ni monto es real.
 export const EJEMPLO = 'pagué ayer 4,000 a Ana de salario, pagué la luz 2,300, falta internet, quita el recurrente de agua, agrega ChatGPT como recurrente, tengo 800 más 300 más 75 sin contar la Caja';
 const SIN_CONFIRMAR = 'No se pudo confirmar si se guardó. Toque «Reintentar»: si ya se guardó, no se duplica.';
-export const FINALES = ['enviando', 'hecho', 'sin_confirmar', 'deshecho'];
+export const FINALES = ['enviando', 'hecho', 'en_espera', 'no_llego', 'sin_confirmar', 'deshecho'];
+const EN_ESPERA = 'En espera: todavía no llegó al servidor. Se enviará solo.';
+const NO_LLEGO = 'No llegó al servidor. Revíselo en Pagos recurrentes.';
 const bloqueado = r => FINALES.includes(r.estado);
-const TONO = { listo: 'ok', elegir: 'warn', ya_esta: 'neutro', no_disponible: 'neutro', no_entendi: 'warn', omitido: 'neutro', hecho: 'ok', ensayo: 'ok', sin_confirmar: 'warn', enviando: 'neutro', deshecho: 'neutro' };
-const ICONO = { listo: 'check', elegir: 'edit', ya_esta: 'check', no_disponible: 'info', no_entendi: 'info', omitido: 'x', hecho: 'check', ensayo: 'check', sin_confirmar: 'clock', enviando: 'clock', deshecho: 'repeat' };
-const TEXTO = { ...N.ESTADOS, hecho: 'Guardado', ensayo: 'Ensayado', sin_confirmar: 'Sin confirmar', enviando: 'Guardando…', deshecho: 'Deshecho' };
+const TONO = { listo: 'ok', elegir: 'warn', ya_esta: 'neutro', no_disponible: 'neutro', no_entendi: 'warn', omitido: 'neutro', hecho: 'ok', ensayo: 'ok', en_espera: 'warn', no_llego: 'warn', sin_confirmar: 'warn', enviando: 'neutro', deshecho: 'neutro' };
+const ICONO = { listo: 'check', elegir: 'edit', ya_esta: 'check', no_disponible: 'info', no_entendi: 'info', omitido: 'x', hecho: 'check', ensayo: 'check', en_espera: 'clock', no_llego: 'info', sin_confirmar: 'clock', enviando: 'clock', deshecho: 'repeat' };
+const TEXTO = { ...N.ESTADOS, hecho: 'Guardado', ensayo: 'Ensayado', en_espera: 'En espera', no_llego: 'No se guardó', sin_confirmar: 'Sin confirmar', enviando: 'Guardando…', deshecho: 'Deshecho' };
 
 // Rechazo seguro (no se guardó nada) contra «no se sabe». Ante la duda, NO se sabe: se reintenta con el mismo identificador.
 export function rechazoSeguro(e) {
@@ -72,7 +74,7 @@ export function htmlFila(r, e, E, ctx) {
   const abierto = E.abierto === r.id && !fijo;
   const acciones = [];
   if (est === 'sin_confirmar') acciones.push(boton('reintenta', 'Reintentar', 'secondary-btn', { id: r.id }, E.ocupado ? ' disabled' : ''), boton('olvida', 'Ya lo revisé', 'text-link', { id: r.id }));
-  else if (est === 'hecho') { if (r.resultado?.deshacer && (r.resultado.deshacer.tipo !== 'movimiento' || ctx.puede.anular)) acciones.push(boton('deshace', 'Deshacer', 'text-link', { id: r.id }, E.ocupado ? ' disabled' : '')); }
+  else if (est === 'hecho' || est === 'en_espera') { if (r.resultado?.deshacer && (r.resultado.deshacer.tipo !== 'movimiento' || ctx.puede.anular)) acciones.push(boton('deshace', 'Deshacer', 'text-link', { id: r.id }, E.ocupado ? ' disabled' : '')); }
   else if (!fijo && est !== 'omitido' && !abierto) acciones.push(...(e.puedeOtro ? [boton('otro', 'No es el mismo', 'text-link', { id: r.id })] : []), boton('edita', 'Cambiar', 'text-link', { id: r.id }), boton('omite', 'Quitar', 'text-link', { id: r.id }));
   else if (est === 'omitido') acciones.push(boton('incluye', 'Devolver a la lista', 'text-link', { id: r.id }));
   const avisos = [...(r.fallo ? [`<div class="notice warning" role="alert">${esc(r.fallo)}</div>`] : []), ...(fijo ? [] : e.avisos.map(a => `<p class="cl-aviso">${esc(a)}</p>`))].join('');
@@ -110,8 +112,8 @@ export function htmlPantalla(E, evs, ctx, extra = {}) {
   const avisos = `${E.error ? `<div class="notice warning" role="alert">${esc(E.error)}</div>` : ''}${E.mensaje ? `<div class="notice ${E.mensajeTono || ''}" role="status">${esc(E.mensaje)}</div>` : ''}`;
   if (!E.renglones.length) return `<div class="cl">${avisos}${htmlTexto(E)}</div>`;
   const vivos = evs.filter(e => { const r = E.renglones.find(x => x.id === e.id); return !bloqueado(r); }), n = N.cuenta(vivos);
-  const hechos = E.renglones.filter(r => r.estado === 'hecho').length, dudas = E.renglones.filter(r => r.estado === 'sin_confirmar').length;
-  const resumen = [[hechos, 'guardado', 'guardados', 'ok'], [dudas, 'sin confirmar', 'sin confirmar', 'warn'], [n.listo, 'listo', 'listos', 'ok'], [n.elegir + n.no_entendi, 'por elegir', 'por elegir', 'warn'], [n.ya_esta, 'ya está', 'ya están', ''], [n.no_disponible, 'no se puede aquí', 'no se pueden aquí', '']].filter(x => x[0]);
+  const hechos = E.renglones.filter(r => r.estado === 'hecho').length, dudas = E.renglones.filter(r => r.estado === 'sin_confirmar').length, espera = E.renglones.filter(r => r.estado === 'en_espera').length, perdidos = E.renglones.filter(r => r.estado === 'no_llego').length;
+  const resumen = [[hechos, 'guardado', 'guardados', 'ok'], [espera, 'en espera', 'en espera', 'warn'], [perdidos, 'sin guardar', 'sin guardar', 'warn'], [dudas, 'sin confirmar', 'sin confirmar', 'warn'], [n.listo, 'listo', 'listos', 'ok'], [n.elegir + n.no_entendi, 'por elegir', 'por elegir', 'warn'], [n.ya_esta, 'ya está', 'ya están', ''], [n.no_disponible, 'no se puede aquí', 'no se pueden aquí', '']].filter(x => x[0]);
   const banco = E.banco.estado === 'error' ? `<div class="notice warning" role="status">No se pudieron leer los cargos de Bancos: puede haber alguno sin confirmar que ya cuente uno de estos pagos. ${boton('lee-banco', 'Reintentar', 'text-link')}</div>` : '';
   const vieja = E.creada && E.creada < ctx.hoy && vivos.some(e => ['listo', 'elegir'].includes(e.estado)) ? `<div class="notice" role="status">Esta lista es del ${esc(N.fechaCorta(E.creada))}. Los pagos sin fecha se anotan con ese día.</div>` : '';
   return `<div class="cl">${avisos}
@@ -150,7 +152,10 @@ export function crea(deps) {
   }
   restaura();
 
-  const ctx = () => { const c = contexto(); const anulados = new Set(c.anulados || []); const sinConfirmar = E.renglones.filter(r => ['sin_confirmar', 'enviando'].includes(r.estado) && r.envio?.apunte).map(r => ({ ...r.envio.apunte, enDuda: true }));
+  // Lo que esperaba al servidor pasa a «Guardado» solo si consta que llegó; si se rechazó o se descartó, se dice.
+  const SEGUN_ENVIO = { guardado: ['hecho', ''], espera: ['en_espera', EN_ESPERA], rechazado: ['no_llego', NO_LLEGO], descartado: ['no_llego', NO_LLEGO] };
+  const refresca = () => { for (const r of E.renglones) if (['en_espera', 'no_llego'].includes(r.estado)) { const [estado, texto] = SEGUN_ENVIO[deps.estadoEnvio?.(r.envio?.rid)] || [r.estado, r.resultado?.texto]; r.estado = estado; r.resultado = { ...r.resultado, texto }; if (estado === 'no_llego') E.mensaje = null; } };
+  const ctx = () => { refresca(); const c = contexto(); const anulados = new Set(c.anulados || []); const sinConfirmar = E.renglones.filter(r => ['sin_confirmar', 'enviando'].includes(r.estado) && r.envio?.apunte).map(r => ({ ...r.envio.apunte, enDuda: true }));
     return { ...c, cambioHecho: lee(clave + ':cambio') === true || (c.movimientos || []).some(m => N.esAjusteDelCambio(m.nota || '')), banco: E.banco, diaLista: E.creada && E.creada < c.hoy ? E.creada : c.hoy, aplicados: [...E.aplicados.filter(a => !anulados.has(a.id)), ...sinConfirmar],
       cargosEnCurso: E.renglones.filter(bloqueado).flatMap(r => (r.envio?.pasos || []).filter(p => p.via === 'banco').map(p => p.datos.id)) }; };
   const vacia = id => ({ id, estado: 'omitido', titulo: '', detalle: '', monto: null, preguntas: [], avisos: [], efectos: [], plan: null });
@@ -227,17 +232,18 @@ export function crea(deps) {
       if (res.ensayo) { r.estado = 'ensayo'; r.envio = null; r.resultado = { texto: res.texto || 'Demostración: no se guardó nada.' }; guarda(); return 'ensayo'; }
       if (res.deshacer) env.deshacer = env.deshacer ? { ...env.deshacer, mas: [...(env.deshacer.mas || []), res.deshacer] } : res.deshacer;
       if (res.id && env.apunte && env.i === 0) env.apunte.id = res.id;   // el identificador real del movimiento, para no contarlo dos veces
+      if (res.enEspera) env.enEspera = true;
       env.i++; env.intentos = 0;
       guarda();
     }
-    r.estado = 'hecho';
+    r.estado = env.enEspera ? 'en_espera' : 'hecho';
     // Un cargo del banco ya cerrado no se deshace aquí: anular solo el gasto dejaría el cargo confirmado sin su pago.
     const deshacer = env.tipo === 'banco' ? null : env.deshacer;
-    r.resultado = { texto: env.tipo === 'cuadre' ? 'Un cuadre no se deshace: se corrige con otro cuadre.' : env.tipo === 'banco' ? 'Quedó confirmado también en Bancos. Desde aquí no se deshace.' : '', deshacer };
+    r.resultado = { texto: env.tipo === 'cuadre' ? 'Un cuadre no se deshace: se corrige con otro cuadre.' : env.tipo === 'banco' ? 'Quedó confirmado también en Bancos. Desde aquí no se deshace.' : env.enEspera ? EN_ESPERA : '', deshacer };
     if (env.deCambio) pon(clave + ':cambio', true);
     if (env.apunte && !E.aplicados.some(a => a.id === env.apunte.id)) { E.aplicados.push(env.apunte); guardaAplicados(); }
     guarda();
-    return 'hecho';
+    return r.estado;
   }
   function preparaEnvio(r, e, c) {
     const previo = r.envio?.rechazado ? r.envio : null, rid = previo?.rid || nuevoId();
@@ -269,7 +275,7 @@ export function crea(deps) {
     await leeBanco();
     const c = ctx(), evs = evalua(c), lst = N.ordenAplicar(evs), seguros = lst.filter(e => vistos.get(e.id) === firma(e));
     const cambiaron = evsVistos.filter(e => e.estado === 'listo').length - seguros.length;
-    const cta = { hecho: 0, ensayo: 0, rechazado: 0, duda: 0 }; let frenado = '';
+    const cta = { hecho: 0, en_espera: 0, ensayo: 0, rechazado: 0, duda: 0 }; let frenado = '';
     const porElegir = pagosPorElegir(evs);
     for (const e of seguros) {
       // Mientras se leía el libro, otra ventana pudo empezar a guardar la misma lista: se mira justo antes de cada envío.
@@ -285,21 +291,22 @@ export function crea(deps) {
       if (q === 'duda' && !(r.envio?.i > 0)) { frenado = ' Se detuvo ahí: lo que falta sigue listo.'; break; }           // sin red: no se sigue a ciegas
     }
     if (cta.hecho) { try { await deps.recarga?.(); } catch { /* lo guardado ya está; el libro se actualiza al volver */ } await leeBanco(); }
-    const partes = [cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.ensayo && `${cta.ensayo} en demostración (sin guardar)`, cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
-    di((partes.length ? partes.join(' · ') + '.' : 'No había nada listo para guardar.') + frenado, cta.rechazado || cta.duda || cambiaron > 0 ? 'warning' : cta.hecho ? 'ok' : '');
+    const partes = [cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.en_espera && `${cta.en_espera} en espera: todavía no ${cta.en_espera === 1 ? 'llegó' : 'llegaron'} al servidor`, cta.ensayo && `${cta.ensayo} en demostración (sin guardar)`, cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
+    di((partes.length ? partes.join(' · ') + '.' : 'No había nada listo para guardar.') + frenado, cta.rechazado || cta.duda || cta.en_espera || cambiaron > 0 ? 'warning' : cta.hecho ? 'ok' : '');
   }
   async function deshace(r) {
     limpia();
     const info = r.resultado?.deshacer;
-    if (!info || r.estado !== 'hecho') return;
+    if (!info || !['hecho', 'en_espera'].includes(r.estado)) return;
+    let espera = false;
     if (info.tipo !== 'recurrente' && !enLinea()) { E.error = 'Sin conexión: no se deshizo nada.'; return; }
     try {
       // Un pago repartido se deshace entero; si se corta, repetirlo no anula dos veces.
-      for (const [i, y] of [info, ...(info.mas || [])].entries()) { const x = await deps.deshace(y, r.envio.rid + '-d' + (i || '')); if (x?.ok !== true) throw new Error('No se pudo confirmar.'); }
+      for (const [i, y] of [info, ...(info.mas || [])].entries()) { const x = await deps.deshace(y, r.envio.rid + '-d' + (i || '')); if (x?.ok !== true) throw new Error('No se pudo confirmar.'); if (x.enEspera) espera = true; }
       r.estado = 'deshecho'; r.fallo = null; r.resultado = { texto: 'Se deshizo. Queda anotado en el historial del libro.', deshacer: null };
-      if (info.tipo === 'recurrente') r.resultado.texto = 'Se deshizo.';
+      if (info.tipo === 'recurrente') r.resultado.texto = espera ? 'Se deshizo en este teléfono. Falta que llegue al servidor: véalo en Pagos recurrentes.' : 'Se deshizo.';
       E.aplicados = E.aplicados.filter(a => a.id !== r.envio.apunte?.id); guardaAplicados();
-      guarda(); di('Se deshizo.', 'ok');
+      guarda(); di(espera ? EN_ESPERA : 'Se deshizo.', espera ? 'warning' : 'ok');
       try { await deps.recarga?.(); } catch { /* se actualiza al volver */ }
     } catch (err) {
       r.fallo = rechazoSeguro(err) ? `No se deshizo: ${String(err.message).slice(0, 240)}` : 'No se pudo confirmar si se deshizo. Toque «Deshacer» otra vez: no se repite.';

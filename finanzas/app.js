@@ -1,18 +1,19 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=36.04';
-import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.04';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.04';
-import {fixture as demoFixture} from './demo-data.js?v=36.04';
-import {monta as montaBancos,cuerpo as cuerpoBanco} from './bancos.js?v=36.04';
-import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.04';
-import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.04';
-import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.04';
-import * as recurUi from './recurrentes-ui.js?v=36.04';
-import {monta as montaConciliar} from './conciliar.js?v=36.04';
-import * as conDatos from './conciliar-datos.js?v=36.04';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.04';
-import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.04';
-const APP_VERSION='36.04';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=36.05';
+import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.05';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.05';
+import {fixture as demoFixture} from './demo-data.js?v=36.05';
+import {monta as montaBancos,cuerpo as cuerpoBanco} from './bancos.js?v=36.05';
+import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.05';
+import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.05';
+import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.05';
+import * as recurUi from './recurrentes-ui.js?v=36.05';
+import * as recurNube from './recurrentes-nube.js?v=36.05';
+import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.05';
+import * as conDatos from './conciliar-datos.js?v=36.05';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.05';
+import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.05';
+const APP_VERSION='36.05';
 const OFFICIAL_PWA=new URL('https://panel.dcarelacompufoto.com/finanzas/');
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
@@ -285,6 +286,7 @@ async function load(opts={}){
    state.entryCategory=data.categories.find(c=>c.tipo===state.entryType)?.id||'';
   }
   lastLoadedAt=Date.now();
+  if(isLive)setTimeout(recurEnvia,0);
   // Anulación: apagada por defecto; solo consulta terminales si el interruptor está encendido.
   if(isLive)refreshCancelAvailability(data.businessId).catch(()=>{});
   if(isLive&&!ledgerReadAt){
@@ -332,6 +334,7 @@ async function checkFinanceConnection(){
    announceFinanceConnection(false);
    await load({health,reconnect:true});
   }else if(health.primaryConnected){
+   recurEnvia();
    const inbox=window.DcarelaInboxFiscal?.getState?.();
    if(inbox?.data?.inboxFromCopy||inbox?.activeModal?.payload?.fromCopy)announceFinanceConnection(true);
   }
@@ -502,8 +505,9 @@ function periodGroups(which){const list=simple.group(getMonthRows(),state.month,
 function renderFinSummary(){const t=monthTotals();
  return `${flowChart()}<div class="section-head"><h2>Detalle del periodo</h2><small>${t.movements.length} movimientos</small></div><div class="card"><div class="info-line"><span>Ingresos</span><strong class="income-text">${animMoney(t.ingresos_centavos,state.currency,{compact:t.ingresos_centavos>=100000000})}</strong></div><div class="info-line"><span>Gastos</span><strong class="expense-text">${animMoney(t.gastos_centavos,state.currency,{compact:t.gastos_centavos>=100000000})}</strong></div><div class="info-line"><span>Resultado</span><strong>${animMoney(t.ingresos_centavos-t.gastos_centavos,state.currency,{compact:Math.abs(t.ingresos_centavos-t.gastos_centavos)>=100000000})}</strong></div></div>${categoryChart()}<div class="section-head"><h2>Movimientos del mes</h2></div>${groupedByDate(active().filter(r=>matchingMonth(r)&&curr(r)===state.currency))}<p class="soft-note">Los resultados no incluyen transferencias entre cuentas.</p>`}
 function getStat(){return simple.breakdown(rows(),state.month,state.statsType,state.currency,categoryMap(),accountCurrencies())}
-function statList(short=false){const b=getStat();const tones=['var(--tone-1)','var(--tone-2)','var(--tone-3)','var(--tone-4)','var(--tone-5)'];return `<div class="card" style="padding:5px 15px">${b.items.slice(0,short?4:undefined).map((x,i)=>`<div class="stat-row">${catBadge(x,state.statsType)}<span class="cat">${esc(x.nombre)}<small><span class="stat-dot" style="background:${tones[i%tones.length]}"></span>${animInt(x.porcentaje,'%')} · ${x.movimientos} mov.</small></span><strong class="${state.statsType==='ingreso'?'income-text':'expense-text'}">${animMoney(x.centavos,state.currency)}</strong></div>`).join('')||'<div class="empty">No hay categorías para el filtro.</div>'}</div>`}
-function renderStatsBodyHtml(){const b=getStat();let total=0;const tones=['var(--tone-1)','var(--tone-2)','var(--tone-3)','var(--tone-4)','var(--tone-5)'];const parts=b.items.map((x,i)=>{const start=total;const size=b.total?x.centavos*100/b.total:0;total+=size;return `${tones[i%tones.length]} ${start.toFixed(3)}% ${total.toFixed(3)}%`}).join(',');return `<div class="card donut-panel" style="margin-top:12px"><div class="eyebrow" style="text-align:center">DISTRIBUCIÓN POR CATEGORÍA</div><div class="donut" style="background:${b.total?`conic-gradient(${parts})`:'var(--surface-2)'}"><div class="donut-center"><small>Total ${state.statsType==='gasto'?'gastos':'ingresos'}</small><strong>${animMoney(b.total,state.currency)}</strong></div></div><div class="soft-note" style="text-align:center;margin-bottom:0">${longMonth(state.month)} · ${state.currency} · sin conversión de divisas</div></div><div class="section-head"><h2>Categorías</h2><small>${b.items.length} categorías</small></div>${statList()}`}
+// Barras por categoría, de mayor a menor (el dueño no quiere gráficos de pastel, 22/12/2026).
+function renderStatsBodyHtml(){const b=getStat(),gasto=state.statsType==='gasto',tono=gasto?'expense-text':'income-text';
+ return `<section class="category-panel" style="margin-top:12px"><div class="section-head"><h2>Total ${gasto?'gastos':'ingresos'}</h2><strong class="${tono}">${animMoney(b.total,state.currency)}</strong></div>${b.items.map(x=>`<div class="category-bar-row"><div class="category-bar-head"><span class="category-bar-label">${catBadge(x,state.statsType)}<span>${esc(x.nombre)}<small class="cat-pct cat-pct-abajo">${animInt(x.porcentaje,'%')} · ${x.movimientos} mov.</small></span></span><strong class="${tono}">${animMoney(x.centavos,state.currency)}</strong></div><div class="category-track"><span style="width:${x.centavos>0?Math.max(1,x.porcentaje):0}%"></span></div></div>`).join('')||'<div class="empty">No hay categorías para el filtro.</div>'}<div class="soft-note">${longMonth(state.month)} · ${state.currency} · sin conversión de divisas</div></section>`}
 function renderStats(){return `<div class="mini-switch" role="group" aria-label="Estadística de ingresos o gastos"><button data-do="stats-type" data-type="gasto" class="${state.statsType==='gasto'?'active':''}">Gastos</button><button data-do="stats-type" data-type="ingreso" class="${state.statsType==='ingreso'?'active':''}">Ingresos</button></div><div id="stats-dynamic-body">${renderStatsBodyHtml()}</div>`}
 function availableYears(){
  const years=new Set([today.slice(0,4),String(Number(today.slice(0,4))-1),state.year]);
@@ -601,7 +605,7 @@ function bancosContexto(){return {puedeRegistrar:canWriteOnServer(),cuentasFinan
 function renderInventario(){return `<main class="page" id="main" data-inventario-page>${routeHead('Inventario','Qué queda y registro desde el teléfono; la Caja registra, usted confirma')}<div id="inventarioHost" class="inv-host"></div></main>`}
 // Servidor ficticio del modo demostración: uno por carga de la página, así la tarjeta del Resumen y la pantalla ven lo mismo.
 let inventarioDemo=null;
-const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.04')).creaServidorDemo());
+const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.05')).creaServidorDemo());
 const inventarioUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 const inventarioPedir=body=>isLive?window.DcarelaFirebase.assistantRequest(body):inventarioDemoSrv().then(x=>x.pedir(body));
 function inventarioDeps(){
@@ -2076,9 +2080,48 @@ async function commitCommitmentDeletion(ref,reason,rid){
  });
 }
 
-// ---- Pagos recurrentes (Gestión): se calculan en este teléfono con recurrentes-core.js; ver reorganizacion/RECURRENTES-SERVIDOR.md
+// ---- Pagos recurrentes (Gestión): la lista se comparte por el servidor (recurrentes-nube.js) y los períodos se calculan en este teléfono
+// con recurrentes-core.js; ver reorganizacion/RECURRENTES-SERVIDOR.md
 const recurCore=()=>window.DcarelaRecurrentes;
-const recurStore=()=>recurUi.almacen(window.localStorage,`dcarela-recurrentes-v1:${isLive?'live':'demo'}:${state.business}`);
+const recurCola=()=>recurNube.creaCola({almacen:window.localStorage,uid:()=>window.DcarelaFirebase?.getCurrentUser?.()?.uid||'',sucursal:state.business});
+const recurPlanes=()=>state.data?.costRecurrents||[];
+function recurStore(){
+ const store=recurUi.almacen(window.localStorage,`dcarela-recurrentes-v1:${isLive?'live':'demo'}:${state.business}`);
+ if(isLive)recurNube.sincroniza(store,recurPlanes(),recurCola());
+ return store;
+}
+// Hace el cambio y lo deja en la cola del servidor. En la demostración solo cambia este teléfono.
+function recurCambia(rid,fn,{deshace=false}={}){
+ const store=recurStore();
+ if(!isLive){const res=fn(store);return !res||res.error?{error:res?.error||'No se pudo guardar en este teléfono.'}:{res,enviar:false,rid}}
+ const core2=recurCore();
+ return recurNube.cambia({store,cola:recurCola(),planes:recurPlanes(),deshace,nuevoId:requestId,hoy:today,proximo:d=>core2.proximoVencimiento(core2.normalizaRecurrente(d).recurrente,today)?.fecha},rid,fn);
+}
+// Un envío a la vez. Si el servidor no los recibe todavía o no hay señal, no se intenta: siguen en espera.
+let recurEnvio=Promise.resolve();
+function recurEnvia(){
+ recurEnvio=recurEnvio.then(async()=>{
+  const negocio=state.business,cola=isLive&&state.data?recurCola():null;
+  if(!cola?.pendientes().length||!canManageRecur()||!canSaveRecurring()||navigator.onLine===false||state.copyAt||state.financeChecking)return;
+  const uid=window.DcarelaFirebase?.getCurrentUser?.()?.uid;
+  recurStore();   // se pone al día con los planes: lo que otro teléfono ya dio de alta no se crea otra vez
+  const r=await recurNube.envia(cola,async(id,datos)=>{
+   if(state.business!==negocio||window.DcarelaFirebase?.getCurrentUser?.()?.uid!==uid)throw new Error('No se pudo confirmar si se guardó.');
+   const res=await commitAction('cost.recurring.upsert',negocio,id,datos);
+   // Lo confirmado se ve enseguida, sin esperar la próxima lectura del libro.
+   if(state.data&&state.business===negocio){const {operacionId,...plan}=datos,previo=recurPlanes().find(p=>String(p.id||p.recurrenteId)===id);state.data={...state.data,costRecurrents:[...recurPlanes().filter(p=>p!==previo),{...previo,...plan,id}]}}
+   return res;
+  },{esRechazo:rechazoSeguro});
+  if((r.enviados.length||r.rechazados.length)&&state.route==='recurrentes'&&!state.modal)render();
+ }).catch(()=>{});
+ return recurEnvio;
+}
+const RECUR_ESPERA='En espera: todavía no llegó al servidor. Se enviará solo.';
+async function recurAvisa(r,listo){
+ if(isLive&&!r.enviar){note(listo);return}
+ if(isLive){note(RECUR_ESPERA);await recurEnvia();const q=recurNube.estadoDe(recurCola(),r.rid);if(q.estado==='espera')return;if(q.estado==='descartado'){note('No se pudo confirmar si se guardó. Revise la lista.','error');return}if(q.estado==='rechazado'){note(`No se guardó: ${q.error}`,'error');return}}
+ note(listo);
+}
 const canManageRecur=()=>!isLive||Boolean(state.data?.authorizedBusinesses?.some(b=>b.id===state.business&&['owner','admin'].includes(b.role)));
 const recurFmt=(c,m)=>moneyText(c,m||'DOP');
 function recurCompute(){
@@ -2099,9 +2142,14 @@ function recurCompute(){
  }
  return {data,defs,resumen,proximo,ultimo,vig};
 }
+function recurAvisos(items){
+ if(!isLive)return {};
+ const cola=recurCola(),ids=new Set(cola.pendientes().map(e=>e.cuerpo.recurrenteId));
+ return {enVivo:true,cola:cola.lista(),enEspera:new Set(items.filter(x=>x.nubeId&&ids.has(x.nubeId)).map(x=>x.id)),soloAqui:new Set(recurNube.soloAqui(items,recurPlanes(),cola))};
+}
 function renderRecurrentes(){
  const c=recurCompute();
- return `<main class="page" id="main" data-v3526-page="recurrentes">${routeHead('Pagos recurrentes','Alquiler, servicios y suscripciones que se validan solos')}<div class="recur-body">${recurUi.htmlPantalla({items:c.data.items,resumen:c.resumen,proximo:c.proximo,ultimo:c.ultimo,fmt:recurFmt,puedeEscribir:canManageRecur(),hoy:today})}</div></main>`;
+ return `<main class="page" id="main" data-v3526-page="recurrentes">${routeHead('Pagos recurrentes','Alquiler, servicios y suscripciones que se validan solos')}<div class="recur-body">${recurUi.htmlPantalla({items:c.data.items,resumen:c.resumen,proximo:c.proximo,ultimo:c.ultimo,fmt:recurFmt,puedeEscribir:canManageRecur(),hoy:today,...recurAvisos(c.data.items)})}</div></main>`;
 }
 function modalRecurForm(){const f=state.recurForm||recurUi.formularioVacio(today);const cuentas=accounts().filter(a=>a.estado!=='eliminada').map(a=>({id:a.id,nombre:a.nombre}));return modalFrame(f.id?'Editar pago recurrente':'Nuevo pago recurrente',recurUi.htmlFormulario(f,{cuentas,errores:state.recurErrors||[]}))}
 function modalRecurDetail(){
@@ -2121,12 +2169,20 @@ function handleRecur(action,btn){
  if(action==='recur-modo'){const f=recurSnapshotForm();f.modoMonto=btn.dataset.modo;state.recurForm=f;render({modalOnly:true});return}
  if(action==='recur-save'){
   const f=recurSnapshotForm();const base=store.leer().items.find(x=>x.id===f.id)||{};
-  const res=recurUi.guardaDefinicion(store,recurUi.defDesdeCampos(f,{...base,id:f.id}),core2.normalizaRecurrente);
+  const res=recurCambia(requestId(),s=>recurUi.guardaDefinicion(s,recurUi.defDesdeCampos(f,{...base,id:f.id}),core2.normalizaRecurrente));
   if(res.error){state.recurErrors=Array.isArray(res.error)?res.error:[res.error];render({modalOnly:true});return}
-  state.recurForm=null;state.recurErrors=[];closeModal();render();note(f.id?'Cambios guardados.':'Pago recurrente creado.');return}
- if(action==='recur-pause'){recurUi.pausaDefinicion(store,btn.dataset.id);render();openModal('recur-detail');return}
+  state.recurForm=null;state.recurErrors=[];closeModal();render();recurAvisa(res,f.id?'Cambios guardados.':'Pago recurrente creado.');return}
+ if(action==='recur-pause'){
+  const id=btn.dataset.id,pausado=store.leer().items.find(x=>x.id===id)?.pausado!==true,res=recurCambia(requestId(),s=>recurUi.pausaDefinicion(s,id,pausado));
+  if(res.error){note(res.error,'error');return}
+  render();openModal('recur-detail');recurAvisa(res,pausado?'Pago recurrente en pausa.':'Pago recurrente reanudado.');return}
+ if(action==='recur-retry'){recurCola().reabre(btn.dataset.id);render();recurAvisa({enviar:true,rid:btn.dataset.id},'Cambios guardados.').then(()=>render());return}
+ if(action==='recur-drop'){recurCola().quita(btn.dataset.id);render();note('Cambio descartado.');return}
  if(action==='recur-delete'){state.recurId=btn.dataset.id;openModal('recur-delete');return}
- if(action==='recur-delete-save'){recurUi.quitaDefinicion(store,state.recurId);closeModal();render();note('Pago recurrente eliminado.');return}
+ if(action==='recur-delete-save'){
+  const res=recurCambia(requestId(),s=>recurUi.quitaDefinicion(s,state.recurId));
+  if(res.error){note(res.error,'error');return}
+  closeModal();render();recurAvisa(res,isLive&&!res.enviar?'Eliminado: solo estaba en este teléfono.':'Pago recurrente eliminado.');return}
  if(action==='recur-undo'||action==='recur-approve'||action==='recur-discard'){
   const data=store.leer();const reg=data.registros.find(r=>r.id===btn.dataset.id);if(!reg)return;
   const out=action==='recur-undo'?core2.deshacer(reg,{ahora:today}):core2.resuelveRevision(reg,action==='recur-approve'?'aprobar':'descartar',{ahora:today});
@@ -2139,15 +2195,16 @@ function handleRecur(action,btn){
 function renderConciliar(){return `<main class="page" id="main" data-v3526-page="conciliar">${routeHead('Conciliar con una lista','Diga qué pagó, qué falta y cuánto tiene')}<div id="conciliarHost"></div></main>`}
 const conciliarUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 function conciliarContexto(){
- const {summary,allRows}=debtCatalog(),gastos=entryCats().filter(c=>c.tipo==='gasto');
+ const {summary,allRows}=debtCatalog(),gastos=entryCats().filter(c=>c.tipo==='gasto'),recurrentes=recurStore().leer().items;
  const movs=active().map(conDatos.movimientoDe).filter(m=>m.fecha),hoy=core.businessDay(new Date());
  return {hoy,demo:!isLive,
   puede:{rama:canWriteBranch(),servidor:canWriteOnServer(),bancos:canUseBancos(),recurrentes:canManageRecur(),anular:isLive&&canCancelMovement(state.business)},
-  cuentas:accounts().filter(a=>a.estado!=='eliminada').map(a=>conDatos.cuentaDe(a,accountBalance(a))),
-  compromisos:[...allRows,...(summary.review||[])].map(x=>conDatos.compromisoDe(x,debtDisplayInfo(x).amount,linkPayloadForItem(x))),
+  cuentas:conDatos.cuentasDe(accounts().filter(a=>a.estado!=='eliminada'),rows(),core.effectiveAccountBalance),
+  // El plan que ya sale en «Pagos recurrentes» no se ofrece otra vez como compromiso recurrente.
+  compromisos:[...allRows,...(summary.review||[])].map(x=>{const k=conDatos.compromisoDe(x,debtDisplayInfo(x).amount,linkPayloadForItem(x));return x.recurringId&&recurrentes.some(r=>r.nubeId===String(x.recurringId))?{...k,recurrente:false}:k}),
   movimientos:movs,desde:state.historyLoaded?'':movs.reduce((m,x)=>x.fecha<m?x.fecha:m,hoy),
   anulados:rows().filter(m=>!core.isActiveMovement(m)).map(m=>String(m.id)),
-  recurrentes:recurStore().leer().items.map(conDatos.recurrenteDe),
+  recurrentes:recurrentes.map(conDatos.recurrenteDe),
   categorias:gastos.map(c=>({id:c.id,nombre:c.nombre})),categoriaOtros:gastos.find(c=>/otro/i.test(c.nombre||''))?.id||gastos[0]?.id||'',
   categoriaDe:t=>window.DcarelaCategoryLinker?.resolveClientExpenseCategory?.({categoria_id:'',descripcion:t},gastos)?.categoria_id||'',
   coincide:(item,t)=>typeof money.matchesCommitmentKeywords==='function'?money.matchesCommitmentKeywords(item,t):null};
@@ -2163,8 +2220,19 @@ function conciliarCuadre(paso){
  if(isLive&&saldo!==paso.esperado)throw conDatos.rechazo('El saldo de la cuenta cambió desde que usted lo vio. Revíselo y aplique otra vez.');
  return {via:'libro',accion:'fin.account.reconcile',entidad:a.id,datos:{cuentaId:a.id,saldoAntesCentavos:saldo,cuadreVisto:seen?new Date(seen.toDate?seen.toDate():seen).toISOString():'',saldoVisto:a.saldo_actual_centavos??null,saldoObjetivoCentavos:paso.objetivo,motivo:paso.motivo.slice(0,240),gastoNoDocumentado:false,requestId:paso.rid}};
 }
+// Cambia, envía y dice la verdad: guardado, en espera o rechazado (y entonces este teléfono vuelve a como estaba).
+async function conciliarRecurrente(rid,fn,opciones){
+ const r=recurCambia(rid,fn,opciones);
+ if(r.error)throw conDatos.rechazo(String(r.error));
+ if(!isLive)return r.res;
+ await recurEnvia();
+ const cola=recurCola(),q=recurNube.estadoDe(cola,rid);
+ if(q.estado==='rechazado'){if(r.enviar&&r.res.deshacer)conDatos.deshaceRecurrente(r.res.deshacer,{store:recurStore()});cola.quita(rid);throw conDatos.rechazo(q.error)}
+ if(r.enviar&&q.estado==='descartado')throw new Error('No se pudo confirmar si se guardó.');
+ return q.estado==='espera'?{...r.res,enEspera:true}:r.res;
+}
 async function conciliarEnvia(paso){
- if(paso.via==='recurrente'){if(!canManageRecur())throw conDatos.rechazo('Su cuenta puede consultar, no cambiar pagos recurrentes.');return conDatos.aplicaRecurrente(paso,{store:recurStore(),normaliza:recurCore().normalizaRecurrente})}
+ if(paso.via==='recurrente'){if(!canManageRecur())throw conDatos.rechazo('Su cuenta puede consultar, no cambiar pagos recurrentes.');return conciliarRecurrente(paso.rid,s=>conDatos.aplicaRecurrente(paso,{store:s,normaliza:recurCore().normalizaRecurrente}))}
  if(paso.via==='banco'){const r=await window.DcarelaFirebase.assistantRequest(cuerpoBanco.confirma(paso.datos));if(!r||r.ok===false)throw new Error('No se pudo confirmar si se guardó.');return {ok:true}}
  if(paso.via==='compromiso_quitar'){
   const {summary,allRows}=debtCatalog(),item=[...allRows,...summary.review].find(x=>String(x.id)===paso.id);
@@ -2178,7 +2246,7 @@ async function conciliarEnvia(paso){
  return {ok:true,id,deshacer:['fin.movement.create','fin.transfer.create'].includes(paso.accion)?{tipo:'movimiento',id}:paso.accion==='cost.obligation.upsert'?{tipo:'pendiente',id}:null};
 }
 async function conciliarDeshace(info,rid){
- if(info.tipo==='recurrente')return conDatos.deshaceRecurrente(info,{store:recurStore()});
+ if(info.tipo==='recurrente')return conciliarRecurrente(rid,s=>conDatos.deshaceRecurrente(info,{store:s}),{deshace:true});
  if(info.tipo==='pendiente'){await commitCommitmentDeletion({source:'factura',legacyId:info.id},'Deshecho desde «Conciliar con una lista»',rid);return {ok:true}}
  await commitAction('fin.movement.cancel',state.business,info.id,{motivo:'Deshecho desde «Conciliar con una lista»',requestId:rid});return {ok:true};
 }
@@ -2192,7 +2260,7 @@ window.addEventListener('dcarela:finanzas-rendered',()=>{
  if(conciliarVivo&&conciliarDe===de){if(conciliarVivo!==host)host.replaceWith(conciliarVivo);if(!conciliarCtrl.estado.ocupado)conciliarCtrl.pinta();return}
  conciliarCtrl?.limpia?.();conciliarVivo=host;conciliarDe=de;
  const almacen=(()=>{try{return window.localStorage}catch{return null}})();
- conciliarCtrl=montaConciliar(host,{contexto:conciliarContexto,recarga:conciliarRecarga,envia:conciliarEnvia,deshace:conciliarDeshace,preparaCuadre:conciliarCuadre,
+ conciliarCtrl=montaConciliar(host,{contexto:conciliarContexto,recarga:conciliarRecarga,envia:conciliarEnvia,deshace:conciliarDeshace,estadoEnvio:rid=>recurNube.estadoDe(recurCola(),rid).estado,preparaCuadre:conciliarCuadre,
   leeBanco:canUseBancos()?async()=>conDatos.bancoDe(await window.DcarelaFirebase.assistantRequest(cuerpoBanco.lista())):null,
   almacen,clave:`dcarela-conciliar-v1:${isLive?'live':'demo'}:${de}`,nuevoId:requestId,enLinea:()=>navigator.onLine!==false,ultimaCuenta:()=>lastAccount('gasto')});
 });
@@ -2540,6 +2608,7 @@ if(isLive && window.DCARELA_NUBE_URL){
  setInterval(checkFinanceConnection,25000);
  window.addEventListener('focus',checkFinanceConnection);
  window.addEventListener('online',checkFinanceConnection);
+ window.addEventListener('online',()=>{recurEnvia()});
  window.addEventListener('offline',()=>{
   if(state.data){state.financeChecking=true;announceFinanceConnection(false);}
  });

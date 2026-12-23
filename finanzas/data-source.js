@@ -15,6 +15,7 @@ export const isOfficialFinance = () => OFFICIAL_FINANCE_HOSTS.has(location.hostn
 let localWritesEnabled = false;
 let localPosCutReviewEnabled = false;
 let localRegisterEnabled = false;
+let localRecurringEnabled = false;
 let availabilitySerial = 0;
 export const canReviewPosCuts = () => isLive && isOfficialFinance() && localPosCutReviewEnabled;
 export const canRegister = () => isLive && (isIsolatedEmulator() ||
@@ -22,6 +23,9 @@ export const canRegister = () => isLive && (isIsolatedEmulator() ||
 // Antes del corte completo SERVICIOS puede anunciar que acepta solo gastos, ingresos y transferencias de Central.
 // No cambia canRegister(): lo demás sigue en solo lectura.
 export const canRegisterOnServer = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localRegisterEnabled;
+// Pagos recurrentes: SERVICIOS lo anuncia aparte (`financeRecurring`). Sin ese anuncio el cambio espera en el teléfono.
+const canSaveRecurringOnServer = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localRecurringEnabled;
+export const canSaveRecurring = () => canRegister() || canSaveRecurringOnServer();
 // Caja 1.0.77 no aplica revisiones de estado del mismo ledgerId: una anulación dejaría
 // la nube y el libro físico en estados distintos. Caja lo soporta desde 1.0.78.
 // La anulación oficial queda APAGADA por defecto. Se activa solo si se cumplen las dos:
@@ -129,7 +133,7 @@ export function financeHealthKey(status) {
   if (!status || typeof status.primaryConnected !== 'boolean') return '';
   return JSON.stringify([status.primaryConnected, status.productionCutover === true, status.financeFiscalRead === true,
     status.financePosCutReview === true, status.financeCutFiles === true, status.financeLedgerReadAt || null,
-    status.financeCopy?.generatedAt || null, status.financeRegister === true]);
+    status.financeCopy?.generatedAt || null, status.financeRegister === true, status.financeRecurring === true]);
 }
 
 export async function getFinanceAvailability(status) {
@@ -139,6 +143,7 @@ export async function getFinanceAvailability(status) {
   localWritesEnabled = false;
   localPosCutReviewEnabled = false;
   localRegisterEnabled = false;
+  localRecurringEnabled = false;
   try {
     if (status === undefined) status = await readFinanceHealth();
     if (!financeHealthKey(status)) return unavailable;
@@ -159,8 +164,9 @@ export async function getFinanceAvailability(status) {
     if (serial === availabilitySerial) {
       localWritesEnabled = status.productionCutover === true;
       localPosCutReviewEnabled = status.financePosCutReview === true;
-      localRegisterEnabled = status.financeRegister === true && status.productionCutover === false
-        && status.financeFiscalRead === true && Boolean(ledgerReadAt);
+      const beforeCutover = status.productionCutover === false && status.financeFiscalRead === true && Boolean(ledgerReadAt);
+      localRegisterEnabled = status.financeRegister === true && beforeCutover;
+      localRecurringEnabled = status.financeRecurring === true && beforeCutover;
     }
     if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
     return {fiscalOnly:!ledgerReadAt, ledgerReadAt, ...(cutFiles ? {cutFiles} : {})};
@@ -213,7 +219,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.04');
+    const {fixture} = await import('./demo-data.js?v=36.05');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -334,7 +340,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.04');
+    const {fixture} = await import('./demo-data.js?v=36.05');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -417,6 +423,15 @@ async function registerOnServer(api, action, businessId, data) {
     : {...common, tipo: transfer ? 'transferencia' : data.tipo, cuentaId: transfer ? data.cuentaOrigenId : data.cuentaId,
       montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
       ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null})};
+  return postToServer(api, body);
+}
+
+// La definición completa de un pago recurrente. `operacionId` es el requestId: repetirlo no crea otro evento.
+function saveRecurringOnServer(api, businessId, entityId, {requestId, operacionId, ...datos}) {
+  return postToServer(api, {action: 'pwaRecurringSave', sucursal_de_trabajo: businessId, requestId: operacionId, recurrenteId: entityId, datos});
+}
+
+async function postToServer(api, body) {
   let result;
   try {
     result = await api.assistantRequest(body);
@@ -441,12 +456,14 @@ export async function commitAction(action, businessId, entityId, data) {
     throw new Error('Operación financiera no admitida o sin identificador estable.');
   }
   const onServer = SERVER_ACTIONS.has(action) && !canRegister() && canRegisterOnServer();
-  if (!onServer && !canRegister()) throw new Error('Registra desde la PWA oficial con una cuenta autorizada.');
+  const recurringOnServer = action === 'cost.recurring.upsert' && Boolean(data.operacionId) && !canRegister() && canSaveRecurringOnServer();
+  if (!onServer && !recurringOnServer && !canRegister()) throw new Error('Registra desde la PWA oficial con una cuenta autorizada.');
   const api = adapter();
   const {allowed} = await sessionBusinesses(api);
   const member = allowed.find(b => b.id === businessId);
   if (!member || !['owner','admin'].includes(member.role)) throw new Error('No tienes permiso de escritura en esta sucursal.');
   if (onServer) return registerOnServer(api, action, businessId, data);
+  if (recurringOnServer) return saveRecurringOnServer(api, businessId, entityId, data);
   return api.adminAction(action, businessId, member.role, entityId, data);
 }
 

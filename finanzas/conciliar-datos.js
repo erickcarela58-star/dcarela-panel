@@ -1,16 +1,30 @@
 // «Conciliar con una lista» · puente entre los datos de la app y las reglas (`conciliar-core.js`). Puro: recibe datos, devuelve datos.
 // Aquí NO hay escrituras nuevas: los recurrentes se cambian con las mismas funciones de «Pagos recurrentes» (recurrentes-ui.js).
-import { esFecha } from './conciliar-texto.js?v=36.04';
-import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.04';
+import { esFecha } from './conciliar-texto.js?v=36.05';
+import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.05';
 
 const entero = v => (v === null || v === undefined || v === '' ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const dia = f => { const t = String(f?.toDate ? f.toDate().toISOString() : f || '').slice(0, 10); return esFecha(t) ? t : ''; };
 const ms = v => { if (!v) return null; const t = v.toDate ? v.toDate().getTime() : typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(t) ? t : null; };
 
-export function cuentaDe(a, saldo) {
+// Dinero de la Caja que todavía no pasó por un corte (ventas, abonos y gastos del turno).
+const delTurno = m => m.origen === 'pos_venta' || m.origen === 'caja_operacion' || m.source === 'pos_operation';
+/* Cuentas con lo que hace falta para cuadrarlas. `saldoDe(cuenta, movimientos)` = el mismo saldo que muestra la app.
+   La caja del turno es la que ENTREGA los cortes («Caja Chica»). «Efectivo» los RECIBE: es dinero fuera de la Caja y sí se cuadra. */
+export function cuentasDe(cuentas, movimientos, saldoDe) {
+  const cortes = movimientos.filter(m => m.origen === 'cash_cut' && m.cuenta_id && m.cuenta_destino_id && m.cuenta_id !== m.cuenta_destino_id);
+  const reciben = new Set(cortes.map(m => String(m.cuenta_destino_id))), entregan = new Set(cortes.map(m => String(m.cuenta_id)).filter(id => !reciben.has(id)));
+  const sinTurno = movimientos.filter(m => !delTurno(m));
+  return cuentas.map(a => {
+    const saldo = saldoDe(a, movimientos), fuera = saldoDe(a, sinTurno);
+    return cuentaDe(a, saldo, { esTurno: String(a.id) === 'caja_chica' || entregan.has(String(a.id)), turno: Number.isSafeInteger(saldo) && Number.isSafeInteger(fuera) ? saldo - fuera : 0 });
+  });
+}
+export function cuentaDe(a, saldo, { esTurno = false, turno = 0 } = {}) {
+  const esCaja = a.tipo === 'efectivo' && (esTurno || /\bcaja\b/i.test(a.nombre || '') && !/chica|menuda/i.test(a.nombre || ''));
   return { id: String(a.id), nombre: a.nombre || a.banco || 'Cuenta', banco: a.banco || '', tipo: a.tipo || 'banco', moneda: a.moneda || 'DOP', saldo: entero(saldo),
-    // «sin contar la Caja»: la cuenta donde caen las ventas de la Caja (no la caja chica).
-    esCaja: a.tipo === 'efectivo' && (a.ligada_ventas === true || /\bcaja\b/i.test(a.nombre || '') && !/chica|menuda/i.test(a.nombre || '')),
+    // `esCaja` = el dinero del turno. `recibeVentas` = la cuenta a donde van esas ventas; `turno` = lo del turno que ya está dentro de su saldo.
+    esCaja, recibeVentas: a.tipo === 'efectivo' && a.ligada_ventas === true && !esCaja, turno,
     corteMs: a.reconciled_balance_centavos === null || a.reconciled_balance_centavos === undefined ? null : ms(a.reconciled_at) };
 }
 export function movimientoDe(m) {

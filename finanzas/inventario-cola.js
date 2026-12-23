@@ -2,7 +2,7 @@
 // Cada registro lleva su requestId; el servidor lo trata como idempotente (mismo id y mismo contenido = misma respuesta).
 // Un registro NUNCA se borra solo: sale de la cola cuando el servidor lo acepta, o cuando el dueño decide quitarlo.
 // Solo guarda lo mínimo para mostrar y reenviar (productos por id y nombre, cantidades). Sin claves, sin fotos.
-import { rechazoDefinitivo, mensajeRechazo, fusionaCaptura, cuerpo as cuerpoDe, MAX_CAPTURAS_LOTE, nuevoId as nuevoIdCore } from './inventario-core.js?v=36.04';
+import { rechazoDefinitivo, mensajeRechazo, fusionaCaptura, cuerpo as cuerpoDe, MAX_CAPTURAS_LOTE, nuevoId as nuevoIdCore } from './inventario-core.js?v=36.05';
 
 export const MAX_COLA = 50;
 export const MAX_COLA_CONTEO = 200;               // 200 lotes de hasta 60 capturas por sesión de conteo

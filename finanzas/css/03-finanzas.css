@@ -4,7 +4,7 @@
    Oscuro = base. Crema = [data-theme="light"] (sin glows, sombras cálidas). Solo transform/opacity se animan. */
 
 /* ---------- Paneles de esta pestaña: la superficie (relleno + trazo global) está en 01-base-shell.css; aquí solo geometría ---------- */
-.triple-summary,.calendar-card,.period-card,.range-banner,.custom-range-panel,.donut-panel,.flow-panel,.category-panel,
+.triple-summary,.calendar-card,.period-card,.range-banner,.custom-range-panel,.flow-panel,.category-panel,
 .signals-panel,.account-chart-panel,.search-form-card{position:relative;border-radius:var(--r-lg);overflow:hidden}
 .finance-view-body>*+*{margin-top:var(--s5)}
 .finance-view-body>.section-head{margin-top:var(--s7);margin-bottom:calc(var(--s2)*-1)}
@@ -224,30 +224,7 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 .filter-grid .field-label,.search-accounts .field-label{display:block;margin:0 0 var(--s2)}
 @media(max-width:479px){.filter-grid-dates{grid-template-columns:minmax(0,1fr)}}
 
-/* ---------- Estadísticas: dona, categorías ---------- */
-.donut-panel{
-  --donut-hole:var(--bg);padding:var(--s6) var(--s5) var(--s5);
-}
-.donut-panel .eyebrow{display:block;font:500 11px/1.3 var(--f-mono);letter-spacing:.16em;color:var(--tx-3);text-transform:uppercase}
-.donut{
-  position:relative;display:grid;place-items:center;width:min(60vw,224px);height:min(60vw,224px);margin:var(--s5) auto var(--s5);border-radius:50%;
-  filter:drop-shadow(0 0 22px rgba(var(--glow),.16));
-}
-.donut::before{content:"";position:absolute;inset:36px;border-radius:50%;background:var(--donut-hole);box-shadow:inset 0 0 0 1px var(--line)}
-.donut-center{position:relative;z-index:1;display:grid;gap:5px;max-width:64%;text-align:center}
-.donut-center small{font:500 11px/1.25 var(--f-mono);letter-spacing:.09em;color:var(--tx-3);text-transform:uppercase}
-.donut-center strong{font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums lining-nums;color:var(--tx);overflow-wrap:anywhere}
-.donut-panel>.soft-note{margin:0;text-align:center;font-size:12.5px;color:var(--tx-3)}
-
-.stat-row{display:flex;align-items:center;gap:var(--s3);min-height:72px;padding:var(--s3) 0;box-shadow:inset 0 -1px 0 var(--line)}
-.stat-row:last-child{box-shadow:none}
-.stat-row .cat{flex:1;min-width:0;font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere}
-.stat-row .cat small{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:13.5px;font-weight:400;letter-spacing:0;color:var(--tx-2)}
-.stat-dot{flex:none;width:8px;height:8px;border-radius:50%}
-.stat-row strong{flex:none;max-width:44%;text-align:right;font-size:16px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums lining-nums;color:var(--tx);overflow-wrap:anywhere}
-.stat-row strong.income-text{color:var(--pos)}.stat-row strong.expense-text{color:var(--tx)}
-/* la tarjeta de lista trae padding en línea desde el JS (5px 15px); se normaliza a 20 px */
-.card:has(>.stat-row){padding:var(--s1) var(--s5)!important}
+/* ---------- Estadísticas por categoría ---------- */
 
 .category-panel,.flow-panel,.signals-panel{padding:var(--s5)}
 .category-panel>.section-head,.signals-panel>.section-head{margin:0 0 var(--s4)}
@@ -258,6 +235,7 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 .category-bar-label>span:not([class]){min-width:0;overflow-wrap:anywhere}
 .cat-pct{flex:none;font:500 11px/1 var(--f-mono);letter-spacing:.04em;color:var(--tx-3)}
 .category-bar-head>strong,.signal-row strong{flex:none;font-size:15px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums lining-nums;color:var(--tx)}
+.cat-pct-abajo{display:block;margin:3px 0 0}
 .category-track{height:6px;margin-top:var(--s3);border-radius:var(--r-pill);background:rgba(var(--glow),.07);box-shadow:inset 0 0 0 1px var(--line-soft);overflow:hidden}
 .category-track span{display:block;height:100%;border-radius:inherit;transform-origin:left center;background:linear-gradient(90deg,rgba(var(--glow),.45),var(--tx));box-shadow:0 0 12px rgba(var(--glow),.35)}
 .signal-row+.signal-row{margin-top:var(--s5)}
@@ -278,11 +256,9 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 .finance-view-body.dc-sub-enter .category-track span,.shell.view-enter .category-track span,
 .finance-view-body.dc-sub-enter .horizontal-bar span,.shell.view-enter .horizontal-bar span{animation:fin-grow 1.1s .1s var(--ease) both}
 .finance-view-body.dc-sub-enter .horizontal-bar span+span,.shell.view-enter .horizontal-bar span+span{animation-delay:.22s}
-.finance-view-body.dc-sub-enter .donut,.shell.view-enter .donut{animation:fin-donut .9s var(--ease) both}
 @keyframes fin-draw{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes fin-fade{from{opacity:0}to{opacity:1}}
 @keyframes fin-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes fin-donut{from{opacity:0;transform:rotate(-40deg) scale(.92)}to{opacity:1;transform:none}}
 
 /* ---------- Detalle del periodo y filas de las hojas (la base ya trae divisor y tipografía) ---------- */
 .finance-view-body .card>.info-line,.sheet .card>.info-line{min-height:56px;padding:var(--s3) var(--s5)}
@@ -364,7 +340,7 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
   .calendar-card{padding-inline:2px}
   .calendar-card .weekdays,.calendar-card .calendar-grid{gap:1px}
   .period-card{--pc:var(--s4)}
-  .period-card,.custom-range-panel,.category-panel,.flow-panel,.signals-panel,.donut-panel,.search-form-card{padding:var(--s4)}
+  .period-card,.custom-range-panel,.category-panel,.flow-panel,.signals-panel,.search-form-card{padding:var(--s4)}
   .finance-filter-menu{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -375,8 +351,6 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 [data-theme="light"] .day-cell.active{box-shadow:0 8px 16px -8px rgba(23,20,15,.5);--dot-in:#c9f25b;--dot-out:#ff6b5b}
 [data-theme="light"] .day-cell.today{box-shadow:inset 0 0 0 1px rgba(23,20,15,.45)}
 [data-theme="light"] .day-cell:not(.outside):not(.active):hover{background:rgba(23,20,15,.05)}
-[data-theme="light"] .donut-panel{--donut-hole:#fdfaf4}
-[data-theme="light"] .donut{filter:none}
 [data-theme="light"] .flow-svg .flow-income{filter:none}
 [data-theme="light"] .category-track{background:rgba(23,20,15,.07)}
 [data-theme="light"] .category-track span{background:linear-gradient(90deg,rgba(23,20,15,.55),var(--tx))}
@@ -388,7 +362,7 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 
 /* ---------- Movimiento reducido ---------- */
 @media(prefers-reduced-motion:reduce){
-  .finance-filter-menu,.finance-view-body.dc-sub-enter .donut,.shell.view-enter .donut{animation:none}
+  .finance-filter-menu{animation:none}
   .finance-view-body.dc-sub-enter .flow-svg .flow-income,.shell.view-enter .flow-svg .flow-income{stroke-dasharray:none;stroke-dashoffset:0;animation:none}
   .finance-view-body.dc-sub-enter .flow-svg .flow-expense,.finance-view-body.dc-sub-enter .category-track span,.finance-view-body.dc-sub-enter .horizontal-bar span,
   .shell.view-enter .flow-svg .flow-expense,.shell.view-enter .category-track span,.shell.view-enter .horizontal-bar span{animation:none}

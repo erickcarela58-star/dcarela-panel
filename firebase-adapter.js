@@ -961,17 +961,27 @@
       }
       return fx;
     };
-    const saveWithEvent = async (collection, id, values, eventType, entityType, message) => {
+    const saveWithEvent = async (collection, id, values, eventType, entityType, message, operationId = '') => {
       const documentId = text(id, 160) || uuid();
-      const eventId = uuid();
+      const eventId = operationId || uuid();
       const payload = { ...values, id: documentId, usuarioId: ctx.user.uid, usuarioNombre: ctx.user.email || 'Panel Firebase' };
-      const batch = d.batch();
-      batch.set(d.collection(collection).doc(documentId), {
-        ...values, business_id: ctx.businessId, updated_at: createdAt, ...actor
-      }, { merge: true });
-      batch.set(d.collection('sync_events').doc(eventId),
-        eventDocument(ctx, eventId, eventType, entityType, documentId, payload, createdAt));
-      await batch.commit();
+      const write = target => {
+        target.set(d.collection(collection).doc(documentId), {
+          ...values, business_id: ctx.businessId, updated_at: createdAt, ...actor
+        }, { merge: true });
+        target.set(d.collection('sync_events').doc(eventId),
+          eventDocument(ctx, eventId, eventType, entityType, documentId, payload, createdAt));
+      };
+      if (operationId) {
+        // Con identificador, repetir el envío no crea otro evento ni pisa un cambio posterior.
+        const prior = await optionalBusinessDocument(ctx, 'sync_events', eventId);
+        const repeated = prior.exists || (await eventTransaction(ctx, eventId, eventType, async transaction => { write(transaction); }))?.deduplicated;
+        if (repeated) return { ok: true, id: documentId, event: { id: eventId, entity_id: documentId }, message, deduplicated: true };
+      } else {
+        const batch = d.batch();
+        write(batch);
+        await batch.commit();
+      }
       return { ok: true, id: documentId, event: { id: eventId, entity_id: documentId }, message };
     };
 
@@ -1201,11 +1211,14 @@
       const id = text(entityId || data.recurrenteId, 160) || uuid();
       const active = data.activo !== false;
       const fx = foreignAmount(data, data.montoEstimadoCentavos);
-      return saveWithEvent('cost_recurrents', id, { ...data, recurrenteId: id, activo: active,
+      // No se guarda en el plan: el panel reenvía el plan entero y repetiría un identificador ya usado.
+      const { operacionId, ...plan } = data;
+      const operation = text(operacionId, 120);
+      return saveWithEvent('cost_recurrents', id, { ...plan, recurrenteId: id, activo: active,
         ...(fx ? { montoEstimadoCentavos: fx.dopCentavos, monedaOriginal: fx.monedaOriginal,
           importeOriginalCentavos: fx.importeOriginalCentavos, tipoCambio: fx.tipoCambio } : {}) },
         active ? 'CostoRecurrenteGuardado' : 'CostoRecurrenteDesactivado', 'costos_recurrentes',
-        active ? 'Costo recurrente guardado.' : 'Costo recurrente desactivado.');
+        active ? 'Costo recurrente guardado.' : 'Costo recurrente desactivado.', operation ? `recurrente-${operation}` : '');
     }
 
     if (action === 'cost.obligation.upsert') {
