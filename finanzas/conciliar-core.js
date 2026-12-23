@@ -1,7 +1,7 @@
 // «Conciliar con una lista» · reglas: empareja cada frase con lo que YA está registrado, dice qué haría y arma el envío exacto.
 // Todo puro (sin DOM, sin red, sin guardar): `renglones()` → `evalua()` → `pasosDe()`. Se recalcula completo con cada cambio.
 // Regla del dueño: nada se duplica (mismo monto y fecha cercana = «ya está») y lo ambiguo queda «necesita que elija»: no se puede aplicar.
-import { analiza, plano, esFecha, sumaDias, diasEntre, leeNumero } from './conciliar-texto.js?v=36.05';
+import { analiza, plano, esFecha, sumaDias, diasEntre, leeNumero } from './conciliar-texto.js?v=36.06';
 
 export const ESTADOS = { listo: 'Listo', elegir: 'Necesita que elija', ya_esta: 'Ya está', no_disponible: 'No se puede desde aquí', no_entendi: 'No se entendió', omitido: 'Quitado' };
 export const ACCIONES = [['pagar', 'Ya se pagó'], ['pendiente', 'Queda pendiente'], ['crear', 'Agregar pago recurrente'], ['pausar', 'Pausar recurrente'], ['reanudar', 'Reanudar recurrente'], ['quitar', 'Quitar recurrente'], ['cuadrar', 'Cuadrar una cuenta'], ['nada', 'No hacer nada']];

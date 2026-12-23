@@ -1,19 +1,19 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=36.05';
-import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.05';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.05';
-import {fixture as demoFixture} from './demo-data.js?v=36.05';
-import {monta as montaBancos,cuerpo as cuerpoBanco} from './bancos.js?v=36.05';
-import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.05';
-import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.05';
-import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.05';
-import * as recurUi from './recurrentes-ui.js?v=36.05';
-import * as recurNube from './recurrentes-nube.js?v=36.05';
-import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.05';
-import * as conDatos from './conciliar-datos.js?v=36.05';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.05';
-import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.05';
-const APP_VERSION='36.05';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses} from './data-source.js?v=36.06';
+import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.06';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.06';
+import {fixture as demoFixture} from './demo-data.js?v=36.06';
+import {monta as montaBancos,cuerpo as cuerpoBanco} from './bancos.js?v=36.06';
+import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.06';
+import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.06';
+import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.06';
+import * as recurUi from './recurrentes-ui.js?v=36.06';
+import * as recurNube from './recurrentes-nube.js?v=36.06';
+import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.06';
+import * as conDatos from './conciliar-datos.js?v=36.06';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.06';
+import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.06';
+const APP_VERSION='36.06';
 const OFFICIAL_PWA=new URL('https://panel.dcarelacompufoto.com/finanzas/');
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
@@ -605,7 +605,7 @@ function bancosContexto(){return {puedeRegistrar:canWriteOnServer(),cuentasFinan
 function renderInventario(){return `<main class="page" id="main" data-inventario-page>${routeHead('Inventario','Qué queda y registro desde el teléfono; la Caja registra, usted confirma')}<div id="inventarioHost" class="inv-host"></div></main>`}
 // Servidor ficticio del modo demostración: uno por carga de la página, así la tarjeta del Resumen y la pantalla ven lo mismo.
 let inventarioDemo=null;
-const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.05')).creaServidorDemo());
+const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.06')).creaServidorDemo());
 const inventarioUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 const inventarioPedir=body=>isLive?window.DcarelaFirebase.assistantRequest(body):inventarioDemoSrv().then(x=>x.pedir(body));
 function inventarioDeps(){
@@ -778,7 +778,8 @@ function factHomeBody(model){
   const lines=[`<div><dt>Comprobantes</dt><dd>${animInt(g.receipts)}</dd></div>`,`<div><dt>ITBIS</dt><dd>${moneyText(g.itbis,g.currency)}</dd></div>`];
   if(g.creditCount)lines.push(`<div class="is-credit"><dt>Notas de crédito</dt><dd>${g.creditCount} · −${moneyText(g.credits,g.currency)}</dd></div>`);
   if(g.excludedCount)lines.push(`<div><dt>Anulados o rechazados</dt><dd>${g.excludedCount} · fuera del neto</dd></div>`);
-  if(g.pendingCount)lines.push(`<div class="is-warn"><dt>Por confirmar</dt><dd>${g.pendingCount} · ${moneyText(g.pendingTotal,g.currency)}</dd></div>`);
+  // El total por confirmar ya trae su ITBIS: se enseña la suma por partes para que no se sume dos veces.
+  if(g.pendingCount)lines.push(`<div class="is-warn"><dt>Por confirmar, sin ITBIS</dt><dd>${g.pendingCount} · ${moneyText(g.pendingSubtotal,g.currency)}</dd></div>`,`<div class="is-warn"><dt>ITBIS por confirmar</dt><dd>${moneyText(g.pendingItbis,g.currency)}</dd></div>`,`<div class="is-warn fact-suma"><dt>Por confirmar + ITBIS</dt><dd>${moneyText(g.pendingTotal,g.currency)}</dd></div>`);
   return `<div class="fact-group" role="group" aria-label="Facturado en ${esc(g.currency)}"><p class="fact-label"><span class="fact-cur">${esc(g.currency)}</span></p><strong class="fact-net">${animMoney(g.net,g.currency)}</strong><dl class="fact-rows">${lines.join('')}</dl></div>`;
  }).join('');
  return `<div class="card fact-card">${rows}<p class="fact-note">Comprobantes electrónicos del mes, por moneda. No se suman al saldo ni a los ingresos y gastos del Resumen.</p>${undated}${stale}</div>`;
@@ -2109,10 +2110,11 @@ function recurEnvia(){
    if(state.business!==negocio||window.DcarelaFirebase?.getCurrentUser?.()?.uid!==uid)throw new Error('No se pudo confirmar si se guardó.');
    const res=await commitAction('cost.recurring.upsert',negocio,id,datos);
    // Lo confirmado se ve enseguida, sin esperar la próxima lectura del libro.
-   if(state.data&&state.business===negocio){const {operacionId,...plan}=datos,previo=recurPlanes().find(p=>String(p.id||p.recurrenteId)===id);state.data={...state.data,costRecurrents:[...recurPlanes().filter(p=>p!==previo),{...previo,...plan,id}]}}
+   if(state.data&&state.business===negocio){const {operacionId,vistoEn,...plan}=datos,previo=recurPlanes().find(p=>String(p.id||p.recurrenteId)===id);state.data={...state.data,costRecurrents:[...recurPlanes().filter(p=>p!==previo),{...previo,...plan,id,...(res.updated_at?{updated_at:res.updated_at}:{})}]}}
    return res;
   },{esRechazo:rechazoSeguro});
   if((r.enviados.length||r.rechazados.length)&&state.route==='recurrentes'&&!state.modal)render();
+  if(r.rechazados.length)load({silent:true});   // pudo cambiar en otro teléfono: al descartar se ve lo que tiene el servidor
  }).catch(()=>{});
  return recurEnvio;
 }
@@ -2165,10 +2167,12 @@ function handleRecur(action,btn){
  if(!canManageRecur()&&!['recur-open'].includes(action)){note('Su cuenta puede consultar, no cambiar pagos recurrentes.');return}
  if(action==='recur-new'){state.recurForm=recurUi.formularioVacio(today);state.recurErrors=[];openModal('recur-form');return}
  if(action==='recur-open'){state.recurId=btn.dataset.id;openModal('recur-detail');return}
- if(action==='recur-edit'){const d=store.leer().items.find(x=>x.id===btn.dataset.id);if(!d)return;state.recurForm=recurUi.formularioDesdeDef(d,today);state.recurErrors=[];openModal('recur-form');return}
+ if(action==='recur-edit'){const d=store.leer().items.find(x=>x.id===btn.dataset.id);if(!d)return;state.recurForm=recurUi.formularioDesdeDef(d,today);state.recurFormAntes=JSON.stringify(state.recurForm);state.recurErrors=[];openModal('recur-form');return}
  if(action==='recur-modo'){const f=recurSnapshotForm();f.modoMonto=btn.dataset.modo;state.recurForm=f;render({modalOnly:true});return}
  if(action==='recur-save'){
   const f=recurSnapshotForm();const base=store.leer().items.find(x=>x.id===f.id)||{};
+  // El libro se relee con el formulario abierto: lo escrito sobre un pago que ya cambió no se guarda encima, ni uno quitado renace.
+  if(f.id&&(!base.id||JSON.stringify(recurUi.formularioDesdeDef(base,today))!==state.recurFormAntes)){state.recurErrors=['Este pago cambió o se quitó en otro teléfono. No se guardó: cierre y ábralo otra vez.'];render({modalOnly:true});return}
   const res=recurCambia(requestId(),s=>recurUi.guardaDefinicion(s,recurUi.defDesdeCampos(f,{...base,id:f.id}),core2.normalizaRecurrente));
   if(res.error){state.recurErrors=Array.isArray(res.error)?res.error:[res.error];render({modalOnly:true});return}
   state.recurForm=null;state.recurErrors=[];closeModal();render();recurAvisa(res,f.id?'Cambios guardados.':'Pago recurrente creado.');return}

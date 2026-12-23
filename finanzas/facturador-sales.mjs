@@ -71,10 +71,10 @@ export function summarizeFacturadorSales(rows,{month='',businessId}={}){
  const allRows=[...unique.values()].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.encf||'').localeCompare(String(a.encf||'')));
  const selected=allRows.filter(r=>!month||facturadorSaleMonth(r.fecha)===month),groups=new Map();
  for(const row of selected){
-  let group=groups.get(row.moneda);if(!group){group={currency:row.moneda,salesCount:0,creditCount:0,excludedCount:0,pendingVerificationCount:0,pendingVerificationTotal:0,gross:0,credits:0,subtotal:0,itbis:0,total:0};groups.set(row.moneda,group);}
+  let group=groups.get(row.moneda);if(!group){group={currency:row.moneda,salesCount:0,creditCount:0,excludedCount:0,pendingVerificationCount:0,pendingVerificationTotal:0,pendingVerificationItbis:0,gross:0,credits:0,subtotal:0,itbis:0,total:0};groups.set(row.moneda,group);}
   if(row.excluded){group.excludedCount++;continue;}
   const sign=row.credit?-1:1;
-  if(row.pendingVerification){group.pendingVerificationCount++;group.pendingVerificationTotal=sum(group.pendingVerificationTotal,sign*row.total_centavos);}
+  if(row.pendingVerification){group.pendingVerificationCount++;group.pendingVerificationTotal=sum(group.pendingVerificationTotal,sign*row.total_centavos);group.pendingVerificationItbis=sum(group.pendingVerificationItbis,sign*row.itbis_centavos);}
   if(row.credit){group.creditCount++;group.credits=sum(group.credits,row.total_centavos);}else{group.salesCount++;group.gross=sum(group.gross,row.total_centavos);}
   group.subtotal=sum(group.subtotal,sign*row.subtotal_centavos);group.itbis=sum(group.itbis,sign*row.itbis_centavos);group.total=sum(group.total,sign*row.total_centavos);
  }
@@ -89,7 +89,7 @@ export function facturadoDelMes(rows,{month,businessId}={}){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Elige un mes válido.');
  const s=summarizeFacturadorSales(rows,{month,businessId});
  const groups=s.groups.map(g=>({currency:g.currency,net:g.total,itbis:g.itbis,subtotal:g.subtotal,receipts:g.salesCount+g.creditCount,salesCount:g.salesCount,creditCount:g.creditCount,
-  credits:g.credits,excludedCount:g.excludedCount,pendingCount:g.pendingVerificationCount,pendingTotal:g.pendingVerificationTotal}));
+  credits:g.credits,excludedCount:g.excludedCount,pendingCount:g.pendingVerificationCount,pendingTotal:g.pendingVerificationTotal,pendingItbis:g.pendingVerificationItbis,pendingSubtotal:g.pendingVerificationTotal-g.pendingVerificationItbis}));
  // Sin comprobantes que cuenten: ni ventas, ni notas, ni anulados en el mes.
  const empty=!groups.some(g=>g.receipts>0||g.excludedCount>0);
  // Comprobantes sin fecha legible: no pertenecen a ningún mes, así que no entran en el neto; se cuentan aparte para avisarlo.

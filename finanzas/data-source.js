@@ -219,7 +219,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.05');
+    const {fixture} = await import('./demo-data.js?v=36.06');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -340,7 +340,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.05');
+    const {fixture} = await import('./demo-data.js?v=36.06');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -427,8 +427,9 @@ async function registerOnServer(api, action, businessId, data) {
 }
 
 // La definición completa de un pago recurrente. `operacionId` es el requestId: repetirlo no crea otro evento.
-function saveRecurringOnServer(api, businessId, entityId, {requestId, operacionId, ...datos}) {
-  return postToServer(api, {action: 'pwaRecurringSave', sucursal_de_trabajo: businessId, requestId: operacionId, recurrenteId: entityId, datos});
+// `vistoEn` es la versión que mostraba el teléfono: si el plan cambió después, el servidor lo rechaza.
+function saveRecurringOnServer(api, businessId, entityId, {requestId, operacionId, vistoEn, ...datos}) {
+  return postToServer(api, {action: 'pwaRecurringSave', sucursal_de_trabajo: businessId, requestId: operacionId, recurrenteId: entityId, ...(vistoEn === undefined ? {} : {vistoEn}), datos});
 }
 
 async function postToServer(api, body) {
@@ -443,7 +444,7 @@ async function postToServer(api, body) {
   }
   if (result?.ok !== true || !result.id) throw new Error(UNCONFIRMED);
   api.invalidateReadCache?.();
-  return {ok: true, id: result.id, savedOnServer: true};
+  return {ok: true, id: result.id, savedOnServer: true, ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
 }
 
 export async function commitAction(action, businessId, entityId, data) {

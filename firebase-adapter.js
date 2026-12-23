@@ -1212,7 +1212,7 @@
       const active = data.activo !== false;
       const fx = foreignAmount(data, data.montoEstimadoCentavos);
       // No se guarda en el plan: el panel reenvía el plan entero y repetiría un identificador ya usado.
-      const { operacionId, ...plan } = data;
+      const { operacionId, vistoEn, ...plan } = data;
       const operation = text(operacionId, 120);
       return saveWithEvent('cost_recurrents', id, { ...plan, recurrenteId: id, activo: active,
         ...(fx ? { montoEstimadoCentavos: fx.dopCentavos, monedaOriginal: fx.monedaOriginal,

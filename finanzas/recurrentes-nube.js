@@ -2,8 +2,8 @@
 // teléfono sigue lo que el servidor tiene. Puro: recibe almacén, planes y la función que envía. Solo la definición se comparte;
 // los períodos emparejados se calculan en cada teléfono.
 // Nada se da por guardado hasta que el servidor confirma: mientras tanto el cambio espera en una cola del teléfono, por usuario y sucursal.
-import { crearCola } from './inventario-cola.js?v=36.05';
-import { FRECUENCIA_TXT } from './recurrentes-ui.js?v=36.05';
+import { crearCola } from './inventario-cola.js?v=36.06';
+import { FRECUENCIA_TXT } from './recurrentes-ui.js?v=36.06';
 
 const MAX_COLA = 200;
 const PLAZO_MS = 20000;
@@ -24,7 +24,22 @@ const idPlan = p => String(p?.id || p?.recurrenteId || '');
 const activo = p => p.activo !== false && p.activo !== 0;
 const enPausa = p => !activo(p) && p.pausado === true;
 const quitado = p => !activo(p) && !enPausa(p);
-const diaDe = p => { const d = Number(p.diaMes1 ?? p.dia_mes_1); return Number.isInteger(d) && d >= 1 && d <= 31 ? d : null; };
+const diaValido = v => { const d = Number(v); return Number.isInteger(d) && d >= 1 && d <= 31 ? d : null; };
+const segundoDia = d => (d + 15 > 31 ? d - 15 : d + 15);
+// El día del plan vale si, recortado al mes, es el de su próxima fecha. Si no, manda la fecha: la Caja guarda 15 de relleno.
+function diaDe(p) {
+  const d = diaValido(p.diaMes1 ?? p.dia_mes_1), m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(p.proximaFecha || p.proxima_fecha || ''));
+  if (!d || !m) return d;
+  const fin = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate(), dias = p.frecuencia === 'quincenal' ? [d, diaValido(p.diaMes2 ?? p.dia_mes_2) || segundoDia(d)] : [d];
+  return dias.some(x => Math.min(x, fin) === +m[3]) ? d : diaValido(m[3]) || d;
+}
+// La versión del plan que muestra el teléfono: si otro lo cambia antes de que llegue lo de aquí, el servidor lo rechaza en vez de pisarlo.
+function versionDe(p) {
+  const v = p?.updated_at;
+  if (v == null || v === '') return null;
+  const ms = typeof v.toDate === 'function' ? v.toDate().getTime() : typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
+}
 const mismoDato = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const enviando = e => e.intentado === true || e.intentos > 0;
 
@@ -92,17 +107,18 @@ function datosDe(item, { plan = {}, rid, id, op, hoy, proximo }) {
   const { id: _local, nubeId: _nube, pausado, conciliarId: _paso, ...definicion } = item;
   const quita = op === 'quitar', semanal = item.frecuencia === 'semanal', dia = semanal ? null : item.diaEsperado;
   const enPesos = (item.moneda || 'DOP') === 'DOP', previo = Number(plan.montoEstimadoCentavos ?? plan.monto_estimado_centavos ?? 0);
-  const fecha = plan.proximaFecha || plan.proxima_fecha, diaPlan = plan.definicion?.diaEsperado ?? diaDe(plan);
+  const fecha = plan.proximaFecha || plan.proxima_fecha, visto = definicionDe(plan);
+  const mismoDia = (visto?.frecuencia ?? plan.frecuencia) === item.frecuencia && (visto ? visto.diaEsperado : diaDe(plan)) === item.diaEsperado;
   // Un vencimiento sin pagar no se esconde: la fecha solo cambia si cambió el día o la frecuencia, o al reanudar después de vencida.
   const vencioEnPausa = enPausa(plan) && String(fecha).slice(0, 10) < hoy;
-  const mismaFecha = fecha && (quita || pausado === true || (!vencioEnPausa && plan.frecuencia === item.frecuencia && diaPlan === item.diaEsperado));
+  const mismaFecha = fecha && (quita || (mismoDia && (pausado === true || !vencioEnPausa)));
   return {
     requestId: rid, operacionId: rid, recurrenteId: id, nombre: item.nombre, descripcion: plan.descripcion || item.nombre,
     categoriaId: plan.categoriaId || plan.categoria_id || 'recon-cat-otros', categoria: plan.categoria || 'Costos', acreedor: plan.acreedor || null,
     // Un monto en dólares no se pasa a pesos sin tasa: queda en la definición y el estimado conserva lo que hubiera.
     montoEstimadoCentavos: enPesos ? item.montoCentavos ?? item.montoMaxCentavos : previo, montoVariable: !enPesos || item.montoCentavos == null,
     frecuencia: item.frecuencia, intervaloDias: null, diaMes1: dia,
-    diaMes2: item.frecuencia === 'quincenal' ? (dia + 15 > 31 ? dia - 15 : dia + 15) : null,
+    diaMes2: item.frecuencia === 'quincenal' ? segundoDia(dia) : null,
     proximaFecha: mismaFecha ? fecha : proximo(item) || fecha || hoy, metodoPago: plan.metodoPago || plan.metodo_pago || 'transferencia', nota: plan.nota || null,
     // Se escriben siempre todas las marcas: el servidor mezcla y no borra las anteriores.
     activo: !quita && pausado !== true, pausado: !quita && pausado === true, estado: quita ? 'eliminado' : pausado ? 'en_pausa' : 'activo',
@@ -134,7 +150,10 @@ export function cambia(ctx, rid, fn) {
   const olvida = () => { for (const e of sobran) cola.quita(e.requestId); };
   if (op === 'quitar' && nuevo) { olvida(); return { res, enviar: false, rid }; }
   const conId = { ...despues, items: despues.items.map(x => (x.id === item.id ? { ...x, nubeId: id } : x)) };
-  const cuerpo = { recurrenteId: id, datos: datosDe(item, { plan, rid, id, op, hoy: ctx.hoy, proximo: ctx.proximo }) };
+  // Detrás de un envío propio que aún viaja, lo visto es ese envío; al reemplazar uno sin enviar o rechazado, sigue siendo lo que aquel vio.
+  const delante = previas.filter(e => e.estado !== 'rechazada' && enviando(e)).at(-1);
+  const vistoEn = delante ? delante.requestId : sobran.length ? sobran[0].cuerpo.datos.vistoEn : versionDe(plan);
+  const cuerpo = { recurrenteId: id, datos: { ...datosDe(item, { plan, rid, id, op, hoy: ctx.hoy, proximo: ctx.proximo }), ...(vistoEn === undefined ? {} : { vistoEn }) } };
   if (!store.guardar(conId) || !cola.agrega({ requestId: rid, cuerpo, nombre: item.nombre, op, nuevo, reemplaza: sobran.flatMap(e => [e.requestId, ...(e.reemplaza || [])]) })) { store.guardar(antes); return { error: SIN_ESPACIO }; }
   olvida();
   return { res, enviar: true, rid };

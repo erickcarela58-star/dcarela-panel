@@ -707,6 +707,7 @@ body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un so
 .fact-rows .cents{font-size:.78em;color:var(--tx-3)}
 .fact-rows .is-credit dd{color:var(--neg)}
 .fact-rows .is-warn dt,.fact-rows .is-warn dd{color:var(--warn)}
+.fact-rows .fact-suma dt,.fact-rows .fact-suma dd{font-weight:700}
 .fact-note{margin:var(--s4) 0 0;font-size:12.5px;line-height:1.5;color:var(--tx-3)}
 .fact-skel{animation:skel 1.5s ease-in-out infinite}
 .fact-skel .sk{border-radius:7px;color:transparent;background:rgba(var(--glow),.09)}
