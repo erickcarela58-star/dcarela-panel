@@ -1,8 +1,8 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.07';
-import { loadFacturadorSales } from './data-source.js?v=36.07';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.07';
-import { cutAttachments } from './cut-attachments.js?v=36.07';
-import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.07';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.09';
+import { loadFacturadorSales } from './data-source.js?v=36.09';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.09';
+import { cutAttachments } from './cut-attachments.js?v=36.09';
+import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.09';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -11,7 +11,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=36.07';
+} from './apple-motion.mjs?v=36.09';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -1028,7 +1028,7 @@ function syncCutModalAccess() {
 
 function cutConnectionKey() {
   const snap=appSnapshot();
-  return [cutActionsAllowed(),snap.canReviewPosCuts===true,snap.state?.cutFiles===true,
+  return [cutActionsAllowed(),snap.canReviewPosCuts===true,...(snap.enCola?['cola',snap.cortesEnEspera.size]:[]),snap.state?.cutFiles===true,
     Boolean(uiState.data?.inboxFromCopy || snap.state?.copyAt),Boolean(uiState.error)].join(':');
 }
 
@@ -2350,7 +2350,7 @@ function renderModalRoot() {
   const cutActions = isCutModal && cutActionsAllowed();
   const copyAt = data.inboxCopyAt || snap.state?.copyAt || null;
   const inboxFromCopy = data.inboxFromCopy || Boolean(copyAt);
-  const canReviewPos = snap.canReviewPosCuts && !inboxFromCopy && !uiState.error;
+  const canReviewPos = snap.canReviewPosCuts && (!inboxFromCopy || snap.enCola) && !uiState.error;
   const showCutFiles = uiState.mode==='live' && snap.state?.cutFiles===true;
 
   if (type === 'alerts-hub') {
@@ -2389,8 +2389,8 @@ function renderModalRoot() {
     titleText = 'Cortes de Caja';
     titleHtml = `${ae('🧾', 18)} <span>Cortes de Caja</span>`;
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los cierres: ${esc(uiState.error)}</div>` : ''}
-      <div class="notice" role="status">${canReviewPos ? 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.' : (inboxFromCopy ? 'Copia de Finanzas · solo lectura.' : 'Solo lectura. Los cortes se pueden consultar aquí.')}</div>
-      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos, showCutFiles })}
+      <div class="notice" role="status">${canReviewPos ? (inboxFromCopy ? 'Puede validar cortes de turno: quedan pendientes de confirmar.' : 'Puede validar cortes de turno. Se conservan las diferencias registradas por Caja.') : (inboxFromCopy ? 'Copia de Finanzas · solo lectura.' : 'Solo lectura. Los cortes se pueden consultar aquí.')}</div>
+      ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos, showCutFiles, ...(snap.enCola && inboxFromCopy ? { enEspera: snap.cortesEnEspera } : {}) })}
       ${financeTotalsHtml(data.financeTotals,snap.business,{esc,money:fmtMoney})}${reviewedCutsHtml(data,showCutFiles)}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
     titleText = 'Confirmación de Cortes';
@@ -2868,15 +2868,17 @@ function bindModalEvents(root, payload) {
   }
   root.querySelectorAll('[data-pos-cut-review]').forEach(btn=>{
     btn.onclick=async()=>{
-      if(!appSnapshot().canReviewPosCuts||uiState.data?.inboxFromCopy||uiState.error||btn.disabled)return;
+      const snap=appSnapshot(),enCola=snap.enCola&&uiState.data?.inboxFromCopy;
+      if(!snap.canReviewPosCuts||uiState.data?.inboxFromCopy&&!enCola||uiState.error||btn.disabled)return;
       const cut=uiState.data?.cuts.find(row=>row.id===btn.dataset.posCutReview);
       if(!cut||cut.kind!=='pos_cut')return;
       btn.disabled=true;
       try{
-        const res=await apiCall({action:'pwaReviewPosCut',id:cut.id,observed_updated_at:cut.updatedAt,
+        const res=await (enCola?snap.anotaEnCola:apiCall)({action:'pwaReviewPosCut',...(enCola?{sucursal_de_trabajo:snap.business}:{}),id:cut.id,observed_updated_at:cut.updatedAt,
           observed_expected_centavos:cut.systemCentavos,observed_counted_centavos:cut.reportedCentavos,
           acknowledge_difference:cut.differenceCentavos!==0});
         if(!res?.ok)throw new Error('El servidor no confirmó la revisión.');
+        if(res.queued){showToast('Revisión anotada. Queda pendiente de confirmar.');renderModalRoot();return;}
         cut.status=res.status;
         uiState.resolvedCuts.set(cut.id, {status:res.status, at:Date.now()});
         showToast(res.status==='validated_with_difference'?'Corte validado con diferencia.':'Corte validado.');
@@ -3678,7 +3680,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=36.07';
+    sc.src = './v35-26-category-emojis.js?v=36.09';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

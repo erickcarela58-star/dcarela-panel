@@ -2,9 +2,9 @@
 // La PWA CUENTA y MUESTRA; el restablecimiento (los ajustes) se aplica SOLO en la Caja, con vista previa y confirmación del dueño.
 // Aquí nada escribe existencias: cada captura viaja como trabajo (`conteo_captura`) y la Caja la guarda en su sesión de conteo.
 // HTML puro (probable sin DOM) + `crearConteo` (controlador que `inventario.js` suma a sus acciones data-iv). Sin claves, sin datos reales.
-import * as C from './inventario-core.js?v=36.07';
-import { crearColaConteo, crearVistaConteo, sesionesConCola } from './inventario-cola.js?v=36.07';
-import { esc, ico, boton, plural, esqueleto, marcoHoja, campoTexto, pill, barra } from './inventario-ui.js?v=36.07';
+import * as C from './inventario-core.js?v=36.09';
+import { crearColaConteo, crearVistaConteo, sesionesConCola } from './inventario-cola.js?v=36.09';
+import { esc, ico, boton, plural, esqueleto, marcoHoja, campoTexto, pill, barra } from './inventario-ui.js?v=36.09';
 
 const FILTROS = [['pendientes', 'Por contar'], ['contados', 'Contados'], ['todos', 'Todos']];
 const PASO_LISTA = 60;

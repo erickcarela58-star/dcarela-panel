@@ -16,13 +16,19 @@ let localWritesEnabled = false;
 let localPosCutReviewEnabled = false;
 let localRegisterEnabled = false;
 let localRecurringEnabled = false;
+let localQueueEnabled = false;
 let availabilitySerial = 0;
-export const canReviewPosCuts = () => isLive && isOfficialFinance() && localPosCutReviewEnabled;
+let localPendientesEnabled = false;
+// Pagar una cuota y mover un vencimiento: la entrada anuncia que deja pasar `pwaFinancePendientes`. Si guarda o solo ensaya lo dice `estado`.
+export const canUsePendientes = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localPendientesEnabled;
+// Sin conexión completa, la entrada guarda el registro y lo confirma después (`financeQueue` en /healthz).
+export const canQueue = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localQueueEnabled;
+export const canReviewPosCuts = () => isLive && isOfficialFinance() && (localPosCutReviewEnabled || localQueueEnabled);
 export const canRegister = () => isLive && (isIsolatedEmulator() ||
   isOfficialFinance() && (!window.DCARELA_NUBE_URL || localWritesEnabled));
 // Antes del corte completo SERVICIOS puede anunciar que acepta solo gastos, ingresos y transferencias de Central.
 // No cambia canRegister(): lo demás sigue en solo lectura.
-export const canRegisterOnServer = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localRegisterEnabled;
+export const canRegisterOnServer = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && (localRegisterEnabled || localQueueEnabled);
 // Pagos recurrentes: SERVICIOS lo anuncia aparte (`financeRecurring`). Sin ese anuncio el cambio espera en el teléfono.
 const canSaveRecurringOnServer = () => isLive && isOfficialFinance() && Boolean(window.DCARELA_NUBE_URL) && localRecurringEnabled;
 export const canSaveRecurring = () => canRegister() || canSaveRecurringOnServer();
@@ -133,7 +139,7 @@ export function financeHealthKey(status) {
   if (!status || typeof status.primaryConnected !== 'boolean') return '';
   return JSON.stringify([status.primaryConnected, status.productionCutover === true, status.financeFiscalRead === true,
     status.financePosCutReview === true, status.financeCutFiles === true, status.financeLedgerReadAt || null,
-    status.financeCopy?.generatedAt || null, status.financeRegister === true, status.financeRecurring === true]);
+    status.financeCopy?.generatedAt || null, status.financeRegister === true, status.financeRecurring === true, ...(status.financeQueue === true ? [true] : []), ...(status.financeVentas === true ? ['ventas'] : []), ...(status.financePendientes === true ? ['pendientes'] : [])]);
 }
 
 export async function getFinanceAvailability(status) {
@@ -144,20 +150,24 @@ export async function getFinanceAvailability(status) {
   localPosCutReviewEnabled = false;
   localRegisterEnabled = false;
   localRecurringEnabled = false;
+  localQueueEnabled = false;
+  localPendientesEnabled = false;
   try {
     if (status === undefined) status = await readFinanceHealth();
     if (!financeHealthKey(status)) return unavailable;
     const cutFiles = status.financeCutFiles === true;
+    const queue = {...(status.financeQueue === true ? {queue:true} : {}), ...(status.financeVentas === true ? {ventas:true} : {})};
     const connected = status.primaryConnected === true;
     const ledgerReadAt = typeof status.financeLedgerReadAt === 'string' && Number.isFinite(Date.parse(status.financeLedgerReadAt))
       ? status.financeLedgerReadAt : null;
     if (!connected) {
       const copyAt = status.financeCopy?.generatedAt;
       if (status.financeFiscalRead !== true || !ledgerReadAt || typeof copyAt !== 'string' || !Number.isFinite(Date.parse(copyAt))) {
-        return {fiscalOnly:false, ledgerReadAt:null, serverOffline:true};
+        return {fiscalOnly:false, ledgerReadAt:null, serverOffline:true, ...queue};
       }
       const sessionError = await matchSessionSource(true);
-      return {fiscalOnly:false, ledgerReadAt, copyAt, ...(cutFiles ? {cutFiles} : {}), ...(sessionError ? {sessionError} : {})};
+      if (serial === availabilitySerial) localQueueEnabled = status.financeQueue === true && !sessionError;
+      return {fiscalOnly:false, ledgerReadAt, copyAt, ...queue, ...(cutFiles ? {cutFiles} : {}), ...(sessionError ? {sessionError} : {})};
     }
     const sessionError = await matchSessionSource(false);
     if (sessionError) return {...unavailable,sessionError};
@@ -167,9 +177,10 @@ export async function getFinanceAvailability(status) {
       const beforeCutover = status.productionCutover === false && status.financeFiscalRead === true && Boolean(ledgerReadAt);
       localRegisterEnabled = status.financeRegister === true && beforeCutover;
       localRecurringEnabled = status.financeRecurring === true && beforeCutover;
+      localPendientesEnabled = status.financePendientes === true && beforeCutover;
     }
     if (status.productionCutover !== false || status.financeFiscalRead !== true) return unavailable;
-    return {fiscalOnly:!ledgerReadAt, ledgerReadAt, ...(cutFiles ? {cutFiles} : {})};
+    return {fiscalOnly:!ledgerReadAt, ledgerReadAt, ...queue, ...(cutFiles ? {cutFiles} : {})};
   } catch { return unavailable; }
 }
 
@@ -219,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.07');
+    const {fixture} = await import('./demo-data.js?v=36.09');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -340,7 +351,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.07');
+    const {fixture} = await import('./demo-data.js?v=36.09');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -407,6 +418,41 @@ export async function loadFiscalBookDownload(businessId, book, api = adapter()) 
 const UNCONFIRMED = 'No se pudo confirmar si se guardó. No cierres ni cambies nada: pulsa Guardar otra vez; así no se duplica.';
 const SERVER_ACTIONS = new Set(['fin.movement.create', 'fin.transfer.create', 'fin.account.reconcile']);
 
+async function queueCall(payload, ruta = 'cola') {
+  const user = window.DcarelaFirebase?.getCurrentUser?.();
+  if (!user?.getIdToken) throw new Error('La sesión venció. Entre otra vez.');
+  const envia = async token => fetch(new URL('/v1/finance/' + ruta, window.DCARELA_NUBE_URL), {method:'POST', cache:'no-store', redirect:'error',
+    headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  let response = await envia(await user.getIdToken());
+  if (response.status === 401) response = await envia(await user.getIdToken(true));
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok !== true) {
+    throw Object.assign(new Error(result.error || 'No se pudo comprobar lo pendiente.'), {status:response.status, code:result.code || ''});
+  }
+  return result;
+}
+// Historial de la Caja por mes: se lee siempre de la nube, con las PC encendidas o apagadas.
+export const readSales = (sucursal, mes) => queueCall(mes ? {op:'mes', sucursal, mes} : {op:'indice', sucursal}, 'ventas');
+export const readQueue = async () => (await queueCall({op:'lista'})).elementos;
+export const dismissQueued = id => queueCall({op:'leido', id});
+
+// Reintentar la misma acción repite su identificador: la cola la reconoce y no la guarda dos veces.
+const queueIds = new Map();
+export async function queueAction(body, copyAt = null) {
+  if (!canQueue()) throw new Error('Esta acción necesita conexión completa. No se guardó nada.');
+  const key = JSON.stringify(body), id = body.requestId || queueIds.get(key) || crypto.randomUUID();
+  queueIds.set(key, id);
+  let result;
+  try { result = await queueCall({op:'anota', id, body, visto:copyAt}); }
+  catch (error) {
+    if (error?.status >= 400 && error.status < 500) { queueIds.delete(key); throw error; }
+    throw new Error('No se pudo confirmar si se guardó. No cierre ni cambie nada: guarde otra vez; así no se duplica.');
+  }
+  queueIds.delete(key);
+  if (result.elemento?.estado === 'rechazado') throw Object.assign(new Error(result.elemento.motivo || 'No se aceptó.'), {status:409});
+  return {ok:true, id, queued:true, item:result.elemento};
+}
+
 async function registerOnServer(api, action, businessId, data) {
   const transfer = action === 'fin.transfer.create';
   if (businessId !== 'dcarela') throw new Error('El registro desde el teléfono solo está disponible para Central.');
@@ -423,6 +469,10 @@ async function registerOnServer(api, action, businessId, data) {
     : {...common, tipo: transfer ? 'transferencia' : data.tipo, cuentaId: transfer ? data.cuentaOrigenId : data.cuentaId,
       montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
       ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null})};
+  if (localQueueEnabled) {
+    if (body.tipo === 'conciliacion') throw Object.assign(new Error('Para conciliar una cuenta hace falta conexión completa: el saldo podría haber cambiado. No se guardó nada.'), {status:409});
+    return queueAction(body);
+  }
   return postToServer(api, body);
 }
 
@@ -445,6 +495,28 @@ async function postToServer(api, body) {
   if (result?.ok !== true || !result.id) throw new Error(UNCONFIRMED);
   api.invalidateReadCache?.();
   return {ok: true, id: result.id, savedOnServer: true, ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
+}
+
+// `pwaFinancePendientes`: cuerpo exacto y una sola lectura de la respuesta.
+// - 4xx con explicación, o la Caja ocupada: no quedó nada guardado.
+// - cualquier otro fallo, o una respuesta sin la forma del contrato: no se sabe. Se repite con el MISMO requestId y el MISMO cuerpo.
+export async function pendientesServidor(operacion, campos = {}, businessId = 'dcarela') {
+  if (!canUsePendientes() || businessId !== 'dcarela') throw Object.assign(new Error('Esto todavía no está disponible desde el teléfono.'), {definitivo:true, code:'apagado'});
+  const api = adapter(), escribe = operacion !== 'estado';
+  const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar el servidor.');
+  let r;
+  try {
+    r = await api.assistantRequest({action:'pwaFinancePendientes', operacion, sucursal_de_trabajo:businessId, ...campos});
+  } catch (error) {
+    if (error?.status >= 400 && error.status < 500 && ![408, 425, 429].includes(error.status)) throw Object.assign(error, {definitivo:true});
+    if (error?.status === 503 && ['ocupado', 'migration_in_progress'].includes(error.code)) throw Object.assign(error, {definitivo:true});
+    throw sinConfirmar();
+  }
+  if (r?.ok !== true || r.operacion !== operacion) throw sinConfirmar();
+  if (!escribe) return r;
+  if (r.id !== campos.requestId || typeof r.guardado !== 'boolean' || !r.resultado) throw sinConfirmar();
+  if (r.guardado) api.invalidateReadCache?.();
+  return r;
 }
 
 export async function commitAction(action, businessId, entityId, data) {

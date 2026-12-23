@@ -175,7 +175,7 @@ function cutTitle(cut) {
   return cut.turnoId ? 'Corte de turno' : String(cut.title || 'Corte');
 }
 
-function cutHtml(cut, { esc, money, allowPosReview = false, showCutFiles = false }) {
+function cutHtml(cut, { esc, money, allowPosReview = false, showCutFiles = false, enEspera = null }) {
   const amounts = [cut.systemCentavos, cut.reportedCentavos, cut.differenceCentavos];
   const complete = cut.amountsComplete === true && amounts.every(Number.isSafeInteger)
     && cut.reportedCentavos - cut.systemCentavos === cut.differenceCentavos;
@@ -192,7 +192,7 @@ function cutHtml(cut, { esc, money, allowPosReview = false, showCutFiles = false
   const when = [vf(cut.date), vh(cut.cutTime)].filter(Boolean).join(' · ') || 'Sin fecha';
   const canReview = allowPosReview && complete && cut.kind === 'pos_cut' && cut.id
     && cut.updatedAt && ['pending_review','needs_review'].includes(cut.status);
-  const action = canReview ? `<button type="button" class="secondary-btn" data-pos-cut-review="${esc(cut.id)}">${cut.differenceCentavos ? 'Validar con diferencia' : 'Validar corte'}</button>` : '';
+  const action = enEspera?.has(cut.id) ? '<span class="soft-note">Revisión anotada · pendiente de confirmar</span>' : canReview ? `<button type="button" class="secondary-btn" data-pos-cut-review="${esc(cut.id)}">${cut.differenceCentavos ? 'Validar con diferencia' : 'Validar corte'}</button>` : '';
   const attachments = showCutFiles && cut.kind==='pos_cut' && cut.id
     ? `<button type="button" class="secondary-btn" data-cut-files="${esc(cut.id)}">Adjuntos</button>` : '';
   return cardHtml(cutTitle(cut), when, linesHtml(lines, esc) + (action || attachments ? `<div class="cut-files-actions">${action}${attachments}</div>` : ''), esc);
@@ -241,7 +241,7 @@ export function financeTotalsHtml(totals, businessId, {esc, money}) {
     + ' · Consulta del ' + formatWhen(totals.asOf), linesHtml(lines, esc), esc);
 }
 
-function receivedCutsHtml(data, fromCopy, {esc, money}) {
+function receivedCutsHtml(data, fromCopy, {esc, money, enEspera}) {
   if (!data?.recentCuts?.length) return '';
   const checked = data.cutProjectionChecked === true;
   let cuts = data.recentCuts.filter(cut => cut.review_state === 'awaiting_projection');
@@ -254,7 +254,7 @@ function receivedCutsHtml(data, fromCopy, {esc, money}) {
   }
   if (!cuts.length) return '';
   const title = checked ? 'Recibidos de Caja · esperando revisión' : 'Cierres posteriores al listado de revisión';
-  const note = fromCopy ? 'La revisión estará disponible cuando vuelva SERVICIOS y el cierre tenga ficha.'
+  const note = fromCopy && enEspera ? 'Podrá revisarlo cuando vuelva la conexión completa y aparezca su ficha.' : fromCopy ? 'La revisión estará disponible cuando vuelva SERVICIOS y el cierre tenga ficha.'
     : 'Caja ya envió el cierre. Podrá revisarlo cuando aparezca su ficha.';
   const rows = cuts.map(cut => {
     const code = cut.report_code ? ' · ' + cut.report_code : '';
@@ -275,7 +275,7 @@ export function renderPendingCutsHtml(data, {fromCopy = data?.inboxFromCopy, ...
     return sectionHtml(title, noteHtml('El detalle de los cortes todavía no está disponible.')) + received;
   }
   if (!cuts.length) return received || sectionHtml(title, noteHtml(fromCopy ? 'La copia no contiene cortes por revisar.' : 'No hay cortes por revisar en esta lectura.'));
-  const safeDeps = fromCopy ? {...deps, allowPosReview: false} : deps;
+  const safeDeps = fromCopy && !deps.enEspera ? {...deps, allowPosReview: false} : deps;
   return sectionHtml(`${title} (${cuts.length})`, cuts.map(cut => cutHtml(cut, safeDeps)).join('')) + received;
 }
 

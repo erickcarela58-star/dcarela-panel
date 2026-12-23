@@ -6,7 +6,7 @@
 // Contrato 2: también hay sesiones de conteo (con una en revisión con diferencias y otra contando), un reporte FICTICIO de «ventas sin descontar»
 // y contexto por producto con una «IA» determinista (no es IA: devuelve siempre la misma propuesta para poder ver y probar el recorrido).
 // Nada de esto toca existencias: igual que en el servidor real, restablecer es cosa de la Caja.
-import { esDecimal, cmp, suma, aEscala, normaDecimal, valorEnCentavos, esIdPeticion, coincide, ordena } from './inventario-core.js?v=36.07';
+import { esDecimal, cmp, suma, aEscala, normaDecimal, valorEnCentavos, esIdPeticion, coincide, ordena } from './inventario-core.js?v=36.09';
 
 const PAGINA = 50;
 const CATALOGO = [

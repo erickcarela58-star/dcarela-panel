@@ -2,8 +2,8 @@
 // teléfono sigue lo que el servidor tiene. Puro: recibe almacén, planes y la función que envía. Solo la definición se comparte;
 // los períodos emparejados se calculan en cada teléfono.
 // Nada se da por guardado hasta que el servidor confirma: mientras tanto el cambio espera en una cola del teléfono, por usuario y sucursal.
-import { crearCola } from './inventario-cola.js?v=36.07';
-import { FRECUENCIA_TXT } from './recurrentes-ui.js?v=36.07';
+import { crearCola } from './inventario-cola.js?v=36.09';
+import { FRECUENCIA_TXT } from './recurrentes-ui.js?v=36.09';
 
 const MAX_COLA = 200;
 const PLAZO_MS = 20000;

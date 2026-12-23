@@ -4,7 +4,7 @@
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Cobros por confirmar» (antes «Por confirmar») son ventas de la Caja cobradas por
 // transferencia de otro banco: NADA que ver con las compras de tarjeta; esas, si no se descontaron solas, están en «Pendientes» con su motivo.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.07';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.09';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -295,7 +295,7 @@ export function crea({ pedir, contexto = () => ({}) }) {
   }
   async function conRecarga(fn, ok) {
     estado.error = null; estado.mensaje = null;
-    try { await fn(); estado.mensaje = ok; estado.abierto = null; estado.prueba = null; } catch (e) { falla(e); return; }
+    try { const r = await fn(); estado.mensaje = r?.queued ? 'Anotado. Queda pendiente de confirmar; no lo repita.' : ok; estado.abierto = null; estado.prueba = null; } catch (e) { falla(e); return; }
     await cargar();
   }
   const movimiento = id => [...(estado.data?.pendientes || []), ...(estado.data?.sin_reconocer || [])].find(m => m.id === id);

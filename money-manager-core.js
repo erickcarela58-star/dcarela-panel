@@ -645,15 +645,18 @@
     const materializedRecurringKeys = new Set(costObligations.flatMap(item => {
       const recurringId = text(item?.recurrenteId || item?.recurrente_id);
       const due = financeCore.businessDay(item?.venceEn || item?.vence_en || item?.fechaVencimiento || "");
-      return [text(item?.periodoClave || item?.periodo_clave), recurringId && due ? `${recurringId}:${due}` : ""];
+      // Una fecha movida desde el teléfono guarda la original: el plan de esa cuota no vuelve como otra deuda.
+      const original = financeCore.businessDay(item?.venceOriginal || "");
+      return [text(item?.periodoClave || item?.periodo_clave), recurringId && due ? `${recurringId}:${due}` : "",
+        recurringId && original ? `${recurringId}:${original}` : ""];
     }).filter(Boolean));
     // Algunas facturas anteriores no guardaron recurrenteId. El mismo concepto
     // y vencimiento ya materializados representan esa cuota, incluso si fue
     // pagada parcialmente. No se infiere un pago ni se modifica su saldo.
-    const materializedNames = new Set(costObligations.map(item => {
+    const materializedNames = new Set(costObligations.flatMap(item => {
       const name = lower(item?.concepto || item?.descripcion).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
-      const due = financeCore.businessDay(item?.venceEn || item?.vence_en || item?.fechaVencimiento || "");
-      return name && due ? `${name}|${due}` : "";
+      return [item?.venceEn || item?.vence_en || item?.fechaVencimiento, item?.venceOriginal]
+        .map(d => financeCore.businessDay(d || "")).map(due => name && due ? `${name}|${due}` : "");
     }).filter(Boolean));
     const planned = costRecurrents.map(plannedObligation).filter(item => {
       if (!item.active || !item.due || item.periodAmount <= 0) return false;
@@ -664,6 +667,11 @@
     });
     const dedupedActive = deduplicateObligationItems([...native, ...legacy, ...planned].filter(item => item.active));
     const activeMovs = Array.isArray(movements) ? movements : [];
+    // El gasto con que se pagó una cuota desde el teléfono ya corrió su fecha: no tapa la siguiente por parecido.
+    // Si ese pago se deshizo, tampoco: la cuota volvió a deberse.
+    const usadosEnCuotas = new Set(commitmentPayments.filter(p => p?.vencimiento_pagado)
+      .map(p => text(p.movimiento_id || p.movimiento_revertido)).filter(Boolean));
+    const movsQueCubren = usadosEnCuotas.size ? activeMovs.filter(m => !usadosEnCuotas.has(text(m?.id))) : activeMovs;
     const paidObligationMonthKeys = new Set(
       costObligations
         .filter(o => ["pagada", "pagado"].includes(lower(o?.estado)) || Number(o?.saldoCentavos ?? o?.saldo_centavos) === 0)
@@ -713,7 +721,7 @@
       const links = linkedPaymentsForCommitment(item, {
         commitmentPayments: [],
         costPayments: [],
-        movements: activeMovs,
+        movements: movsQueCubren,
         costObligations,
       });
       if (!links.length) return true;
