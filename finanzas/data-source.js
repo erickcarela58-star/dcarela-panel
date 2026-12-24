@@ -230,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.10');
+    const {fixture} = await import('./demo-data.js?v=36.11');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -351,7 +351,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.10');
+    const {fixture} = await import('./demo-data.js?v=36.11');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -497,8 +497,8 @@ async function postToServer(api, body) {
   return {ok: true, id: result.id, savedOnServer: true, ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
 }
 
-// `pwaFinancePendientes`: cuerpo exacto y una sola lectura de la respuesta.
-// - 4xx con explicación, o la Caja ocupada: no quedó nada guardado.
+// `pwaFinancePendientes`: cuerpo exacto (ni un campo de más) y una sola lectura de la respuesta. Quien llama decide por `code` y por estas marcas:
+// - definitivo: no quedó nada guardado (4xx con explicación, la Caja ocupada o la entrada no lo dejó pasar).
 // - cualquier otro fallo, o una respuesta sin la forma del contrato: no se sabe. Se repite con el MISMO requestId y el MISMO cuerpo.
 export async function pendientesServidor(operacion, campos = {}, businessId = 'dcarela') {
   if (!canUsePendientes() || businessId !== 'dcarela') throw Object.assign(new Error('Esto todavía no está disponible desde el teléfono.'), {definitivo:true, code:'apagado'});
@@ -514,7 +514,7 @@ export async function pendientesServidor(operacion, campos = {}, businessId = 'd
   }
   if (r?.ok !== true || r.operacion !== operacion) throw sinConfirmar();
   if (!escribe) return r;
-  if (r.id !== campos.requestId || typeof r.guardado !== 'boolean' || !r.resultado) throw sinConfirmar();
+  if (r.id !== campos.requestId || typeof r.guardado !== 'boolean' || (r.modo !== undefined && r.modo !== (r.guardado ? 'guardado' : 'ensayo')) || !r.resultado) throw sinConfirmar();
   if (r.guardado) api.invalidateReadCache?.();
   return r;
 }

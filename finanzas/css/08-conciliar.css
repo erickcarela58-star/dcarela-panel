@@ -32,6 +32,7 @@
 .cl-fila[data-cl-tono="warn"] .cl-estado{color:var(--warn)}
 .cl-fila[data-estado="omitido"] .cl-que b{color:var(--tx-3);text-decoration:line-through}
 .cl-cuerpo{padding-left:40px}
+.cl-cuerpo.is-raso{padding-left:0}
 .cl-detalle{margin:var(--s2) 0 0;font-size:14.5px;line-height:1.45;color:var(--tx-2);overflow-wrap:anywhere}
 .cl-resultado{margin:var(--s2) 0 0;font-size:14px;line-height:1.45;color:var(--tx)}
 .cl-aviso{margin:var(--s2) 0 0;font-size:13.5px;line-height:1.45;color:var(--tx-2)}

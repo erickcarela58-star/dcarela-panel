@@ -3,12 +3,12 @@
 // claves y devuelve una PROPUESTA) → aquí el dueño la revisa línea por línea y confirma → recién entonces la Caja registra el movimiento.
 // Esta pantalla no escribe inventario por su cuenta ni infiere nada: leer una foto solo propone. Sin claves, sin datos reales.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-iv (no choca con data-do de la app).
-import * as C from './inventario-core.js?v=36.10';
-import { crearCola } from './inventario-cola.js?v=36.10';
-import { MAX_FOTOS, huellaDeBlob } from './inventario-foto.js?v=36.10';
-import { esc, ico, datos, boton, plural, esqueleto, marcoHoja, campoTexto, pill } from './inventario-ui.js?v=36.10';
-import { crearConteo, htmlPantallaConteo, htmlHojaConteo, htmlHojaConteoNuevo, htmlHojaReporte, htmlResultadosConteo, htmlTarjetaReporte, categoriasConocidas, visiblesConteo } from './inventario-conteo.js?v=36.10';
-import { crearContexto, htmlHojaContexto, htmlHojaContextoIa, htmlPropuestaContexto, htmlConfirmaPieCtx, htmlResultadosCtx } from './inventario-contexto.js?v=36.10';
+import * as C from './inventario-core.js?v=36.11';
+import { crearCola } from './inventario-cola.js?v=36.11';
+import { MAX_FOTOS, huellaDeBlob } from './inventario-foto.js?v=36.11';
+import { esc, ico, datos, boton, plural, esqueleto, marcoHoja, campoTexto, pill } from './inventario-ui.js?v=36.11';
+import { crearConteo, htmlPantallaConteo, htmlHojaConteo, htmlHojaConteoNuevo, htmlHojaReporte, htmlResultadosConteo, htmlTarjetaReporte, categoriasConocidas, visiblesConteo } from './inventario-conteo.js?v=36.11';
+import { crearContexto, htmlHojaContexto, htmlHojaContextoIa, htmlPropuestaContexto, htmlConfirmaPieCtx, htmlResultadosCtx } from './inventario-contexto.js?v=36.11';
 
 const TONO_ESTADO = { agotado: ['Agotado', 'neg'], bajo: ['Bajo mínimo', 'warn'], ok: ['', ''] };
 const PASOS_FOTO = [['recibido', 'Enviada'], ['leyendo', 'Leyendo'], ['propuesta', 'Propuesta'], ['confirmado', 'Confirmada'], ['aplicado', 'Registrada']];

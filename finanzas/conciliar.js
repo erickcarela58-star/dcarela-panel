@@ -2,9 +2,11 @@
 // SIN IA y sin salir del teléfono para entenderlo. Vista previa editable renglón por renglón; nada se guarda hasta tocar «Aplicar».
 // - Interruptor «Guardar de verdad» APAGADO de fábrica: apagado solo ensaya y dice qué haría.
 // - Solo usa las escrituras que ya existen (Registrar movimiento, Compromisos, Bancos, Pagos recurrentes, Cuadrar): llegan por `deps.envia`.
+// - Pendientes, cierre de recibos e historial (`pwaFinancePendientes`) solo se ofrecen si el servidor dice, al entrar y otra vez justo antes de
+//   guardar, que están disponibles. En ensayo o apagados, cada renglón queda como siempre y lo dice.
 // - Idempotente: cada renglón guarda su requestId y su envío EXACTO antes de mandarlo. Doble toque, recarga o corte de red: el reintento manda lo mismo.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-cl. Sin montos ni nombres en consola.
-import * as N from './conciliar-core.js?v=36.10';
+import * as N from './conciliar-core.js?v=36.11';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#ic-${id}"></use></svg>`;
@@ -14,6 +16,7 @@ const boton = (a, texto, clase = 'secondary-btn', datos = {}, extra = '') => `<b
 // Ejemplo inventado: ningún nombre ni monto es real.
 export const EJEMPLO = 'pagué ayer 4,000 a Ana de salario, pagué la luz 2,300, falta internet, quita el recurrente de agua, agrega ChatGPT como recurrente, tengo 800 más 300 más 75 sin contar la Caja';
 const SIN_CONFIRMAR = 'No se pudo confirmar si se guardó. Toque «Reintentar»: si ya se guardó, no se duplica.';
+const PRUEBA_CORTADA = 'No se pudo terminar la prueba. Tóquela otra vez.';
 export const FINALES = ['enviando', 'hecho', 'en_espera', 'no_llego', 'sin_confirmar', 'deshecho'];
 const EN_ESPERA = 'En espera: todavía no llegó al servidor. Se enviará solo.';
 const NO_LLEGO = 'No llegó al servidor. Revíselo en Pagos recurrentes.';
@@ -53,14 +56,18 @@ function htmlPregunta(q, i, r, ctx) {
 
 const campoForm = (r, c, etiqueta, tipo, valor, extra = '') => `<label class="field-label" for="cl-f-${r.id}-${c}">${etiqueta}</label><input class="field-control" id="cl-f-${r.id}-${c}" data-cl-in="campo" data-id="${esc(r.id)}" data-c="${c}" type="${tipo}" value="${esc(valor ?? '')}" ${extra}>`;
 const listaForm = (r, c, etiqueta, opciones, actual) => `<label class="field-label" for="cl-f-${r.id}-${c}">${etiqueta}</label><select class="field-select" id="cl-f-${r.id}-${c}" data-cl-in="campo" data-id="${esc(r.id)}" data-c="${c}">${opciones.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(actual ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-const montoTexto = c => (Number.isSafeInteger(c) ? `${String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${String(c % 100).padStart(2, '0')}` : '');
+const montoTexto = c => (Number.isSafeInteger(c) ? c < 0 ? '-' + montoTexto(-c) : `${String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${String(c % 100).padStart(2, '0')}` : '');
 function htmlEditar(r, ctx, error) {
   const c = r.campos, a = c.accion, cuerpo = [listaForm(r, 'accion', 'Qué hacer', [...(a ? [] : [['', 'Elija']]), ...N.ACCIONES], a || '')];
-  if (a !== 'cuadrar' && a !== 'nada') cuerpo.push(campoForm(r, 'concepto', 'Nombre', 'text', c.concepto, 'maxlength="80"'));
-  if (['pagar', 'pendiente', 'crear', 'cuadrar'].includes(a)) cuerpo.push(`<div class="cl-dos"><div>${campoForm(r, 'montoCentavos', 'Monto', 'text', montoTexto(c.montoCentavos), 'inputmode="decimal" autocomplete="off"')}</div><div>${listaForm(r, 'moneda', 'Moneda', [['DOP', 'Pesos'], ['USD', 'Dólares']], c.moneda)}</div></div>`);
+  if (!['cuadrar', 'trasladar', 'nada'].includes(a)) cuerpo.push(campoForm(r, 'concepto', 'Nombre', 'text', c.concepto, 'maxlength="80"'));
+  if (a === 'trasladar') cuerpo.push(campoForm(r, 'montoCentavos', 'Monto', 'text', montoTexto(c.montoCentavos), 'inputmode="decimal" autocomplete="off"'));
+  if (['pagar', 'pendiente', 'crear', 'cuadrar'].includes(a)) cuerpo.push(`<div class="cl-dos"><div>${campoForm(r, 'montoCentavos', 'Monto', 'text', montoTexto(c.montoCentavos), `inputmode="${a === 'cuadrar' ? 'text' : 'decimal'}" autocomplete="off"`)}</div><div>${listaForm(r, 'moneda', 'Moneda', [['DOP', 'Pesos'], ['USD', 'Dólares']], c.moneda)}</div></div>`);
   if (['pagar', 'pendiente'].includes(a) && c.moneda !== 'DOP') cuerpo.push(campoForm(r, 'pesosCentavos', 'En pesos fueron', 'text', montoTexto(c.pesosCentavos), 'inputmode="decimal" autocomplete="off"'));
   if (a === 'pagar') cuerpo.push(campoForm(r, 'fecha', 'Fecha del pago', 'date', c.fecha || ctx.diaLista || ctx.hoy, `max="${esc(ctx.hoy)}"`), `<label class="field-label" for="cl-f-${r.id}-cuentaId">Salió de</label><select class="field-select" id="cl-f-${r.id}-cuentaId" data-cl-in="campo" data-id="${esc(r.id)}" data-c="cuentaId">${optCuentas(ctx, c.cuentaId, 'Elija la cuenta')}</select>`,
-    listaForm(r, 'objetivo', 'Corresponde a', [['', 'Lo que reconozca la app'], ['suelto', 'Gasto suelto'], ...(c.objetivo === 'reparto' ? [['reparto', 'Repartido entre varios']] : []), ...ctx.compromisos.map(k => [k.id, `${k.nombre} · ${N.detalleCompromiso(k)}`])], c.objetivo || ''));
+    listaForm(r, 'objetivo', 'Corresponde a', [['', 'Lo que reconozca la app'], ['suelto', 'Gasto suelto'], ...(c.objetivo === 'reparto' ? [['reparto', 'Repartido entre varios']] : []), ...(c.objetivo === 'cierre' ? [['cierre', 'Varios recibos']] : []), ...ctx.compromisos.map(k => [k.id, `${k.nombre} · ${N.detalleCompromiso(k)}`])], c.objetivo || ''));
+  if (a === 'pagar' && (c.cierre || c.fuera?.length)) cuerpo.push(listaForm(r, 'cierre', 'Recibos que cierra', [['actual', c.cierre === 'no' ? 'Ninguno: solo el pago' : 'Los que eligió'], ['', 'Volver a elegir'], ...(c.cierre === 'no' ? [] : [['no', 'Ninguno: solo el pago']])], 'actual'));
+  if (a === 'pagar' && typeof c.comoGasto === 'boolean') cuerpo.push(listaForm(r, 'comoGasto', 'En los gastos de su mes', [['si', 'Sí cuenta'], ['no', 'No, solo queda anotado']], c.comoGasto ? 'si' : 'no'));
+  if (a === 'trasladar') cuerpo.push(campoForm(r, 'fecha', 'Fecha del pase', 'date', c.fecha || ctx.diaLista || ctx.hoy, `max="${esc(ctx.hoy)}"`), ...[['cuentaId', 'Salió de'], ['destinoId', 'Entró a']].map(([k, t]) => `<label class="field-label" for="cl-f-${r.id}-${k}">${t}</label><select class="field-select" id="cl-f-${r.id}-${k}" data-cl-in="campo" data-id="${esc(r.id)}" data-c="${k}">${optCuentas(ctx, c[k], 'Elija la cuenta')}</select>`));
   if (a === 'pendiente') cuerpo.push(campoForm(r, 'fecha', 'Vence', 'date', c.fecha || ''));
   if (a === 'cuadrar') cuerpo.push(`<label class="field-label" for="cl-f-${r.id}-cuentaId">Cuenta contada</label><select class="field-select" id="cl-f-${r.id}-cuentaId" data-cl-in="campo" data-id="${esc(r.id)}" data-c="cuentaId">${optCuentas(ctx, c.cuentaId, 'Elija la cuenta')}</select>`, listaForm(r, 'rotulo', 'Si falta efectivo, se anota como', [['', 'Lo que corresponda'], ['cambio', 'Gastos sin registrar del cambio de sistema'], ['otro', 'Cuadre corriente']], c.rotulo || ''));
   if (a === 'crear') cuerpo.push(`<div class="cl-dos"><div>${listaForm(r, 'frecuencia', 'Se cobra', [['mensual', 'Cada mes'], ['semanal', 'Cada semana'], ['quincenal', 'Cada quincena'], ['bimestral', 'Cada 2 meses'], ['trimestral', 'Cada 3 meses'], ['semestral', 'Cada 6 meses'], ['anual', 'Cada año']], c.frecuencia)}</div><div>${c.frecuencia === 'semanal' ? listaForm(r, 'dia', 'Día', [['', 'Elija'], ...N.DIAS_SEMANA.map((t, i) => [i, t])], c.dia ?? '') : campoForm(r, 'dia', 'Día del mes', 'text', c.dia ?? '', 'inputmode="numeric" maxlength="2"')}</div></div>`);
@@ -74,14 +81,14 @@ export function htmlFila(r, e, E, ctx) {
   const abierto = E.abierto === r.id && !fijo;
   const acciones = [];
   if (est === 'sin_confirmar') acciones.push(boton('reintenta', 'Reintentar', 'secondary-btn', { id: r.id }, E.ocupado ? ' disabled' : ''), boton('olvida', 'Ya lo revisé', 'text-link', { id: r.id }));
-  else if (est === 'hecho' || est === 'en_espera') { if (r.resultado?.deshacer && (r.resultado.deshacer.tipo !== 'movimiento' || ctx.puede.anular)) acciones.push(boton('deshace', 'Deshacer', 'text-link', { id: r.id }, E.ocupado ? ' disabled' : '')); }
-  else if (!fijo && est !== 'omitido' && !abierto) acciones.push(...(e.puedeOtro ? [boton('otro', 'No es el mismo', 'text-link', { id: r.id })] : []), boton('edita', 'Cambiar', 'text-link', { id: r.id }), boton('omite', 'Quitar', 'text-link', { id: r.id }));
+  else if (est === 'hecho' || est === 'en_espera') { if (r.resultado?.deshacer && (r.resultado.deshacer.tipo !== 'movimiento' || ctx.puede.anular)) acciones.push(boton('deshace', r.resultado.deshacer.tipo === 'cierre' ? 'Soltar los recibos' : 'Deshacer', 'text-link', { id: r.id }, E.ocupado ? ' disabled' : '')); }
+  else if (!fijo && est !== 'omitido' && !abierto) acciones.push(...(e.prueba ? [boton('prueba', 'Probar sin guardar', 'text-link', { id: r.id }, E.ocupado ? ' disabled' : '')] : []), ...(e.puedeOtro ? [boton('otro', 'No es el mismo', 'text-link', { id: r.id })] : []), boton('edita', 'Cambiar', 'text-link', { id: r.id }), boton('omite', 'Quitar', 'text-link', { id: r.id }));
   else if (est === 'omitido') acciones.push(boton('incluye', 'Devolver a la lista', 'text-link', { id: r.id }));
   const avisos = [...(r.fallo ? [`<div class="notice warning" role="alert">${esc(r.fallo)}</div>`] : []), ...(fijo ? [] : e.avisos.map(a => `<p class="cl-aviso">${esc(a)}</p>`))].join('');
   const dicho = r.resultado?.texto || (est === 'hecho' && r.resultado?.deshacer?.tipo === 'movimiento' && !ctx.puede.anular ? 'Para anularlo, hágalo en la Caja o el panel.' : '');
   const nota = (fijo || est === 'ensayo') && dicho ? `<p class="cl-resultado">${esc(dicho)}</p>` : '';
   return `<article class="cl-fila" data-fila="${esc(r.id)}" data-estado="${est}" data-cl-tono="${TONO[est]}">
-    <div class="cl-cab"><span class="cl-marca" aria-hidden="true">${ico(ICONO[est], 'sm')}</span><div class="cl-que"><b>${esc(titulo)}</b><span class="cl-estado">${esc(TEXTO[est])}</span></div>${monto ? `<strong class="cl-monto">${esc(N.dinero(monto.centavos, monto.moneda))}</strong>` : ''}</div>
+    <div class="cl-cab"><span class="cl-marca" aria-hidden="true">${ico(ICONO[est], 'sm')}</span><div class="cl-que"><b>${esc(titulo)}</b><span class="cl-estado">${esc((est === e.estado && e.etiqueta) || TEXTO[est])}</span></div>${monto ? `<strong class="cl-monto">${esc(N.dinero(monto.centavos, monto.moneda))}</strong>` : ''}</div>
     <div class="cl-cuerpo">${est === 'omitido' ? '' : `<p class="cl-detalle">${esc(detalle)}</p>`}${nota}${avisos}
       ${fijo || abierto || est === 'omitido' ? '' : e.preguntas.map((q, i) => htmlPregunta(q, i, r, ctx)).join('')}
       ${abierto ? htmlEditar(r, ctx, E.errorCampo) : ''}
@@ -95,22 +102,45 @@ function htmlCuentaTodos(evs, E, ctx, sugerida) {
   const ord = [...lst.filter(a => a.id === sugerida), ...lst.filter(a => a.id !== sugerida)];
   return `<section class="cl-todos" aria-label="Cuenta para todos los pagos"><p>¿Los ${faltan.length} pagos salieron de la misma cuenta?</p><div class="search-chips">${ord.map(a => boton('cuenta-todos', esc(a.nombre), 'chip', { cta: a.id })).join('')}</div></section>`;
 }
+function htmlGastoTodos(evs) {
+  const n = evs.filter(e => e.preguntas.some(q => q.campo === 'comoGasto')).length;
+  return n < 2 ? '' : `<section class="cl-todos" aria-label="Gastos de antes del cuadre"><p>¿Los ${n} pagos de antes del cuadre cuentan en los gastos de su mes? El saldo no cambia.</p><div class="search-chips">${boton('gasto-todos', 'Sí, todos', 'chip', { v: 'si' })}${boton('gasto-todos', 'No, solo anotarlos', 'chip', { v: 'no' })}</div></section>`;
+}
+// Qué ofrece hoy el servidor. Con el libro completo (`rama`) no hace falta: nada de esto pasa por ahí.
+function htmlServidor(E, ctx) {
+  if (ctx.puede.rama || !ctx.puede.servidor || ctx.demo) return '';
+  const p = E.pendientes, que = 'Crear pendientes, cerrar recibos y anotar gastos de antes del cuadre';
+  if (p.estado === 'ok' && p.modo === 'ensayo') return `<div class="notice" role="status">${que} está en ensayo: puede probarlo, pero el servidor no guarda nada. Lo demás funciona como siempre.</div>`;
+  if (p.estado === 'no') return `<div class="notice" role="status">${que} todavía no está disponible desde el teléfono. Lo demás funciona como siempre.</div>`;
+  if (p.estado === 'error') return `<div class="notice warning" role="status">No se pudo saber si el servidor permite crear pendientes o cerrar recibos: por ahora no se ofrecen. ${boton('lee-pendientes', 'Reintentar', 'text-link')}</div>`;
+  return '';
+}
+// Soltarlos escribe en el servidor: va con el mismo interruptor. Las cuotas pagadas usan la misma colección, pero se manejan en Compromisos.
+function htmlCierres(E, ctx) {
+  const lista = ctx.puede.rama || E.pendientes.modo !== 'guardado' ? [] : E.pendientes.cierres.filter(c => c.estado === 'activo' && !c.recibos.some(k => k.tipo === 'cuota')).slice(0, 5);
+  if (!lista.length) return '';
+  return `<div class="section-head"><h2>Recibos cerrados desde aquí</h2><small>${lista.length}</small></div><section class="card cl-pie">${htmlInterruptor(E)}</section><div class="card cl-lista">${lista.map(c => { const n = c.recibos.length, nombres = [...new Set(c.recibos.map(k => `«${k.concepto}»`))];
+    return `<article class="cl-fila"><div class="cl-cab"><div class="cl-que"><b>${plural(n, 'recibo', 'recibos')} con un pago</b><span class="cl-estado">${esc(c.pago.descripcion || 'Pago')} · ${esc(N.fechaCorta(c.pago.fecha))}</span></div><strong class="cl-monto">${esc(N.dinero(c.pago.monto_centavos))}</strong></div>
+      <div class="cl-cuerpo is-raso"><p class="cl-detalle">${esc(nombres.slice(0, 4).join(', '))}${nombres.length > 4 ? ` y ${nombres.length - 4} más` : ''}</p>
+      ${E.soltar === c.id ? '<p class="cl-aviso">Los recibos vuelven a quedar abiertos y el pago se conserva.</p>' : ''}<div class="cl-acciones">${E.soltar === c.id ? `${boton('suelta', 'Sí, soltarlos', 'secondary-btn', { id: c.id }, E.ocupado ? ' disabled' : '')}${boton('no-suelta', 'No', 'text-link')}` : boton('pide-soltar', 'Soltar los recibos', 'text-link', { id: c.id }, E.ocupado ? ' disabled' : '')}</div></div></article>`; }).join('')}</div>`;
+}
 function htmlSaldos(total) {
   if (!total.length) return '';
   return `<div class="section-head"><h2>Cómo quedarían sus cuentas</h2></div><div class="card cl-saldos">${total.map(t => `<div class="info-line"><span>${esc(t.nombre)}</span><strong>${t.antes === null ? 'Sin verificar' : `<small>${esc(N.dinero(t.antes, t.moneda))}</small><i aria-hidden="true">→</i><span class="sr-only">queda en </span>${esc(N.dinero(t.despues, t.moneda))}`}</strong></div>`).join('')}</div>`;
 }
+const htmlInterruptor = E => { const v = E.deVerdad; return `<div class="cl-interruptor"><div class="row-copy"><b id="cl-sw">Guardar de verdad</b><small>${v ? 'Encendido: al tocar «Aplicar» se guarda en sus cuentas.' : 'Apagado: solo ensaya y le dice qué haría. No guarda nada.'}</small></div><button class="switch ${v ? 'on' : ''}" type="button" role="switch" aria-checked="${v}" aria-labelledby="cl-sw" data-cl="interruptor"${E.ocupado ? ' disabled' : ''}><span></span></button></div>`; };
 function htmlPie(n, E, ctx) {
   const v = E.deVerdad;
   const txt = E.ocupado ? (v ? 'Guardando…' : 'Ensayando…') : `${v ? 'Aplicar' : 'Ensayar'} ${plural(n.listo, 'cambio', 'cambios')}`;
   const falta = n.elegir + n.no_entendi;
-  return `<section class="card cl-pie"><div class="cl-interruptor"><div class="row-copy"><b id="cl-sw">Guardar de verdad</b><small>${v ? 'Encendido: al tocar «Aplicar» se guarda en sus cuentas.' : 'Apagado: solo ensaya y le dice qué haría. No guarda nada.'}</small></div><button class="switch ${v ? 'on' : ''}" type="button" role="switch" aria-checked="${v}" aria-labelledby="cl-sw" data-cl="interruptor"${E.ocupado ? ' disabled' : ''}><span></span></button></div>
+  return `<section class="card cl-pie">${htmlInterruptor(E)}
     ${ctx.demo && v ? '<p class="cl-nota">En la demostración solo los pagos recurrentes se guardan, en este teléfono. Lo demás se ensaya.</p>' : ''}
     ${falta ? `<p class="cl-nota is-warn">${falta === 1 ? 'Hay 1 renglón que necesita' : `Hay ${falta} renglones que necesitan`} que usted elija. ${n.listo ? 'Puede aplicar los demás ahora.' : 'Resuélvalos para poder aplicar.'}</p>` : ''}
     ${boton('aplica', txt, 'primary-btn full', {}, !n.listo || E.ocupado ? ' disabled' : '')}</section>`;
 }
 export function htmlPantalla(E, evs, ctx, extra = {}) {
   const avisos = `${E.error ? `<div class="notice warning" role="alert">${esc(E.error)}</div>` : ''}${E.mensaje ? `<div class="notice ${E.mensajeTono || ''}" role="status">${esc(E.mensaje)}</div>` : ''}`;
-  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlTexto(E)}</div>`;
+  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlServidor(E, ctx)}${htmlTexto(E)}${htmlCierres(E, ctx)}</div>`;
   const vivos = evs.filter(e => { const r = E.renglones.find(x => x.id === e.id); return !bloqueado(r); }), n = N.cuenta(vivos);
   const hechos = E.renglones.filter(r => r.estado === 'hecho').length, dudas = E.renglones.filter(r => r.estado === 'sin_confirmar').length, espera = E.renglones.filter(r => r.estado === 'en_espera').length, perdidos = E.renglones.filter(r => r.estado === 'no_llego').length;
   const resumen = [[hechos, 'guardado', 'guardados', 'ok'], [espera, 'en espera', 'en espera', 'warn'], [perdidos, 'sin guardar', 'sin guardar', 'warn'], [dudas, 'sin confirmar', 'sin confirmar', 'warn'], [n.listo, 'listo', 'listos', 'ok'], [n.elegir + n.no_entendi, 'por elegir', 'por elegir', 'warn'], [n.ya_esta, 'ya está', 'ya están', ''], [n.no_disponible, 'no se puede aquí', 'no se pueden aquí', '']].filter(x => x[0]);
@@ -118,8 +148,8 @@ export function htmlPantalla(E, evs, ctx, extra = {}) {
   const vieja = E.creada && E.creada < ctx.hoy && vivos.some(e => ['listo', 'elegir'].includes(e.estado)) ? `<div class="notice" role="status">Esta lista es del ${esc(N.fechaCorta(E.creada))}. Los pagos sin fecha se anotan con ese día.</div>` : '';
   return `<div class="cl">${avisos}
     <section class="cl-resumen"><div class="cl-cuentas" role="status">${resumen.map(([k, uno, var_, t]) => `<span data-cl-tono="${t}"><b>${k}</b> ${k === 1 ? uno : var_}</span>`).join('')}</div>${boton('texto', 'Cambiar el texto', 'text-link', {}, E.ocupado ? ' disabled' : '')}</section>
-    ${E.recortado ? '<div class="notice warning" role="status">La lista era muy larga: se leyó solo la primera parte. Revise el final y péguelo aparte.</div>' : ''}${vieja}${banco}
-    ${htmlCuentaTodos(vivos, E, ctx, extra.ultimaCuenta)}
+    ${E.recortado ? '<div class="notice warning" role="status">La lista era muy larga: se leyó solo la primera parte. Revise el final y péguelo aparte.</div>' : ''}${vieja}${banco}${htmlServidor(E, ctx)}
+    ${htmlCuentaTodos(vivos, E, ctx, extra.ultimaCuenta)}${htmlGastoTodos(vivos)}
     <div class="card cl-lista">${E.renglones.map((r, i) => htmlFila(r, evs[i], E, ctx)).join('')}</div>
     ${htmlSaldos(N.efectoTotal(vivos, ctx))}
     ${vivos.some(e => e.estado !== 'omitido') ? htmlPie(n, E, ctx) : ''}
@@ -127,11 +157,11 @@ export function htmlPantalla(E, evs, ctx, extra = {}) {
 }
 
 // ============================================================ controlador (sin DOM)
-/* deps: { contexto(), leeBanco?(), recarga?(), envia(paso,{intentos}), deshace?(info,rid), preparaCuadre?(paso), almacen, clave, nuevoId(), enLinea(), ultimaCuenta?(), alCambiar?() } */
+/* deps: { contexto(), leeBanco?(), leePendientes?(), recarga?(), envia(paso,{intentos}), deshace?(info,rid), preparaCuadre?(paso), almacen, clave, nuevoId(), enLinea(), ultimaCuenta?(), alCambiar?() } */
 export function crea(deps) {
   const { contexto, almacen = null, clave = 'dcarela-conciliar-v1', nuevoId, enLinea = () => true } = deps;
   const avisa = () => deps.alCambiar?.();
-  const E = { texto: '', renglones: [], creada: null, recortado: false, abierto: null, errorCampo: null, deVerdad: false, ocupado: false, mensaje: null, mensajeTono: '', error: null, banco: { estado: deps.leeBanco ? 'sin_leer' : 'no', pendientes: [] }, aplicados: [], rev: 0, sello: null };
+  const E = { texto: '', renglones: [], creada: null, recortado: false, abierto: null, errorCampo: null, deVerdad: false, ocupado: false, mensaje: null, mensajeTono: '', error: null, banco: { estado: deps.leeBanco ? 'sin_leer' : 'no', pendientes: [] }, pendientes: { estado: deps.leePendientes ? 'sin_leer' : 'no', cierres: [] }, soltar: null, aplicados: [], rev: 0, sello: null };
 
   // ---- memoria del teléfono: la lista, sus decisiones y los envíos en curso sobreviven a cerrar la app
   const lee = k => { try { return JSON.parse(almacen?.getItem(k) || 'null'); } catch { return null; } };
@@ -145,6 +175,8 @@ export function crea(deps) {
     if (g?.v === 1 && Array.isArray(g.renglones)) {
       Object.assign(E, { texto: String(g.texto || ''), creada: g.creada || null, recortado: !!g.recortado, rev: g.rev || 0, sello: g.sello ?? null, renglones: g.renglones.filter(r => r?.id && r.frase && r.campos) });
       // Se cerró mientras guardaba: no se sabe si llegó. Se reintenta a mano con el mismo identificador.
+      // Si era una prueba en ensayo, no dejó nada: se puede probar otra vez, con el mismo identificador.
+      for (const r of E.renglones) if (r.envio?.prueba && ['enviando', 'sin_confirmar'].includes(r.estado)) { r.estado = 'rechazado'; r.fallo = PRUEBA_CORTADA; r.envio = { ...r.envio, rechazado: true }; }
       for (const r of E.renglones) if (r.estado === 'enviando') { r.estado = 'sin_confirmar'; r.fallo = 'La app se cerró mientras se guardaba. ' + SIN_CONFIRMAR; }
     }
     const a = lee(clave + ':aplicados'); E.aplicados = Array.isArray(a) ? a : [];
@@ -156,7 +188,10 @@ export function crea(deps) {
   const SEGUN_ENVIO = { guardado: ['hecho', ''], espera: ['en_espera', EN_ESPERA], rechazado: ['no_llego', NO_LLEGO], descartado: ['no_llego', NO_LLEGO] };
   const refresca = () => { for (const r of E.renglones) if (['en_espera', 'no_llego'].includes(r.estado)) { const [estado, texto] = SEGUN_ENVIO[deps.estadoEnvio?.(r.envio?.rid)] || [r.estado, r.resultado?.texto]; r.estado = estado; r.resultado = { ...r.resultado, texto }; if (estado === 'no_llego') E.mensaje = null; } };
   const ctx = () => { refresca(); const c = contexto(); const anulados = new Set(c.anulados || []); const sinConfirmar = E.renglones.filter(r => ['sin_confirmar', 'enviando'].includes(r.estado) && r.envio?.apunte).map(r => ({ ...r.envio.apunte, enDuda: true }));
-    return { ...c, cambioHecho: lee(clave + ':cambio') === true || (c.movimientos || []).some(m => N.esAjusteDelCambio(m.nota || '')), banco: E.banco, diaLista: E.creada && E.creada < c.hoy ? E.creada : c.hoy, aplicados: [...E.aplicados.filter(a => !anulados.has(a.id)), ...sinConfirmar],
+    const p = E.pendientes;
+    // Cuentas con algo sin confirmar: su cuadre espera (de un envío guardado por una versión anterior no se sabe cuál es: esperan todas).
+    const enDuda = E.renglones.filter(r => ['sin_confirmar', 'enviando'].includes(r.estado) && r.envio && r.envio.tipo !== 'cuadre').flatMap(r => r.envio.cuentas || c.cuentas.map(a => a.id));
+    return { ...c, enDuda, puede: { ...c.puede, pendientes: p.estado === 'ok' ? p : null }, pagosUsados: p.pagosUsados || [], cambioHecho: lee(clave + ':cambio') === true || (c.movimientos || []).some(m => N.esAjusteDelCambio(m.nota || '')), banco: E.banco, diaLista: E.creada && E.creada < c.hoy ? E.creada : c.hoy, aplicados: [...E.aplicados.filter(a => !anulados.has(a.id)), ...sinConfirmar],
       cargosEnCurso: E.renglones.filter(bloqueado).flatMap(r => (r.envio?.pasos || []).filter(p => p.via === 'banco').map(p => p.datos.id)) }; };
   const vacia = id => ({ id, estado: 'omitido', titulo: '', detalle: '', monto: null, preguntas: [], avisos: [], efectos: [], plan: null });
   // Los renglones ya enviados no se vuelven a evaluar (su propio pago ya está en el libro).
@@ -175,8 +210,15 @@ export function crea(deps) {
     avisa();
   }
 
+  // Lo que ofrece el servidor se pregunta, no se recuerda: ante la duda no se ofrece nada.
+  async function leePendientes() {
+    if (!deps.leePendientes) return;
+    try { E.pendientes = { cierres: [], ...await deps.leePendientes() }; } catch { E.pendientes = { estado: 'error', cierres: [] }; }
+    avisa();
+  }
+
   // ---- cambios del dueño en un renglón
-  const REINICIA = { accion: ['objetivo', 'igual', 'banco', 'confirmado', 'seguro', 'sobrante', 'pases'], concepto: ['objetivo', 'igual', 'banco', 'sobrante'], objetivo: ['sobrante'], montoCentavos: ['igual', 'banco', 'confirmado', 'seguro', 'sobrante'], moneda: ['igual', 'banco', 'pesosCentavos'], fecha: ['igual', 'banco'], frecuencia: ['dia'] };
+  const REINICIA = { accion: ['objetivo', 'destinoId', 'igual', 'banco', 'bancoVisto', 'confirmado', 'seguro', 'sobrante', 'pases', 'cierre', 'fuera', 'antes', 'comoGasto', 'duplicado'], concepto: ['objetivo', 'igual', 'banco', 'bancoVisto', 'sobrante', 'cierre', 'fuera', 'duplicado'], objetivo: ['sobrante', 'cierre', 'fuera'], montoCentavos: ['igual', 'banco', 'bancoVisto', 'confirmado', 'seguro', 'sobrante', 'cierre', 'duplicado'], moneda: ['igual', 'banco', 'pesosCentavos', 'cierre', 'duplicado'], fecha: ['igual', 'banco', 'antes', 'comoGasto', 'duplicado'], cuentaId: ['antes', 'comoGasto', 'duplicado'], igual: ['cierre', 'fuera'], frecuencia: ['dia'] };
   const VACIO = { confirmado: false };
   function cambia(r, pone) {
     const previa = r.campos.accion;
@@ -185,32 +227,56 @@ export function crea(deps) {
       r.campos[c] = v;
       for (const k of REINICIA[c] || []) if (!(k in pone)) r.campos[k] = VACIO[k] ?? null;
     }
+    if (pone.igual === 'otro') r.campos.vistos = N.parecidosDe(r, ctx());   // «no es el mismo» vale para los que tenía delante, no para uno que aparezca después
     if (pone.accion === 'nada') { r.campos.omitido = true; r.campos.accion = previa; }   // «Devolver a la lista» lo deja como estaba
     tocado(r);
   }
   // Texto escrito por el dueño → valor del campo. Devuelve { error } si no se entiende.
-  function leeCampo(c, v, ctxA) {
+  function leeCampo(c, v, ctxA, accion) {
     const t = String(v ?? '').trim();
+    // Solo un saldo contado puede ser negativo: «-550.00».
+    if (c === 'montoCentavos' && accion === 'cuadrar' && /^[-−]/.test(t.replace(/^(?:RD\$|\$)\s*/i, ''))) { const x = leeCampo(c, t.replace(/[-−]\s*/, ''), ctxA); return x.valor ? { valor: -x.valor } : x; }
     if (c === 'montoCentavos' || c === 'pesosCentavos') { if (!t) return { valor: null }; const n = N.leeNumero(t.replace(/^(?:RD\$|US\$|\$)\s*/i, '')); return n === null || (n <= 0 && c === 'pesosCentavos') ? { error: 'No se entiende ese monto. Escríbalo así: 1,250.50' } : { valor: n }; }
     if (c === 'fecha') return !t ? { valor: null } : N.esFecha(t) ? { valor: t } : { error: 'Esa fecha no es válida.' };
     if (c === 'dia') return !t ? { valor: null } : /^\d{1,2}$/.test(t) && Number(t) <= 31 ? { valor: Number(t) } : { error: 'El día va del 1 al 31.' };
     if (c === 'concepto') return { valor: t.slice(0, 80) };
-    if (c === 'cuentaId') return { valor: ctxA.cuentas.some(a => a.id === t) ? t : null };
+    if (c === 'cuentaId' || c === 'destinoId') return { valor: ctxA.cuentas.some(a => a.id === t) ? t : null };
+    if (c === 'comoGasto') return { valor: t === 'si' };
     if (c === 'moneda') return { valor: ['DOP', 'USD'].includes(t) ? t : 'DOP' };
     return { valor: t || null };
   }
 
   // ---- aplicar
+  // Rechazos que `pwa-finance-pendientes.cjs` solo da tras leer su bitácora. Los de antes (apagado, no_disponible, datos_invalidos…)
+  // y cualquiera que no se conozca no dicen si el intento anterior se guardó: en un reintento queda «sin confirmar».
+  const TRAS_LA_BITACORA = new Set(['posible_duplicado', 'fecha_futura', 'saldo_fuera_de_rango', 'cuenta_no_existe', 'cuenta_no_admite', 'cuenta_sin_cuadre', 'cuadre_cambio', 'posterior_al_cuadre',
+    'pago_no_valido', 'pago_no_existe', 'pago_cambio', 'pago_ya_usado', 'recibo_no_existe', 'compromiso_por_cuotas', 'recibo_ya_cerrado', 'recibo_sin_saldo', 'recibo_cambio', 'diferencia_sin_confirmar',
+    'cuota_no_admitida', 'fecha_igual', 'cierre_no_existe', 'cierre_ya_revertido', 'no_admitido']);
   const firma = e => JSON.stringify([e.id, e.plan && { ...e.plan, obj: e.plan.obj?.id, objetivo: e.plan.objetivo?.id ?? e.plan.objetivo, partes: e.plan.partes?.map(x => [x.obj?.id, x.pesos]), cargo: e.plan.cargo?.id }]);
   function falla(r, err) {
+    // El servidor encontró otro igual: no se guardó y la respuesta es suya.
+    const paso = r.envio.pasos[r.envio.i];
+    if (err?.code === 'posible_duplicado' && paso?.via === 'pendientes') r.campos.duplicado = String(err.message || 'Ya hay uno igual. ¿Es otro distinto?').slice(0, 240);
     // Reintento de algo que quizá ya llegó: un fallo de sesión, de permiso o del propio teléfono no demuestra que no se guardó.
     const st = Number(err?.status) || 0, cod = String(err?.code || '').replace(/^.*\//, '');
-    const dudaPrevia = r.envio.intentos > 1 && (err?.definitivo === true || st === 401 || st === 403 || ['permission-denied', 'unauthenticated'].includes(cod));
+    // Una prueba en ensayo que se cortó no dejó nada; si se repite igual, va con el mismo identificador.
+    if (r.envio.prueba && !rechazoSeguro(err)) { r.estado = 'rechazado'; r.fallo = PRUEBA_CORTADA; r.envio = { ...r.envio, rechazado: true }; return 'rechazado'; }
+    // Un rechazo de «pendientes» sí lo demuestra, pero solo si salió después de mirar si ese identificador ya se guardó.
+    const respondio = paso?.via === 'pendientes' && st >= 400 && st < 500 && TRAS_LA_BITACORA.has(err?.code);
+    const dudaPrevia = err?.code === 'id_en_uso' || r.envio.intentos > 1 && (err?.definitivo === true && !respondio || st === 401 || st === 403 || ['permission-denied', 'unauthenticated'].includes(cod));
     if (!dudaPrevia && rechazoSeguro(err) && !(r.envio.i > 0)) { r.estado = 'rechazado'; r.fallo = `No se guardó: ${String(err.message || 'rechazado').slice(0, 240)}`; r.envio = { ...r.envio, rechazado: true }; return 'rechazado'; }
+    // El pago ya quedó y el servidor rechazó cerrar los recibos: es definitivo, y con el pago anotado se cierran después sin repetirlo.
+    if (!dudaPrevia && r.envio.i > 0 && paso?.via === 'pendientes' && rechazoSeguro(err) && err?.code !== 'ocupado') { quedaHecho(r, `El pago quedó anotado, pero los recibos NO se cerraron: ${String(err.message).slice(0, 240)} Diga «no debo nada de…» para cerrarlos con ese pago.`, null); return 'parcial'; }
     r.estado = 'sin_confirmar';
     if (r.envio.i > 0 && r.envio.i < r.envio.partes) { r.fallo = `Se anotaron ${r.envio.i} de las ${r.envio.partes} partes de este pago${rechazoSeguro(err) ? `: ${String(err.message).slice(0, 200)}` : ''}. Toque «Reintentar»: lo ya anotado no se repite.`; return 'duda'; }
-    r.fallo = r.envio.i > 0 ? `El pago ya quedó anotado, pero falta marcar el cargo en Bancos${rechazoSeguro(err) ? `: ${String(err.message).slice(0, 200)}` : ''}. Toque «Reintentar» o confírmelo en Bancos como «Ya está registrado».` : SIN_CONFIRMAR;
+    r.fallo = r.envio.i > 0 && paso?.via === 'pendientes' ? 'El pago ya quedó anotado, pero no se pudo confirmar si se cerraron los recibos. Toque «Reintentar»: nada se repite.' : r.envio.i > 0 ? `El pago ya quedó anotado, pero falta marcar el cargo en Bancos${rechazoSeguro(err) ? `: ${String(err.message).slice(0, 200)}` : ''}. Toque «Reintentar» o confírmelo en Bancos como «Ya está registrado».` : SIN_CONFIRMAR;
     return 'duda';
+  }
+  function quedaHecho(r, texto, deshacer) {
+    const env = r.envio;
+    r.estado = 'hecho'; r.fallo = null; r.resultado = { texto, deshacer };
+    if (env.deCambio) pon(clave + ':cambio', true);
+    if (env.apunte && !E.aplicados.some(a => a.id === env.apunte.id)) { E.aplicados.push(env.apunte); guardaAplicados(); }
   }
   // Manda los pasos que falten de un renglón. Todo queda escrito en el teléfono ANTES de cada envío.
   async function manda(r) {
@@ -229,19 +295,24 @@ export function crea(deps) {
         if (paso.via === 'banco' && yaConfirmado(err) && (env.i > 0 || env.intentos > 1)) res = { ok: true };   // el intento anterior sí llegó
         else { const q = falla(r, err); guarda(); return q; }
       }
+      // El servidor pasó a ensayo a mitad: lo ya anotado sigue anotado y se dice.
+      if (res.ensayo && env.i > 0) { quedaHecho(r, `El pago quedó anotado, pero los recibos siguen abiertos. ${res.texto || ''}`.trim(), null); guarda(); return 'parcial'; }
       if (res.ensayo) { r.estado = 'ensayo'; r.envio = null; r.resultado = { texto: res.texto || 'Demostración: no se guardó nada.' }; guarda(); return 'ensayo'; }
       if (res.deshacer) env.deshacer = env.deshacer ? { ...env.deshacer, mas: [...(env.deshacer.mas || []), res.deshacer] } : res.deshacer;
       if (res.id && env.apunte && env.i === 0) env.apunte.id = res.id;   // el identificador real del movimiento, para no contarlo dos veces
       if (res.enEspera) env.enEspera = true;
+      // El cierre que sigue apunta al movimiento que de verdad quedó. Se corrige antes de su primer envío, nunca después.
+      const sigue = env.pasos[env.i + 1];
+      if (res.id && paso.via === 'banco' && sigue?.via === 'pendientes' && sigue.campos.pago) sigue.campos.pago.movimientoId = res.id;
+      if (res.texto) env.dicho = res.texto;
       env.i++; env.intentos = 0;
       guarda();
     }
-    r.estado = env.enEspera ? 'en_espera' : 'hecho';
     // Un cargo del banco ya cerrado no se deshace aquí: anular solo el gasto dejaría el cargo confirmado sin su pago.
-    const deshacer = env.tipo === 'banco' ? null : env.deshacer;
-    r.resultado = { texto: env.tipo === 'cuadre' ? 'Un cuadre no se deshace: se corrige con otro cuadre.' : env.tipo === 'banco' ? 'Quedó confirmado también en Bancos. Desde aquí no se deshace.' : env.enEspera ? EN_ESPERA : '', deshacer };
-    if (env.deCambio) pon(clave + ':cambio', true);
-    if (env.apunte && !E.aplicados.some(a => a.id === env.apunte.id)) { E.aplicados.push(env.apunte); guardaAplicados(); }
+    const deshacer = env.tipo === 'banco' && env.deshacer?.tipo !== 'cierre' ? null : env.deshacer;
+    const texto = env.dicho ? `${env.dicho}${env.pasos.some(p => p.via === 'banco') ? ' En Bancos quedó confirmado.' : ''}` : env.tipo === 'cuadre' ? 'Un cuadre no se deshace: se corrige con otro cuadre.' : env.tipo === 'banco' ? 'Quedó confirmado también en Bancos. Desde aquí no se deshace.' : env.enEspera ? EN_ESPERA : '';
+    quedaHecho(r, texto, deshacer);
+    if (env.enEspera) r.estado = 'en_espera';
     guarda();
     return r.estado;
   }
@@ -252,11 +323,10 @@ export function crea(deps) {
     if (previo && JSON.stringify(previo.original) !== JSON.stringify(pasos)) { const otro = nuevoId(); pasos = N.pasosDe(e.plan, c, otro); return nuevoEnvio(otro, pasos, e); }
     return nuevoEnvio(rid, pasos, e);
   }
-  const nuevoEnvio = (rid, pasos, e) => ({ rid, pasos, original: JSON.parse(JSON.stringify(pasos)), i: 0, intentos: 0, tipo: e.plan.tipo, titulo: e.titulo, detalle: e.detalle, monto: e.monto, deshacer: null, partes: e.plan.partes?.length || 0, deCambio: e.plan.deCambio === true,
-    apunte: ['pago', 'banco'].includes(e.plan.tipo) ? { id: rid, fecha: e.plan.fecha, monto: e.plan.pesos, moneda: 'DOP', concepto: e.titulo, ...(e.plan.moneda !== 'DOP' ? { original: e.plan.montoCentavos } : {}) } : null });
+  const nuevoEnvio = (rid, pasos, e) => ({ rid, pasos, original: JSON.parse(JSON.stringify(pasos)), i: 0, intentos: 0, tipo: e.plan.tipo, titulo: e.titulo, detalle: e.detalle, monto: e.monto, deshacer: null, partes: e.plan.partes?.length || 0, deCambio: e.plan.deCambio === true, cuentas: [e.plan.cuentaId, e.plan.tarjeta, e.plan.destinoId].filter(Boolean),
+    apunte: ['pago', 'banco', 'traslado', 'historial'].includes(e.plan.tipo) || (e.plan.tipo === 'cierre' && e.plan.modo !== 'existente') ? { id: rid, ...(e.plan.tarjeta ? { tipo: 'transferencia', cuentaId: e.plan.cuentaId, destinoId: e.plan.tarjeta } : {}), fecha: e.plan.fecha, monto: e.plan.pesos, moneda: 'DOP', concepto: e.titulo, ...(e.plan.cargo ? { cargo: e.plan.cargo.id } : {}), ...(e.plan.moneda !== 'DOP' ? { original: e.plan.montoCentavos } : {}) } : null });
 
-  // Un pago sin resolver bajaría el saldo DESPUÉS de cuadrarlo: el cuadre espera.
-  const pagosPorElegir = evs => evs.some(e => ['elegir', 'no_entendi'].includes(e.estado) && [null, 'pagar'].includes(de(e.id)?.campos.accion ?? null));
+  const pagosPorElegir = evs => N.pagosPorElegir(evs, E.renglones);   // el cuadre espera
   function ensaya(evs) {
     const espera = pagosPorElegir(evs), lst = N.ordenAplicar(evs).filter(e => !(espera && e.plan.tipo === 'cuadre')), dejado = espera && evs.some(e => e.estado === 'listo' && e.plan?.tipo === 'cuadre');
     for (const e of lst) { const r = de(e.id); r.estado = 'ensayo'; r.fallo = null; r.resultado = { texto: e.plan.partes ? `Ensayo: se anotaría en ${e.plan.partes.length} partes.` : ENSAYO[e.plan.tipo] }; }
@@ -272,27 +342,27 @@ export function crea(deps) {
     // Se vuelve a leer todo justo antes de guardar: si algo cambió, ese renglón no se aplica sin que usted lo vea.
     const vistos = new Map(evsVistos.map(e => [e.id, firma(e)]));
     try { await deps.recarga?.(); } catch { E.error = 'No se pudo leer el libro antes de guardar. No se guardó nada.'; return; }
-    await leeBanco();
+    await leeBanco(); await leePendientes();
     const c = ctx(), evs = evalua(c), lst = N.ordenAplicar(evs), seguros = lst.filter(e => vistos.get(e.id) === firma(e));
     const cambiaron = evsVistos.filter(e => e.estado === 'listo').length - seguros.length;
-    const cta = { hecho: 0, en_espera: 0, ensayo: 0, rechazado: 0, duda: 0 }; let frenado = '';
+    const cta = { hecho: 0, en_espera: 0, ensayo: 0, rechazado: 0, duda: 0, parcial: 0 }; let frenado = '';
     const porElegir = pagosPorElegir(evs);
     for (const e of seguros) {
       // Mientras se leía el libro, otra ventana pudo empezar a guardar la misma lista: se mira justo antes de cada envío.
       if (otraVentana()) { restaura(); E.error = 'Esta lista cambió en otra ventana. Revise cómo quedó antes de aplicar.'; break; }
       const r = de(e.id);
       if (e.plan.tipo === 'cuadre' && porElegir) { frenado = ' El cuadre se dejó para después: primero elija qué hacer con los pagos que faltan, o quítelos.'; continue; }
-      if (e.plan.tipo === 'cuadre' && (cta.rechazado || cta.duda || cambiaron)) { frenado = ' El cuadre se dejó para después: primero resuelva lo pendiente.'; continue; }
-      if (e.plan.tipo === 'cuadre' && cta.hecho) { try { await deps.recarga?.(); } catch { frenado = ' El cuadre se dejó para después: no se pudo leer el saldo nuevo.'; continue; } }
+      if (e.plan.tipo === 'cuadre' && (cta.rechazado || cta.duda || cambiaron || (cta.ensayo && !c.demo))) { frenado = ' El cuadre se dejó para después: primero resuelva lo pendiente.'; continue; }
+      if (e.plan.tipo === 'cuadre' && (cta.hecho || cta.parcial)) { try { await deps.recarga?.(); } catch { frenado = ' El cuadre se dejó para después: no se pudo leer el saldo nuevo.'; continue; } }
       r.envio = preparaEnvio(r, e, c);
       const q = await manda(r);
       cta[q]++;
       avisa();
       if (q === 'duda' && !(r.envio?.i > 0)) { frenado = ' Se detuvo ahí: lo que falta sigue listo.'; break; }           // sin red: no se sigue a ciegas
     }
-    if (cta.hecho) { try { await deps.recarga?.(); } catch { /* lo guardado ya está; el libro se actualiza al volver */ } await leeBanco(); }
-    const partes = [cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.en_espera && `${cta.en_espera} en espera: todavía no ${cta.en_espera === 1 ? 'llegó' : 'llegaron'} al servidor`, cta.ensayo && `${cta.ensayo} en demostración (sin guardar)`, cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
-    di((partes.length ? partes.join(' · ') + '.' : 'No había nada listo para guardar.') + frenado, cta.rechazado || cta.duda || cta.en_espera || cambiaron > 0 ? 'warning' : cta.hecho ? 'ok' : '');
+    if (cta.hecho || cta.parcial || cta.rechazado) { try { await deps.recarga?.(); } catch { /* lo guardado ya está; el libro se actualiza al volver */ } await leeBanco(); await leePendientes(); }
+    const partes = [cta.parcial && `${plural(cta.parcial, 'pago anotado', 'pagos anotados')} sin cerrar sus recibos`, cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.en_espera && `${cta.en_espera} en espera: todavía no ${cta.en_espera === 1 ? 'llegó' : 'llegaron'} al servidor`, cta.ensayo && (c.demo ? `${cta.ensayo} en demostración (sin guardar)` : `${cta.ensayo} en ensayo: no se ${cta.ensayo === 1 ? 'guardó' : 'guardaron'}`), cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
+    di((partes.length ? partes.join(' · ') + '.' : 'No había nada listo para guardar.') + frenado, cta.rechazado || cta.duda || cta.en_espera || cta.parcial || (cta.ensayo && !c.demo) || cambiaron > 0 ? 'warning' : cta.hecho ? 'ok' : '');
   }
   async function deshace(r) {
     limpia();
@@ -305,9 +375,11 @@ export function crea(deps) {
       for (const [i, y] of [info, ...(info.mas || [])].entries()) { const x = await deps.deshace(y, r.envio.rid + '-d' + (i || '')); if (x?.ok !== true) throw new Error('No se pudo confirmar.'); if (x.enEspera) espera = true; }
       r.estado = 'deshecho'; r.fallo = null; r.resultado = { texto: 'Se deshizo. Queda anotado en el historial del libro.', deshacer: null };
       if (info.tipo === 'recurrente') r.resultado.texto = espera ? 'Se deshizo en este teléfono. Falta que llegue al servidor: véalo en Pagos recurrentes.' : 'Se deshizo.';
-      E.aplicados = E.aplicados.filter(a => a.id !== r.envio.apunte?.id); guardaAplicados();
-      guarda(); di(espera ? EN_ESPERA : 'Se deshizo.', espera ? 'warning' : 'ok');
+      if (info.tipo === 'cierre') r.resultado.texto = 'Los recibos volvieron a quedar abiertos. El pago sigue en el libro.';   // el pago es dinero real: no se olvida
+      else { E.aplicados = E.aplicados.filter(a => a.id !== r.envio.apunte?.id); guardaAplicados(); }
+      guarda(); di(espera ? EN_ESPERA : info.tipo === 'cierre' ? 'Se soltaron los recibos.' : 'Se deshizo.', espera ? 'warning' : 'ok');
       try { await deps.recarga?.(); } catch { /* se actualiza al volver */ }
+      if (info.tipo === 'cierre') await leePendientes();
     } catch (err) {
       r.fallo = rechazoSeguro(err) ? `No se deshizo: ${String(err.message).slice(0, 240)}` : 'No se pudo confirmar si se deshizo. Toque «Deshacer» otra vez: no se repite.';
       guarda();
@@ -328,18 +400,46 @@ export function crea(deps) {
       if (!r.renglones.length) { E.error = 'No encontré pagos, pendientes ni montos en ese texto. Pruebe así: «pagué la luz 1,850, falta internet».'; return; }
       Object.assign(E, { renglones: r.renglones.map(x => ({ ...x, estado: null, envio: null, resultado: null, fallo: null })), recortado: r.recortado, creada: c.hoy, abierto: null, errorCampo: null });
       guarda();
-      await leeBanco();
+      await leeBanco(); await leePendientes();
     },
     'lee-banco': () => leeBanco(),
+    'lee-pendientes': () => leePendientes(),
+    // Prueba de un renglón contra el servidor en ensayo. Si mientras tanto pasó a guardar de verdad, no se manda: se muestra y se aplica como todo.
+    prueba: ({ id }) => conCandado(async () => {
+      limpia();
+      if (!enLinea()) { E.error = 'Sin conexión: no se pudo probar.'; return; }
+      await leePendientes();
+      const r = de(id), c = ctx(), e = evalua(c).find(x => x.id === id);
+      if (!r || bloqueado(r) || !e?.prueba) { E.error = 'Eso cambió: revíselo antes de seguir. No se guardó nada.'; return; }
+      r.envio = { ...preparaEnvio(r, { ...e, plan: e.prueba }, c), prueba: true };
+      await manda(r);
+    }),
+    'pide-soltar': ({ id }) => { limpia(); E.soltar = id; },
+    'no-suelta': () => { E.soltar = null; },
+    suelta: ({ id }) => conCandado(async () => {
+      limpia();
+      if (!E.deVerdad) { E.error = 'Encienda «Guardar de verdad» para soltar los recibos.'; return; }
+      if (!enLinea()) { E.error = 'Sin conexión: no se soltó nada.'; return; }
+      try {
+        const x = await deps.deshace({ tipo: 'cierre', id }, `soltar-${id}`);
+        if (x?.ok !== true) throw new Error('No se pudo confirmar.');
+        E.soltar = null;
+        for (const r of E.renglones) if (r.estado === 'hecho' && r.resultado?.deshacer?.id === id) { r.estado = 'deshecho'; r.resultado = { texto: 'Los recibos volvieron a quedar abiertos. El pago sigue en el libro.', deshacer: null }; }
+        guarda(); di(x.texto || 'Se soltaron los recibos.', 'ok');
+      } catch (err) { E.error = rechazoSeguro(err) ? `No se soltaron: ${String(err.message).slice(0, 240)}` : 'No se pudo confirmar si se soltaron. Toque otra vez: no se repite.'; }
+      try { await deps.recarga?.(); } catch { /* se actualiza al volver */ }
+      await leePendientes();
+    }),
     elige: ({ id, q, o }) => { const r = de(id), e = evalua().find(x => x.id === id), op = e?.preguntas[Number(q)]?.opciones[Number(o)]; if (!r || bloqueado(r) || !op) return; limpia(); cambia(r, op.pone); guarda(); },
-    escribe: ({ id, c, valor }) => { const r = de(id); if (!r || bloqueado(r)) return; limpia(); const v = leeCampo(c, valor, ctx()); if (v.error || v.valor === null || v.valor === '') { r.fallo = v.error || 'Escriba el dato antes de tocar «Usar».'; return; } cambia(r, { [c]: v.valor }); guarda(); },
-    campo: ({ id, c, valor }) => { const r = de(id); if (!r || bloqueado(r) || !(c in r.campos)) return; limpia(); const v = leeCampo(c, valor, ctx()); E.errorCampo = v.error || null; if (v.error) return; cambia(r, { [c]: v.valor }); if (r.campos.omitido) E.abierto = null; guarda(); },
+    escribe: ({ id, c: campo, t, valor }) => { const r = de(id); if (!r || bloqueado(r)) return; limpia(); const c = t === 'monto' ? 'montoCentavos' : campo, v = leeCampo(c, valor, ctx(), r.campos.accion); if (v.error || v.valor === null || v.valor === '') { r.fallo = v.error || 'Escriba el dato antes de tocar «Usar».'; return; } cambia(r, { [c]: v.valor }); guarda(); },
+    campo: ({ id, c, valor }) => { const r = de(id); if (!r || bloqueado(r) || !(c in r.campos)) return; limpia(); const v = leeCampo(c, valor, ctx(), r.campos.accion); E.errorCampo = v.error || null; if (v.error || (c === 'cierre' && v.valor === 'actual')) return; cambia(r, c === 'cierre' ? { cierre: v.valor, fuera: null } : { [c]: v.valor }); if (r.campos.omitido) E.abierto = null; guarda(); },
     edita: ({ id }) => { E.abierto = id; E.errorCampo = null; },
     'cierra-edita': () => { E.abierto = null; E.errorCampo = null; },
     omite: ({ id }) => { const r = de(id); if (r && !bloqueado(r)) { r.campos.omitido = true; tocado(r); E.abierto = null; guarda(); } },
     incluye: ({ id }) => { const r = de(id); if (r && !bloqueado(r)) { r.campos.omitido = false; guarda(); } },
     otro: ({ id }) => { const r = de(id); if (r && !bloqueado(r)) { cambia(r, { igual: 'otro' }); guarda(); } },
     'cuenta-todos': ({ cta }) => { for (const e of evalua()) { const r = de(e.id); if (r.campos.accion === 'pagar' && e.preguntas.some(q => q.campo === 'cuentaId')) cambia(r, { cuentaId: cta }); } guarda(); },
+    'gasto-todos': ({ v }) => { limpia(); for (const e of evalua()) if (e.preguntas.some(q => q.campo === 'comoGasto')) cambia(de(e.id), { comoGasto: v === 'si' }); guarda(); },
     interruptor: () => { limpia(); E.deVerdad = !E.deVerdad; if (!pon(clave + ':interruptor', E.deVerdad)) { E.deVerdad = false; E.error = 'Este teléfono no deja guardar el interruptor: se queda apagado.'; } for (const r of E.renglones) if (r.estado === 'ensayo') { r.estado = null; r.resultado = null; } },
     aplica: () => conCandado(() => aplica(evalua())),
     reintenta: ({ id }) => conCandado(async () => {
@@ -347,7 +447,8 @@ export function crea(deps) {
       if (!r || r.estado !== 'sin_confirmar' || !r.envio) return;
       if (!E.deVerdad) { E.error = 'Encienda «Guardar de verdad» para reintentar.'; return; }
       if (!enLinea()) { E.error = 'Sin conexión: se queda sin confirmar. Reintente cuando vuelva la señal.'; return; }
-      if (await manda(r) === 'hecho') { di('Confirmado: quedó guardado una sola vez.', 'ok'); try { await deps.recarga?.(); } catch { /* se actualiza al volver */ } await leeBanco(); }
+      const q = await manda(r);
+      if (['hecho', 'parcial'].includes(q)) { di(q === 'hecho' ? 'Confirmado: quedó guardado una sola vez.' : 'El pago quedó guardado una sola vez, sin cerrar sus recibos.', q === 'hecho' ? 'ok' : 'warning'); try { await deps.recarga?.(); } catch { /* se actualiza al volver */ } await leeBanco(); await leePendientes(); }
     }),
     olvida: ({ id }) => { const r = de(id); if (r?.estado !== 'sin_confirmar') return; if (r.envio?.apunte && !E.aplicados.some(a => a.id === r.envio.apunte.id)) { E.aplicados.push(r.envio.apunte); guardaAplicados(); } E.renglones = E.renglones.filter(x => x !== r); guarda(); },
     deshace: ({ id }) => conCandado(async () => { const r = de(id); if (r) await deshace(r); }),
@@ -359,9 +460,9 @@ export function crea(deps) {
     avisa();
     return true;
   }
-  return { estado: E, accion, evalua, contexto: ctx, leeBanco, escribeTexto: t => { E.texto = String(t || '').slice(0, 4000); guarda(); }, html: () => { const c = ctx(); return htmlPantalla(E, evalua(c), c, { ultimaCuenta: deps.ultimaCuenta?.() }); } };
+  return { estado: E, accion, evalua, contexto: ctx, leeBanco, leePendientes, escribeTexto: t => { E.texto = String(t || '').slice(0, 4000); guarda(); }, html: () => { const c = ctx(); return htmlPantalla(E, evalua(c), c, { ultimaCuenta: deps.ultimaCuenta?.() }); } };
 }
-const ENSAYO = { pago: 'Ensayo: se anotaría este pago.', banco: 'Ensayo: se confirmaría el cargo del banco.', pendiente: 'Ensayo: quedaría en Compromisos.', recurrente: 'Ensayo: se cambiaría en Pagos recurrentes.', compromiso_quitar: 'Ensayo: se quitaría de Compromisos.', cuadre: 'Ensayo: se cuadraría la cuenta.' };
+const ENSAYO = { cierre: 'Ensayo: se cerrarían esos recibos con un solo pago.', historial: 'Ensayo: se anotaría como historial, sin mover el saldo.', traslado: 'Ensayo: se anotaría el pase entre sus cuentas, sin gasto.', pago: 'Ensayo: se anotaría este pago.', banco: 'Ensayo: se confirmaría el cargo del banco.', pendiente: 'Ensayo: quedaría en Compromisos.', recurrente: 'Ensayo: se cambiaría en Pagos recurrentes.', compromiso_quitar: 'Ensayo: se quitaría de Compromisos.', cuadre: 'Ensayo: se cuadraría la cuenta.' };
 
 // ============================================================ montaje
 export function monta(host, deps) {
@@ -391,6 +492,7 @@ export function monta(host, deps) {
   host.addEventListener('change', ev => { const t = ev.target; if (t.dataset?.clIn === 'campo') ctrl.accion('campo', { id: t.dataset.id, c: t.dataset.c, valor: t.value }); });
   pinta();
   if (ctrl.estado.renglones.length) ctrl.leeBanco();
+  ctrl.leePendientes();
   ctrl.pinta = pinta;
   ctrl.limpia = () => { vivo = false; };
   return ctrl;
