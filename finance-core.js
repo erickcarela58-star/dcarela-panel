@@ -526,7 +526,7 @@
   }
 
   const OPERATION_EVENT_TYPES = ["GastoRegistrado", "GastoEditado", "GastoAnulado", "GastoEliminado",
-    "AbonoClienteRegistrado", "AbonoClienteDevuelto", "EntradaEfectivo", "SalidaEfectivo"];
+    "AbonoClienteRegistrado", "AbonoClienteDevuelto", "EntradaEfectivo", "SalidaEfectivo", "DevolucionRegistrada"];
 
   function projectOperationsAsMovements(events, accounts, represented = [], options = {}) {
     const latest = new Map();
@@ -538,7 +538,7 @@
     ordered.filter(event => OPERATION_EVENT_TYPES.includes(event.event_type)).forEach(event => {
       const p = eventPayload(event);
       const expense = event.event_type.startsWith("Gasto");
-      const id = expense ? p.gastoId || event.entity_id : p.movimientoId || event.event_id || event.id;
+      const id = expense ? p.gastoId || event.entity_id : p.movimientoId || p.devolucionId || event.event_id || event.id;
       latest.set(`${expense ? "expense" : "cash"}:${id}`, { event, p, expense, id });
     });
     const expenseCashIds = new Set([...latest.values()].filter(x => x.expense).map(x => x.p.movimientoCajaId).filter(Boolean));
@@ -547,21 +547,26 @@
       if (!expense && expenseCashIds.has(id)) return [];
       const entry = event.event_type === "EntradaEfectivo";
       if (entry && p.origenEntrada !== "dinero_cliente") return [];
+      // Mercancía devuelta: el dinero sale de donde se devolvió. La venta original y la del cambio ya cuentan enteras como ingreso,
+      // así que esta resta deja solo la diferencia. Si bajó la deuda del cliente, no salió dinero de ninguna cuenta.
+      const returned = event.event_type === "DevolucionRegistrada";
+      const method = (returned && p.metodoReembolso) || p.metodo || p.metodoPago || "efectivo";
+      if (returned && normalizePaymentMethod(method) === "credito") return [];
       const refund = event.event_type === "AbonoClienteDevuelto";
       const abono = refund || event.event_type === "AbonoClienteRegistrado";
-      const type = expense || refund || event.event_type === "SalidaEfectivo" ? "gasto" : "ingreso";
-      const accountId = salePaymentAccount({ method: p.metodo || p.metodoPago || "efectivo",
+      const type = expense || refund || returned || event.event_type === "SalidaEfectivo" ? "gasto" : "ingreso";
+      const accountId = salePaymentAccount({ method,
         account_id: p.cuentaFinancieraId || p.cuentaId, account_name: p.cuentaFinancieraNombre }, accounts, options);
       const timestamp = p.fecha || p.registradoEn || event.created_at_local;
       return [normalizeMovement({ id: `operation-${expense ? "expense" : "cash"}-${id}`,
         business_id: event.business_id || options.businessId || "", tipo: type,
         estado: /Anulado|Eliminado/.test(event.event_type) || p.activo === false ? "anulado" : "registrado",
-        monto_centavos: p.montoCentavos, cuenta_id: accountId, fecha: businessDay(timestamp),
+        monto_centavos: returned ? p.totalCentavos ?? p.montoCentavos : p.montoCentavos, cuenta_id: accountId, fecha: businessDay(timestamp),
         source_timestamp: timestamp, source: "pos_operation", origen: "caja_operacion",
-        descripcion: p.descripcion || p.motivo || (refund ? "Devolucion de abono de cliente" : abono ? "Abono de cliente" : "Movimiento de caja"),
-        payee: p.clienteNombre || null, nota: p.nota || null, categoria_id: p.categoriaId || null,
+        descripcion: returned ? (p.cambioVentaId ? "Cambio de artículos: lo devuelto" : "Devolución de venta") : p.descripcion || p.motivo || (refund ? "Devolucion de abono de cliente" : abono ? "Abono de cliente" : "Movimiento de caja"),
+        payee: p.clienteNombre || null, nota: p.nota || (returned ? p.motivo : null) || null, categoria_id: p.categoriaId || null,
         afecta_resultado: type === "gasto" && !refund, gasto_id: expense ? id : null,
-        caja_movimiento_id: expense ? p.movimientoCajaId : !abono ? id : null,
+        caja_movimiento_id: expense ? p.movimientoCajaId : !abono && !returned ? id : null,
         abono_id: abono ? id : null, sync_event_id: event.event_id || event.id, solo_lectura: true,
       })];
     });

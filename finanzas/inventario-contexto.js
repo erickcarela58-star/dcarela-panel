@@ -2,9 +2,9 @@
 // y la IA lo entiendan. Dos caminos: escribirlo a mano (se guarda en la Caja) o «Describir con IA» (texto + hasta 3 fotos).
 // REGLAS: la IA solo PROPONE (crear/modificar producto, contexto, equivalencias, receta) y nada se aplica sin «Confirmar», línea por línea.
 // La IA la ejecuta la Caja con SUS claves: aquí NO hay claves, nunca se muestran ni se guardan, y ninguna línea tiene precio, costo ni existencia.
-import * as C from './inventario-core.js?v=36.09';
-import { esc, ico, boton, plural, esqueleto, marcoHoja, campoTexto, areaTexto, pill } from './inventario-ui.js?v=36.09';
-import { MAX_FOTOS, huellaDeBlob } from './inventario-foto.js?v=36.09';
+import * as C from './inventario-core.js?v=36.10';
+import { esc, ico, boton, plural, esqueleto, marcoHoja, campoTexto, areaTexto, pill } from './inventario-ui.js?v=36.10';
+import { MAX_FOTOS, huellaDeBlob } from './inventario-foto.js?v=36.10';
 
 const nuevaBusqueda = () => ({ q: '', lista: [], cargando: false });
 
