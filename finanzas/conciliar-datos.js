@@ -1,8 +1,8 @@
 // «Conciliar con una lista» · puente entre los datos de la app y las reglas (`conciliar-core.js`). Puro: recibe datos, devuelve datos.
 // Los recurrentes se cambian con las mismas funciones de «Pagos recurrentes» (recurrentes-ui.js); lo de `pwaFinancePendientes` se manda por
 // `pendientesServidor` (data-source.js) y aquí solo se traduce: qué dice el servidor que se puede y qué respondió.
-import { esFecha } from './conciliar-texto.js?v=36.11';
-import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.11';
+import { esFecha } from './conciliar-texto.js?v=36.12';
+import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.12';
 
 const entero = v => (v === null || v === undefined || v === '' ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const dia = f => { const t = String(f?.toDate ? f.toDate().toISOString() : f || '').slice(0, 10); return esFecha(t) ? t : ''; };
@@ -99,8 +99,12 @@ export function pendientesDe(r) {
   if (r?.disponible !== true || !['ensayo', 'guardado'].includes(r.modo) || !Array.isArray(r.operaciones)) return { estado: 'no' };
   const cierres = Array.isArray(r.cierres) ? r.cierres : [];
   return { estado: 'ok', modo: r.modo, operaciones: r.operaciones, maximo: Number.isSafeInteger(r.recibos_maximo) ? r.recibos_maximo : 40, cierres,
-    pagosUsados: cierres.filter(c => c.estado === 'activo').map(c => String(c.pago?.movimiento_id || '')).filter(Boolean) };
+    pagosUsados: cierres.filter(c => c.estado === 'activo').map(c => String(c.pago?.movimiento_id || '')).filter(Boolean), porPreguntar: cuotasPorPreguntar(r.cuotas_por_preguntar) };
 }
+// Gastos que parecen la cuota de un préstamo y que el servidor no se atrevió a enlazar solo. Solo viene si hay alguno; lo que no se entienda no se enseña.
+const cuotasPorPreguntar = l => (Array.isArray(l) ? l : []).filter(x => x?.movimiento?.id && esFecha(dia(x.movimiento.fecha)) && entero(x.movimiento.monto_centavos) !== null).map(x => ({ id: String(x.movimiento.id),
+  fecha: dia(x.movimiento.fecha), monto: Math.abs(entero(x.movimiento.monto_centavos)), descripcion: String(x.movimiento.descripcion || 'Gasto'), motivo: String(x.motivo || ''),
+  prestamos: (Array.isArray(x.candidatos) ? x.candidatos : []).map(c => String(c?.nombre || '')).filter(Boolean) }));
 const pesos = c => `RD$${String(Math.floor(Math.abs(c) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${String(Math.abs(c) % 100).padStart(2, '0')}`;
 const dia10 = f => (esFecha(f) ? `${Number(f.slice(8))}/${Number(f.slice(5, 7))}/${f.slice(0, 4)}` : 'sin fecha');
 // Los avisos del servidor nombran campos técnicos: se dicen con palabras del dueño y se decide por `codigo`.

@@ -6,7 +6,7 @@
 //   guardar, que están disponibles. En ensayo o apagados, cada renglón queda como siempre y lo dice.
 // - Idempotente: cada renglón guarda su requestId y su envío EXACTO antes de mandarlo. Doble toque, recarga o corte de red: el reintento manda lo mismo.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-cl. Sin montos ni nombres en consola.
-import * as N from './conciliar-core.js?v=36.11';
+import * as N from './conciliar-core.js?v=36.12';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#ic-${id}"></use></svg>`;
@@ -124,6 +124,13 @@ function htmlCierres(E, ctx) {
       <div class="cl-cuerpo is-raso"><p class="cl-detalle">${esc(nombres.slice(0, 4).join(', '))}${nombres.length > 4 ? ` y ${nombres.length - 4} más` : ''}</p>
       ${E.soltar === c.id ? '<p class="cl-aviso">Los recibos vuelven a quedar abiertos y el pago se conserva.</p>' : ''}<div class="cl-acciones">${E.soltar === c.id ? `${boton('suelta', 'Sí, soltarlos', 'secondary-btn', { id: c.id }, E.ocupado ? ' disabled' : '')}${boton('no-suelta', 'No', 'text-link')}` : boton('pide-soltar', 'Soltar los recibos', 'text-link', { id: c.id }, E.ocupado ? ' disabled' : '')}</div></div></article>`; }).join('')}</div>`;
 }
+// Solo informa: la cuota se paga en Compromisos, donde se ve el préstamo completo.
+function htmlPorPreguntar(E) {
+  const lista = E.pendientes.porPreguntar || [], ver = lista.slice(0, 8);
+  if (!lista.length) return '';
+  return `<div class="section-head"><h2>¿Son cuotas de un préstamo?</h2><small>${lista.length}</small></div><div class="card cl-lista">${ver.map(x => `<article class="cl-fila"><div class="cl-cab"><div class="cl-que"><b>${esc(x.descripcion)}</b><span class="cl-estado">${esc(N.fechaCorta(x.fecha))}${x.prestamos.length ? ` · ${esc(x.prestamos.slice(0, 3).join(' o '))}` : ''}</span></div><strong class="cl-monto">${esc(N.dinero(x.monto))}</strong></div>
+      ${x.motivo ? `<div class="cl-cuerpo is-raso"><p class="cl-detalle">${esc(x.motivo)}</p></div>` : ''}</article>`).join('')}</div><p class="cl-nota">${lista.length > ver.length ? `Hay ${lista.length - ver.length} más. ` : ''}Si uno es la cuota, abra el préstamo en Compromisos, toque «Pagar esta cuota» y elija «Ya está en el libro».</p>`;
+}
 function htmlSaldos(total) {
   if (!total.length) return '';
   return `<div class="section-head"><h2>Cómo quedarían sus cuentas</h2></div><div class="card cl-saldos">${total.map(t => `<div class="info-line"><span>${esc(t.nombre)}</span><strong>${t.antes === null ? 'Sin verificar' : `<small>${esc(N.dinero(t.antes, t.moneda))}</small><i aria-hidden="true">→</i><span class="sr-only">queda en </span>${esc(N.dinero(t.despues, t.moneda))}`}</strong></div>`).join('')}</div>`;
@@ -140,7 +147,7 @@ function htmlPie(n, E, ctx) {
 }
 export function htmlPantalla(E, evs, ctx, extra = {}) {
   const avisos = `${E.error ? `<div class="notice warning" role="alert">${esc(E.error)}</div>` : ''}${E.mensaje ? `<div class="notice ${E.mensajeTono || ''}" role="status">${esc(E.mensaje)}</div>` : ''}`;
-  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlServidor(E, ctx)}${htmlTexto(E)}${htmlCierres(E, ctx)}</div>`;
+  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlServidor(E, ctx)}${htmlTexto(E)}${htmlPorPreguntar(E)}${htmlCierres(E, ctx)}</div>`;
   const vivos = evs.filter(e => { const r = E.renglones.find(x => x.id === e.id); return !bloqueado(r); }), n = N.cuenta(vivos);
   const hechos = E.renglones.filter(r => r.estado === 'hecho').length, dudas = E.renglones.filter(r => r.estado === 'sin_confirmar').length, espera = E.renglones.filter(r => r.estado === 'en_espera').length, perdidos = E.renglones.filter(r => r.estado === 'no_llego').length;
   const resumen = [[hechos, 'guardado', 'guardados', 'ok'], [espera, 'en espera', 'en espera', 'warn'], [perdidos, 'sin guardar', 'sin guardar', 'warn'], [dudas, 'sin confirmar', 'sin confirmar', 'warn'], [n.listo, 'listo', 'listos', 'ok'], [n.elegir + n.no_entendi, 'por elegir', 'por elegir', 'warn'], [n.ya_esta, 'ya está', 'ya están', ''], [n.no_disponible, 'no se puede aquí', 'no se pueden aquí', '']].filter(x => x[0]);
