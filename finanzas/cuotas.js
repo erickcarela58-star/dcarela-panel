@@ -15,8 +15,12 @@ export function versionDe(d) {
 }
 export const venceDe = item => String(item.source === 'factura' ? item.raw?.venceEn || item.raw?.vence_en || ''
   : item.raw?.proximo_vencimiento || item.raw?.fecha_vencimiento || item.raw?.due_date || item.raw?.fecha_inicio || '').slice(0, 10);
-export const admiteCuota = item => item?.source === 'compromiso' && !item.raw?.cuenta_tarjeta_id && !item.raw?.tarjeta_cuenta_id
+const conCuota = item => item?.source === 'compromiso' && !item.raw?.cuenta_tarjeta_id && !item.raw?.tarjeta_cuenta_id
   && REPITE.has(plano(item.raw?.frecuencia || item.raw?.frequency));
+const esPrestamo = v => /^(prestamos?|loan)$/.test(plano(v?.tipo));
+// Un préstamo con intereses o cargos hay que separarlo del capital: eso solo lo hace el panel.
+export const cuotaEnPanel = item => conCuota(item) && esPrestamo(item.raw) && item.raw.cargos_intereses_pendientes_centavos > 0;
+export const admiteCuota = item => conCuota(item) && !cuotaEnPanel(item);
 // La deuda que solo es el saldo de un suplidor no es un documento con fecha propia.
 export const admiteVence = item => item?.source === 'factura' && item.raw?.source !== 'supplier_balance' && !String(item.raw?.id || '').startsWith('supplier:')
   || item?.source === 'compromiso' && !item.raw?.cuenta_tarjeta_id && !item.raw?.tarjeta_cuenta_id;
@@ -33,7 +37,10 @@ export const idDe = item => String(item.source === 'factura' ? item.raw?.obligac
 const cuotaDe = item => {
   const v = item.raw || {}, monto = Number.isSafeInteger(v.monto_centavos) && v.monto_centavos > 0 ? v.monto_centavos : null;
   if (monto === null) return null;
-  return Math.max(0, monto - (v.pago_periodo_vencimiento === venceDe(item) ? Number(v.pago_periodo_centavos) || 0 : 0));
+  const abonado = v.pago_periodo_vencimiento === venceDe(item) ? Number(v.pago_periodo_centavos) || 0 : 0;
+  // Igual que el servidor: la última cuota de un préstamo no pasa de lo que se debe.
+  const tope = esPrestamo(v) && Number.isSafeInteger(v.saldo_pendiente_centavos) ? Math.min(monto, v.saldo_pendiente_centavos + abonado) : monto;
+  return Math.max(0, tope - abonado);
 };
 export const cuadreDe = cuenta => {
   const v = cuenta?.reconciled_at, ms = typeof v?.toDate === 'function' ? v.toDate().getTime() : Date.parse(v ?? '');
@@ -41,12 +48,18 @@ export const cuadreDe = cuenta => {
 };
 
 export const cuentasPara = accounts => accounts.filter(a => a.tipo !== 'tarjeta_credito' && (a.moneda || 'DOP') === 'DOP' && (a.estado || 'activa') === 'activa');
-// Gastos sueltos de los últimos 90 días: los ya enlazados a un recibo no sirven (el servidor lo vuelve a mirar).
-export function pagosSueltos(movimientos, hoy) {
+// Gastos sin usar de los últimos 90 días, más los que el servidor pregunta si son cuota (sin importar la fecha).
+// Fuera los ya enlazados a un recibo, a un pago anotado o a un cierre activo (`usados`); el servidor lo vuelve a mirar.
+const LARGA = 60;
+export function pagosSueltos(movimientos, hoy, { commitmentPayments = [], costPayments = [], usados = [], porPreguntar = [] } = {}) {
   const desde = new Date(Date.parse(hoy + 'T12:00:00Z') - 90 * 86400000).toISOString().slice(0, 10);
-  return movimientos.filter(m => m.tipo === 'gasto' && (m.moneda || 'DOP') === 'DOP' && !CERRADOS.has(plano(m.estado))
-    && !m.obligacion_id && !m.obligacionId && !m.compromiso_id && !m.compromisoId && String(m.fecha).slice(0, 10) >= desde)
-    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 60);
+  const ya = new Set([...usados, ...[...commitmentPayments, ...costPayments]
+    .filter(p => !CERRADOS.has(plano(p.estado)) && plano(p.estado) !== 'revertido').flatMap(p => [p.movimiento_id, p.movimientoId])].filter(Boolean).map(String));
+  const preguntados = new Set(porPreguntar.map(x => String(x.id))), cargados = new Set(movimientos.map(m => String(m.id)));
+  const sinCargar = porPreguntar.filter(x => !cargados.has(String(x.id))).map(x => ({ id: x.id, tipo: 'gasto', fecha: x.fecha, monto_centavos: x.monto, descripcion: x.descripcion }));
+  return [...movimientos.filter(m => m.tipo === 'gasto' && (m.moneda || 'DOP') === 'DOP' && !CERRADOS.has(plano(m.estado))
+    && !m.obligacion_id && !m.obligacionId && !m.compromiso_id && !m.compromisoId && (preguntados.has(String(m.id)) || String(m.fecha).slice(0, 10) >= desde)), ...sinCargar]
+    .filter(m => !ya.has(String(m.id))).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
 }
 
 export function formCuota(item, { cuentas, hoy }) {
@@ -88,7 +101,7 @@ export function cuerpoVence(item, venceEn) {
   return { tipo: item.source === 'factura' ? 'obligacion' : 'compromiso', id: idDe(item), venceVisto: DIA.test(actual) ? actual : null, vistoEn: versionDe(item.raw), venceEn };
 }
 
-export function htmlCuota(item, f, { cuentas, movimientos, categorias, esc, dinero, dia = String, ocupado, error }) {
+export function htmlCuota(item, f, { cuentas, movimientos, categorias, esc, dinero, dia = String, ocupado, error, sinComprobar }) {
   const opciones = (lista, elegido) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === elegido ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const campo = (id, rotulo, control) => `<label class="field-label" for="${id}">${rotulo}</label>${control}`;
   const marca = (name, texto, on) => `<label class="check-line"><input type="checkbox" name="${name}"${on ? ' checked' : ''}><span>${texto}</span></label>`;
@@ -103,7 +116,9 @@ ${campo('cuota-descripcion', 'Descripción', `<input class="field-control" id="c
 ${f.modo === 'nuevo_historial' ? marca('cuota-cuentaComoGasto', 'Cuenta como gasto del mes (quite la marca si ya entró en «gastos no documentados»)', f.cuentaComoGasto) : ''}
 ${marca('cuota-confirmaDuplicado', 'Es un pago distinto aunque haya otro igual', f.confirmaDuplicado)}`
     : campo('cuota-movimientoId', 'Pago del libro', `<select class="field-select" id="cuota-movimientoId" name="cuota-movimientoId">${opciones([['', 'Elija el pago'],
-      ...movimientos.map(m => [m.id, `${dia(String(m.fecha).slice(0, 10))} · ${dinero(m.monto_centavos)} · ${m.descripcion || 'Gasto'}`])], f.movimientoId)}</select>`)}
+      ...movimientos.map(m => [m.id, `${dia(String(m.fecha).slice(0, 10))} · ${dinero(m.monto_centavos)} · ${m.descripcion || 'Gasto'}`])], f.movimientoId)}</select>`)
+  + (movimientos.length > LARGA ? `<p class="soft-note">La lista es larga: ${movimientos.length} gastos sin usar. Están todos, del más reciente al más antiguo.</p>` : '')
+  + (sinComprobar ? '<p class="soft-note">No se pudo comprobar qué gastos ya cerraron recibos: el servidor lo revisa al guardar.</p>' : '')}
 ${marca('cuota-aceptaDiferencia', 'Dar la cuota por pagada aunque el monto no coincida', f.aceptaDiferencia)}
 ${error ? `<div class="notice warning" role="alert">${esc(error)}</div>` : ''}
 <button class="primary-btn full" type="button" data-do="cuota-save"${ocupado ? ' disabled' : ''}>Pagar esta cuota</button>`;

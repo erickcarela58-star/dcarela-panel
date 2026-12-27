@@ -118,21 +118,21 @@ export function diaTexto(d) {
 export const pill = estado => `<span class="state-pill" data-estado="${esc(estado)}" data-tono="${esc(ESTADO_TONO[estado] || 'neutral')}">${esc(ESTADO_TXT[estado] || estado)}</span>`;
 
 // Lo que falta por llegar al servidor y lo que el servidor rechazó. `cola` = entradas de recurrentes-nube.js.
-export function htmlEspera(cola = []) {
+export function htmlEspera(cola = [], comparte = true) {
   const espera = cola.filter(e => e.estado !== 'rechazada'), mal = cola.filter(e => e.estado === 'rechazada'), quitar = espera.filter(e => e.op === 'quitar');
-  return (espera.length ? `<div class="notice warning" role="status">En espera: ${espera.length === 1 ? '1 cambio todavía no llega' : espera.length + ' cambios todavía no llegan'} al servidor. Se envía${espera.length === 1 ? '' : 'n'} solo${espera.length === 1 ? '' : 's'}.${quitar.length ? `<br><small>${quitar.map(e => `Quitar «${esc(e.nombre)}»`).join(' · ')}</small>` : ''}</div>` : '')
+  return (espera.length ? `<div class="notice warning" role="status">En espera: ${espera.length === 1 ? '1 cambio todavía no llega' : espera.length + ' cambios todavía no llegan'} al servidor. ${comparte ? `Se envía${espera.length === 1 ? '' : 'n'} solo${espera.length === 1 ? '' : 's'}.` : `${espera.length === 1 ? 'Queda guardado' : 'Quedan guardados'} en este teléfono.`}${quitar.length ? `<br><small>${quitar.map(e => `Quitar «${esc(e.nombre)}»`).join(' · ')}</small>` : ''}</div>` : '')
     + mal.map(e => `<div class="notice error" role="alert">No se guardó «${esc(e.nombre)}»: ${esc(e.error)}<div class="btn-pair"><button class="secondary-btn" type="button" data-do="recur-retry" data-id="${esc(e.requestId)}">Reintentar</button><button class="secondary-btn" type="button" data-do="recur-drop" data-id="${esc(e.requestId)}">Descartar</button></div></div>`).join('');
 }
 
 /* ctx: { items, resumen: Map(id -> {estado, periodo, fecha, registro}), proximo: Map(id -> {fecha}), ultimo: Map(id -> registro),
-          fmt, puedeEscribir, hoy, enVivo, cola:[…], enEspera:Set(id), soloAqui:Set(id) } */
+          fmt, puedeEscribir, hoy, enVivo, cola:[…], enEspera:Set(id), soloAqui:Set(id), comparte (false: el servidor no los recibe ahora) } */
 export function htmlPantalla(ctx) {
-  const { items, resumen, proximo, ultimo, fmt, puedeEscribir, enVivo, cola, enEspera, soloAqui } = ctx;
+  const { items, resumen, proximo, ultimo, fmt, puedeEscribir, enVivo, cola, enEspera, soloAqui, comparte = true } = ctx;
   const revisiones = [...resumen.values()].filter(r => r.estado === 'requiere_revision').length;
   const aviso = '<p class="soft-note">Se marcan pagados solos cuando llega el asiento del banco; si algo no cuadra, quedan en revisión.</p>';
-  const nota = `<p class="soft-note">${enVivo ? 'La lista se comparte con sus otros teléfonos. Los pagos hallados se calculan en este.' : 'Por ahora se calcula en este teléfono; el servidor lo hará solo cuando se instale.'}${enVivo && soloAqui?.size ? ' Lo que dice «solo en este teléfono» se comparte al editarlo y guardarlo; pausarlo o quitarlo solo cambia este teléfono.' : ''}</p>`;
+  const nota = `<p class="soft-note">${enVivo ? `${comparte ? 'La lista se comparte con sus otros teléfonos.' : 'La lista queda guardada en este teléfono.'} Los pagos hallados se calculan en este.` : 'Por ahora se calcula en este teléfono; el servidor lo hará solo cuando se instale.'}${enVivo && comparte && soloAqui?.size ? ' Lo que dice «solo en este teléfono» se comparte al editarlo y guardarlo; pausarlo o quitarlo solo cambia este teléfono.' : ''}</p>`;
   if (!items.length) {
-    return `${aviso}${htmlEspera(cola)}<div class="empty recur-empty"><b>Aún no hay pagos recurrentes</b><span>Configure el alquiler, la luz o una suscripción una sola vez.</span></div>`
+    return `${aviso}${htmlEspera(cola, comparte)}<div class="empty recur-empty"><b>Aún no hay pagos recurrentes</b><span>Configure el alquiler, la luz o una suscripción una sola vez.</span></div>`
       + (puedeEscribir ? '<button class="primary-btn full" type="button" data-do="recur-new">Nuevo pago recurrente</button>' : '') + nota;
   }
   const fila = d => {
@@ -141,7 +141,7 @@ export function htmlPantalla(ctx) {
     const sub = [FRECUENCIA_TXT[d.frecuencia] + ' · ' + diaTexto(d), px ? 'próximo ' + fechaCorta(px.fecha) : '', ul ? 'último pago ' + fechaCorta(ul.fechaEsperada) : '', enEspera?.has(d.id) ? 'en espera' : soloAqui?.has(d.id) ? 'solo en este teléfono' : ''].filter(Boolean).join(' · ');
     return `<button class="recur-row" type="button" data-do="recur-open" data-id="${esc(d.id)}"><span class="row-copy"><b>${esc(d.nombre)}</b><small>${esc(sub)}</small></span><span class="recur-side"><span class="row-amount">${esc(montoTexto(d, fmt))}</span>${pill(r.estado)}</span></button>`;
   };
-  return `${aviso}${htmlEspera(cola)}${revisiones ? `<div class="notice warning" role="status">${revisiones} ${revisiones === 1 ? 'pago espera' : 'pagos esperan'} su revisión.</div>` : ''}`
+  return `${aviso}${htmlEspera(cola, comparte)}${revisiones ? `<div class="notice warning" role="status">${revisiones} ${revisiones === 1 ? 'pago espera' : 'pagos esperan'} su revisión.</div>` : ''}`
     + `<div class="card recur-list">${items.map(fila).join('')}</div>`
     + (puedeEscribir ? '<button class="primary-btn full" type="button" data-do="recur-new">Nuevo pago recurrente</button>' : '<p class="soft-note">Su cuenta puede consultar, no cambiar pagos recurrentes.</p>') + nota;
 }

@@ -1,8 +1,8 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.12';
-import { loadFacturadorSales } from './data-source.js?v=36.12';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.12';
-import { cutAttachments } from './cut-attachments.js?v=36.12';
-import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.12';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.13';
+import { loadFacturadorSales } from './data-source.js?v=36.13';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.13';
+import { cutAttachments } from './cut-attachments.js?v=36.13';
+import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.13';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -11,7 +11,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=36.12';
+} from './apple-motion.mjs?v=36.13';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -3680,7 +3680,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=36.12';
+    sc.src = './v35-26-category-emojis.js?v=36.13';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

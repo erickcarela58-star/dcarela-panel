@@ -1,14 +1,14 @@
-// DCARELA_PWA_VERSION: 36.12
-const CACHE = 'dcarela-finanzas-v36-12';
+// DCARELA_PWA_VERSION: 36.13
+const CACHE = 'dcarela-finanzas-v36-13';
 const SHELL = [
   // Raíz del sitio: configuración, módulos financieros y SDK (index.html y plaza.html los cargan con ../)
   '../firebase-config.js',
   '../nube-config.js',
   '../finance-revision-core.js',
-  '../finance-core.js?v=36.12',
-  '../money-manager-core.js?v=36.12',
+  '../finance-core.js?v=36.13',
+  '../money-manager-core.js?v=36.13',
   '../simple-finance-core.js',
-  '../firebase-adapter.js?v=36.12',
+  '../firebase-adapter.js?v=36.13',
   '../nube-sdk/compat.mjs',
   '../nube-sdk/core.mjs',
   '../nube-sdk/app.mjs',
@@ -22,7 +22,7 @@ const SHELL = [
   './manifest-plaza.webmanifest',
   './sin-conexion.html',
   // Estilo único y tipografías
-  './sistema.css?v=36.12',
+  './sistema.css?v=36.13',
   './assets/fonts/inter-400.woff2',
   './assets/fonts/inter-500.woff2',
   './assets/fonts/inter-600.woff2',
@@ -30,40 +30,40 @@ const SHELL = [
   './assets/fonts/instrument-serif-italic.woff2',
   './assets/fonts/jetbrains-mono-500.woff2',
   // Aplicación
-  './app.js?v=36.12',
-  './movimiento.js?v=36.12',
-  './apple-motion.mjs?v=36.12',
-  './data-source.js?v=36.12',
-  './demo-data.js?v=36.12',
-  './facturador-sales.mjs?v=36.12',
-  './recurrentes-core.js?v=36.12',
-  './recurrentes-ui.js?v=36.12',
-  './recurrentes-nube.js?v=36.12',
-  './cuotas.js?v=36.12',
-  './v35-26-category-emojis.js?v=36.12',
-  './v35-26-inbox-fiscal.js?v=36.12',
-  './cut-review.js?v=36.12',
-  './cut-attachments.js?v=36.12',
-  './subir-factura.js?v=36.12',
-  './review-queue.js?v=36.12',
-  './bancos.js?v=36.12',
-  './cola-nube.js?v=36.12',
-  './ventas-caja.js?v=36.12',
-  './conciliar.js?v=36.12',
-  './conciliar-core.js?v=36.12',
-  './conciliar-texto.js?v=36.12',
-  './conciliar-datos.js?v=36.12',
-  './bancos-archivos.js?v=36.12',
-  './inventario.js?v=36.12',
-  './inventario-core.js?v=36.12',
-  './inventario-cola.js?v=36.12',
-  './inventario-foto.js?v=36.12',
-  './inventario-demo.js?v=36.12',
-  './inventario-ui.js?v=36.12',
-  './inventario-conteo.js?v=36.12',
-  './inventario-contexto.js?v=36.12',
-  './inventario-escaner.js?v=36.12',
-  './reconcile-guard.js?v=36.12',
+  './app.js?v=36.13',
+  './movimiento.js?v=36.13',
+  './apple-motion.mjs?v=36.13',
+  './data-source.js?v=36.13',
+  './demo-data.js?v=36.13',
+  './facturador-sales.mjs?v=36.13',
+  './recurrentes-core.js?v=36.13',
+  './recurrentes-ui.js?v=36.13',
+  './recurrentes-nube.js?v=36.13',
+  './cuotas.js?v=36.13',
+  './v35-26-category-emojis.js?v=36.13',
+  './v35-26-inbox-fiscal.js?v=36.13',
+  './cut-review.js?v=36.13',
+  './cut-attachments.js?v=36.13',
+  './subir-factura.js?v=36.13',
+  './review-queue.js?v=36.13',
+  './bancos.js?v=36.13',
+  './cola-nube.js?v=36.13',
+  './ventas-caja.js?v=36.13',
+  './conciliar.js?v=36.13',
+  './conciliar-core.js?v=36.13',
+  './conciliar-texto.js?v=36.13',
+  './conciliar-datos.js?v=36.13',
+  './bancos-archivos.js?v=36.13',
+  './inventario.js?v=36.13',
+  './inventario-core.js?v=36.13',
+  './inventario-cola.js?v=36.13',
+  './inventario-foto.js?v=36.13',
+  './inventario-demo.js?v=36.13',
+  './inventario-ui.js?v=36.13',
+  './inventario-conteo.js?v=36.13',
+  './inventario-contexto.js?v=36.13',
+  './inventario-escaner.js?v=36.13',
+  './reconcile-guard.js?v=36.13',
   // Íconos y pantallas de arranque
   './icons/dcarela-logo.png',
   './icons/apple-touch-icon.png',
@@ -150,11 +150,21 @@ const SHELL = [
   './assets/emojis/1f4dd.png',
 ];
 
+// Sin íconos, splash o emojis la app funciona; sin cualquier otro archivo, no: la instalación falla y sigue la versión anterior.
+const DECORATIVO = /^\.\/(icons|assets\/emojis)\//;
+const PREFIJO = 'dcarela-finanzas-';
+
 async function precacheShellInBatches(cache, urls, batchSize = 6) {
   for (let i = 0; i < urls.length; i += batchSize) {
-    await Promise.allSettled(urls.slice(i, i + batchSize).map((url) => cache.add(url)));
+    await Promise.all(urls.slice(i, i + batchSize).map((url) => (
+      DECORATIVO.test(url) ? cache.add(url).catch(() => {}) : cache.add(url)
+    )));
   }
 }
+
+// El origen también guarda las cachés de la Caja (dcarela-pos-shell-*): solo se tocan las de Finanzas.
+const borraViejas = () => caches.keys()
+  .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIJO) && k !== CACHE).map((k) => caches.delete(k))));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -166,8 +176,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    borraViejas()
       .then(() => self.clients.claim())
   );
 });
@@ -176,9 +185,7 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (event.data?.type === 'CLEAR_OLD_CACHES') {
-    event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-    );
+    event.waitUntil(borraViejas());
   }
 });
 
@@ -201,15 +208,16 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => (
+      // Solo se mira la caché propia: la de la Caja puede tener guardada una versión vieja de estos mismos archivos.
+      .catch(() => caches.open(CACHE).then((cache) => cache.match(req).then((cached) => (
         // Mismo archivo con otra versión en la dirección (?v=): se sirve la copia guardada antes que fallar sin conexión.
-        cached || caches.match(req, { ignoreSearch: true })
+        cached || cache.match(req, { ignoreSearch: true })
       )).then((matched) => (
-        matched || (req.mode === 'navigate' ? caches.match(url.pathname.endsWith('/plaza.html') ? './plaza.html' : './index.html') : undefined)
+        matched || (req.mode === 'navigate' ? cache.match(url.pathname.endsWith('/plaza.html') ? './plaza.html' : './index.html') : undefined)
       )).then((matched) => (
         // Última red de seguridad: sin conexión y sin nada guardado, pantalla propia en lugar del error del navegador.
-        matched || (req.mode === 'navigate' ? caches.match('./sin-conexion.html') : undefined)
-      )))
+        matched || (req.mode === 'navigate' ? cache.match('./sin-conexion.html') : undefined)
+      ))))
   );
 });
 

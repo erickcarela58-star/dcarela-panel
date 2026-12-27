@@ -230,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.12');
+    const {fixture} = await import('./demo-data.js?v=36.13');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -247,6 +247,13 @@ export async function loadFinance(requestedBusinessId, options = {}) {
         .then(rows => Array.isArray(rows) ? rows.filter(r => !r?.business_id || r.business_id === chosen) : [])
         .catch(() => [])
     : Promise.resolve([]);
+  // Sin las obligaciones de la Caja el total por pagar queda corto: se marca para decirlo, sin tumbar lo demás.
+  let cajaSinLeer = false;
+  const leeCaja = typeof api.getCollection === 'function'
+    ? Promise.resolve(api.getCollection('pos_obligaciones', [['business_id', '==', chosen]]))
+        .then(rows => { if (!Array.isArray(rows) || rows.partial_error) cajaSinLeer = true; return Array.isArray(rows) ? rows.filter(r => !r?.business_id || r.business_id === chosen) : []; })
+        .catch(() => { cajaSinLeer = true; return []; })
+    : Promise.resolve([]);
   const [accounts, categories, budgets, cards, commitments, commitmentPayments, preferences,
     costObligations, costPayments, costRecurrents, posObligaciones, suppliers] = await Promise.all([
     api.getFinanceAccounts(chosen), api.getFinanceCategories(chosen), api.getFinanceBudgets(chosen),
@@ -254,7 +261,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
     api.getCollection('cost_obligations', [['business_id', '==', chosen]]),
     api.getCollection('cost_payments', [['business_id', '==', chosen]]),
     api.getCollection('cost_recurrents', [['business_id', '==', chosen]]),
-    optionalCollection('pos_obligaciones'),
+    leeCaja,
     optionalCollection('suppliers'),
   ]);
   scopedRows(accounts, chosen, 'cuentas');
@@ -346,12 +353,13 @@ export async function loadFinance(requestedBusinessId, options = {}) {
   const sales = scopedRows(movements.sales || [], chosen, 'detalle de ventas');
   return {accounts, categories, movements, sales, budgets, cards, commitments, commitmentPayments,
     costObligations: mergedObligations, costPayments, costRecurrents,
-    preferences, authorizedBusinesses:allowed, businessId:chosen, demo:false, fullHistoryLoaded: Boolean(historyFrom)};
+    preferences, authorizedBusinesses:allowed, businessId:chosen, demo:false, fullHistoryLoaded: Boolean(historyFrom),
+    ...(cajaSinLeer ? {obligacionesCajaSinLeer: true} : {})};
 }
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.12');
+    const {fixture} = await import('./demo-data.js?v=36.13');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
