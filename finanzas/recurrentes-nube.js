@@ -2,8 +2,8 @@
 // teléfono sigue lo que el servidor tiene. Puro: recibe almacén, planes y la función que envía. Solo la definición se comparte;
 // los períodos emparejados se calculan en cada teléfono.
 // Nada se da por guardado hasta que el servidor confirma: mientras tanto el cambio espera en una cola del teléfono, por usuario y sucursal.
-import { crearCola } from './inventario-cola.js?v=36.13';
-import { FRECUENCIA_TXT } from './recurrentes-ui.js?v=36.13';
+import { crearCola } from './inventario-cola.js?v=36.14';
+import { FRECUENCIA_TXT } from './recurrentes-ui.js?v=36.14';
 
 const MAX_COLA = 200;
 const PLAZO_MS = 20000;
@@ -124,6 +124,18 @@ function datosDe(item, { plan = {}, rid, id, op, hoy, proximo }) {
     activo: !quita && pausado !== true, pausado: !quita && pausado === true, estado: quita ? 'eliminado' : pausado ? 'en_pausa' : 'activo',
     motivo_desactivacion: quita ? 'Quitado desde Pagos recurrentes' : null, definicion,
   };
+}
+
+/* Pasa un plan ya pagado a su próxima fecha (p. ej. desde «Ya lo pagué»): los mismos datos que manda «Pagos recurrentes», con la
+   versión que se veía. `normaliza` es el de recurrentes-core, para los planes viejos que no traen definición. */
+export function avanzaPlan(plan, proximaFecha, { rid, vence, normaliza }) {
+  const fecha = String(vence || plan.proximaFecha || plan.proxima_fecha || '').slice(0, 10), semanal = plan.frecuencia === 'semanal';
+  const def = definicionDe(plan) || normaliza({ nombre: plan.nombre, frecuencia: plan.frecuencia || 'mensual', moneda: 'DOP', montoCentavos: montoPlan(plan),
+    diaEsperado: semanal ? new Date(fecha + 'T12:00:00Z').getUTCDay() : diaDe(plan) || Number(fecha.slice(8)), inicio: fecha, palabras: [plan.nombre] }).recurrente;
+  if (!def) throw new Error('A ese pago recurrente le faltan datos (monto o frecuencia). Complételo en «Pagos recurrentes».');
+  const vistoEn = versionDe(plan);
+  return { ...datosDe({ ...def, pausado: false }, { plan, rid, id: idPlan(plan), op: 'guardar', hoy: fecha, proximo: () => proximaFecha }),
+    proximaFecha, ...(vistoEn === undefined ? {} : { vistoEn }) };
 }
 
 /* Hace el cambio en la copia del teléfono con `fn(store)` y deja en la cola lo que hay que mandar.

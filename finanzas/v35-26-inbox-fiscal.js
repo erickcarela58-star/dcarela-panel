@@ -1,8 +1,8 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.13';
-import { loadFacturadorSales } from './data-source.js?v=36.13';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.13';
-import { cutAttachments } from './cut-attachments.js?v=36.13';
-import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.13';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.14';
+import { loadFacturadorSales } from './data-source.js?v=36.14';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.14';
+import { cutAttachments } from './cut-attachments.js?v=36.14';
+import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.14';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -11,7 +11,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=36.13';
+} from './apple-motion.mjs?v=36.14';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -1182,7 +1182,8 @@ function renderInboxStrip() {
     const sig = `${view}:${pendingCuts.map((c) => `${c.id}:${c.status}`).join(',')}:${totalTransfer}:${totalReported}`;
 
     const slot = view === 'finance' ? document.getElementById('v3526DayCutSlot') : null;
-    const anchorHome = view === 'home' ? (document.querySelector('main.page .hero') || document.querySelector('main.page .metric-grid')) : null;
+    // Va después del saldo: la deuda de la tarjeta y «Pagar tarjeta» tienen que verse al abrir.
+    const anchorHome = view === 'home' ? (document.querySelector('main.page .metric-grid') || document.querySelector('main.page .hero')) : null;
     const anchorFin = view === 'finance' && !slot ? topLevelFinanceBlock(document.querySelector('main.page .finance-view-body .section-head')) : null;
     const hostReady = Boolean(slot || anchorHome || anchorFin);
 
@@ -1598,9 +1599,10 @@ function renderDebtsSubsHost() {
       ${subs.map((s) => {
         const icon = ae(subProviderEmoji(s), 16);
         const isWarn = ['pago_rechazado', 'requiere_atencion', 'pendiente_cobro'].includes(s.estado);
+        const noRenueva = s.estado === 'cancelada' || /no se renovar/i.test(s.ultimo_resumen || '');
         const amountHtml = s.importe_rd_centavos != null && s.importe_rd_centavos > 0
           ? fmtMoney(s.importe_rd_centavos, 'DOP')
-          : esc(s.importe_original || 'Activa');
+          : esc(s.importe_original || (noRenueva ? '—' : 'Activa'));
         const subMeta = [
           s.plan || '',
           s.subscription_slot ? `Ciclo ${s.subscription_slot}` : '',
@@ -1614,7 +1616,7 @@ function renderDebtsSubsHost() {
               <div style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <span>${icon}</span>
                 <span>${esc(s.nombre || 'Suscripción')}</span>
-                <span class="v3526-tag ${isWarn ? 'danger' : 'ok'}">${isWarn ? 'Revisar' : 'Activa'}</span>
+                <span class="v3526-tag ${isWarn ? 'danger' : noRenueva ? 'warn' : 'ok'}">${isWarn ? 'Revisar' : noRenueva ? 'No se renovará' : 'Activa'}</span>
               </div>
               ${subMeta ? `<div style="font-size:11px;opacity:.75;margin-top:2px">${esc(subMeta)}</div>` : ''}
               ${s.ultimo_resumen ? `<div style="font-size:11px;opacity:.82;margin-top:3px">${esc(s.ultimo_resumen)}</div>` : ''}
@@ -1626,6 +1628,7 @@ function renderDebtsSubsHost() {
           </div>`;
       }).join('')}
     </div>`;
+  window.DcarelaPintaCobros?.();
 }
 
 function getEffectiveEcosystem() {
@@ -3680,7 +3683,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=36.13';
+    sc.src = './v35-26-category-emojis.js?v=36.14';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

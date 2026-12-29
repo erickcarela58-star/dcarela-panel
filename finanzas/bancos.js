@@ -4,7 +4,7 @@
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Cobros por confirmar» (antes «Por confirmar») son ventas de la Caja cobradas por
 // transferencia de otro banco: NADA que ver con las compras de tarjeta; esas, si no se descontaron solas, están en «Pendientes» con su motivo.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.13';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.14';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -57,6 +57,7 @@ export const cuerpo = {
   edita: m => base('edita', { id: m.id, tipo: m.tipo, montoCentavos: m.montoCentavos, comercio: nulo(m.comercio), fecha: m.fecha, cuentaId: nulo(m.cuentaId) }),
   ignora: (id, motivo = null) => base('ignora', { id, motivo: nulo(motivo) }),
   reabre: id => base('reabre', { id }),
+  resuelveDuda: (id, candidato, respuesta) => base('resuelve_duda', { id, candidato, respuesta }),
   confirma: c => base('confirma', { id: c.id, modo: c.modo, tipo: nulo(c.tipo), cuentaId: nulo(c.cuentaId), cuentaDestinoId: nulo(c.cuentaDestinoId),
     categoriaId: nulo(c.categoriaId), descripcion: String(c.descripcion || ''), fecha: nulo(c.fecha), montoCentavos: c.montoCentavos ?? null }),
   ensenaPrueba: p => base('ensena_prueba', { tipo: p.tipo, plantillas: p.plantillas, muestra: p.muestra, mesPrimero: p.mesPrimero === true }),
@@ -82,7 +83,16 @@ export function htmlPendiente(m, ctx, abierto) {
   const signo = m.signo > 0 ? '+' : '-';
   const notas = (sug.notas || []).map(n => `<div class="notice">${esc(n)}</div>`).join('');
   const dudosa = !m.cuenta_id && (m.cuentas_candidatas || []).length ? '<div class="notice warning">Hay varias cuentas posibles: elija la cuenta al editar.</div>' : '';
-  const dup = m.posible_duplicado_de ? '<div class="notice warning">Parece repetido con otro movimiento del banco. Revíselo antes de confirmar.</div>' : '';
+  // Los botones solo si «lista» anunció `resuelve_duda`; con ese anuncio, `candidatos` es la lista completa de lo que queda por responder.
+  const candidatos = Array.isArray(m.candidatos) ? m.candidatos
+    : [...(m.duda_libro ? [{ clase: 'asiento', id: m.duda_libro }] : []), ...(m.posible_duplicado_de ? [{ clase: 'movimiento', id: m.posible_duplicado_de }] : [])];
+  const dup = ctx.resuelveDuda ? candidatos.map(c => {
+    const otro = c.clase === 'movimiento' && (ctx.movimientos || []).find(x => x.id === c.id);
+    const texto = c.clase === 'asiento' ? 'Se parece a un gasto que usted ya anotó.' : `Se parece a otro aviso del banco${otro ? `: ${esc(otro.comercio || 'sin comercio')} · ${esc(otro.fecha || 'sin fecha')}` : ''}.`;
+    const responde = (respuesta, rotulo) => boton('duda', rotulo, 'secondary-btn', { id: m.id, mov: c.id, p: `${c.clase}:${respuesta}` });
+    return `<div class="notice warning">${texto}<div class="btn-pair">${responde('es_el_mismo', 'Es el mismo')}${responde('son_distintos', 'Son distintos')}</div></div>`;
+  }).join('') : (m.duda_libro ? '<div class="notice warning">Se parece a un gasto que usted ya anotó. Revíselo antes de confirmar.</div>' : '')
+    + (m.posible_duplicado_de ? '<div class="notice warning">Parece repetido con otro movimiento del banco. Revíselo antes de confirmar.</div>' : '');
   const moneda = m.moneda_inferida ? '<small> · moneda tomada de la cuenta</small>' : '';
   const etiqueta = ETIQUETA_MOTIVO[m.auto_motivo_codigo];
   const motivo = m.auto_motivo ? `<div class="notice">${etiqueta ? `<b>${esc(etiqueta)}.</b> ` : ''}No se registró solo: ${esc(m.auto_motivo)}${m.auto_motivo_codigo === 'tasa' ? ' Si usted escribe los pesos que le cobraron y confirma, queda igual que si lo hubiera hecho el sistema: no se descuenta dos veces.' : ''}</div>` : '';
@@ -230,7 +240,7 @@ export function htmlImportar(data, imp) {
   if (!cuentas.length) return '<div class="card small-card"><p>Vincule primero una cuenta para poder importar su estado de cuenta.</p></div>';
   const vista = imp?.filas;
   const resumen = vista ? ['nueva', 'ya_recibida', 'ya_importada'].map(k => `${vista.filter(f => f.estado === k).length} ${ESTADO_ARCHIVO[k].toLowerCase()}`).join(' · ') : '';
-  const tabla = vista ? `<div class="card">${vista.slice(0, 60).map(f => `<div class="info-line"><span>${esc(f.f)} · ${esc((f.d || '').slice(0, 40))}<small> · ${esc(ESTADO_ARCHIVO[f.estado] || f.estado)}</small></span><strong>${esc(pesos(f.m, imp.moneda))}</strong></div>`).join('')}</div>${vista.length > 60 ? `<small>Se muestran 60 de ${vista.length}.</small>` : ''}` : '';
+  const tabla = vista ? `<div class="card">${vista.slice(0, 60).map(f => `<div class="info-line"><span>${esc(f.f)} · ${esc((f.d || '').slice(0, 40))}<small> · ${esc(ESTADO_ARCHIVO[f.estado] || f.estado)}${f.duda_libro ? ' · se parece a un gasto que usted ya anotó' : ''}</small></span><strong>${esc(pesos(f.m, imp.moneda))}</strong></div>`).join('')}</div>${vista.length > 60 ? `<small>Se muestran 60 de ${vista.length}.</small>` : ''}` : '';
   return `<div class="card small-card"><div class="notice">CSV u OFX descargado del banco. Excel y PDF no se admiten. Nada se registra: lo nuevo queda como pendiente.</div>
     ${lista('cuentaId', 'Cuenta', cuentas, imp?.cuentaId || cuentas[0][0])}
     <label class="field-label" for="bn-archivo">Archivo</label><input class="field-control" id="bn-archivo" data-f="archivo" type="file" accept=".csv,.ofx,.qfx,.txt,text/csv,text/plain">
@@ -253,7 +263,7 @@ export function htmlPrincipal(estado, ctx) {
   if (estado.cargando && !data) return '<div class="card error-screen"><h2>Consultando Bancos…</h2></div>';
   if (estado.apagado) return `<div class="card small-card"><h3>Bancos no está disponible</h3><p>${esc(estado.apagado)}</p>${boton('recarga', 'Reintentar', 'secondary-btn full')}</div>`;
   if (!data) return `<div class="card error-screen"><div class="error-symbol">!</div><p>${esc(estado.error || 'No se pudo leer Bancos.')}</p>${boton('recarga', 'Reintentar', 'secondary-btn')}</div>`;
-  const cuentaCtx = { ...ctx, cuentas: data.cuentas };
+  const cuentaCtx = { ...ctx, cuentas: data.cuentas, resuelveDuda: data.resuelve_duda === true, movimientos: [...(data.pendientes || []), ...(data.confirmados || [])] };
   const contenido = pestana === 'cuentas' ? htmlCuentas(data, ctx, abierto)
     : pestana === 'confirmar' ? htmlPorConfirmar(data, abierto)
     : pestana === 'sin' ? htmlSinReconocer(data, abierto, estado.prueba)
@@ -275,7 +285,7 @@ export function crea({ pedir, contexto = () => ({}) }) {
   const usa = async p => {
     try { return await pedir(p); } catch (e) {
       // Servidor ya actualizado pero la entrada en la nube todavía no: responde «migración» a las formas nuevas.
-      if (e?.code === 'migration_in_progress' && (p.operacion === 'enlaza_venta' || 'otrosUltimos4' in p))
+      if (e?.code === 'migration_in_progress' && (p.operacion === 'enlaza_venta' || p.operacion === 'resuelve_duda' || 'otrosUltimos4' in p))
         throw new Error('La entrada en la nube todavía no acepta esta función: falta actualizarla. No se cambió nada.');
       throw e;
     }
@@ -293,9 +303,14 @@ export function crea({ pedir, contexto = () => ({}) }) {
       if (!estado.apagado) falla(e);
     } finally { estado.cargando = false; }
   }
-  async function conRecarga(fn, ok) {
+  // `alFallar`: la respuesta a una duda puede quedar vieja (409), así que se vuelve a pedir la lista y el aviso se pone después.
+  // `hecho(data)`: con la respuesta perdida, la lista recién leída puede decir que sí se guardó.
+  async function conRecarga(fn, ok, alFallar, hecho) {
     estado.error = null; estado.mensaje = null;
-    try { const r = await fn(); estado.mensaje = r?.queued ? 'Anotado. Queda pendiente de confirmar; no lo repita.' : ok; estado.abierto = null; estado.prueba = null; } catch (e) { falla(e); return; }
+    try { const r = await fn(); estado.mensaje = r?.queued ? 'Anotado. Queda pendiente de confirmar; no lo repita.' : ok; estado.abierto = null; estado.prueba = null; } catch (e) {
+      if (hecho && (!e?.status || e.status >= 409)) { await cargar(); if (!estado.error && hecho(estado.data)) { estado.mensaje = ok; estado.abierto = null; return; } }
+      else if (alFallar && e?.status === 409) await cargar();
+      falla(e); return; }
     await cargar();
   }
   const movimiento = id => [...(estado.data?.pendientes || []), ...(estado.data?.sin_reconocer || [])].find(m => m.id === id);
@@ -311,6 +326,8 @@ export function crea({ pedir, contexto = () => ({}) }) {
     'abre-ensena': async (_, { id }) => { estado.abierto = id ? 'ensena:' + id : 'ensena'; estado.prueba = null; },
     ignora: (v, { id }) => conRecarga(() => usa(cuerpo.ignora(id)), 'Ignorado. Puede reabrirlo desde «Sin reconocer».'),
     reabre: (v, { id }) => conRecarga(() => usa(cuerpo.reabre(id)), 'Reabierto.'),
+    duda: (v, { id, mov, p }) => { const [clase, respuesta] = String(p).split(':');
+      return conRecarga(() => usa(cuerpo.resuelveDuda(id, { clase, id: mov }, respuesta)), respuesta === 'es_el_mismo' ? 'Anotado como el mismo: no se registra dos veces.' : 'Anotado: son distintos.', true); },
     enlaza: (v, { id, mov }) => conRecarga(() => usa(cuerpo.enlazaVenta(mov, id)), 'Transferencia confirmada. No se creó ningún ingreso.'),
     confirma: (v, { id }) => {
       const m = movimiento(id), modo = v.modo === 'registrar' ? 'registrar' : 'ya_registrado';
@@ -319,7 +336,8 @@ export function crea({ pedir, contexto = () => ({}) }) {
       if (modo === 'registrar' && m?.moneda && m.moneda !== 'DOP' && !(cobrado > 0 && v.tipo === 'gasto')) { estado.error = 'Escriba los pesos que le cobraron y déjelo como Gasto.'; return null; }
       return conRecarga(() => usa(cuerpo.confirma({ id, modo, tipo: modo === 'registrar' ? v.tipo : null, cuentaId: modo === 'registrar' ? v.cuentaId : null,
         cuentaDestinoId: modo === 'registrar' && v.tipo === 'transferencia' ? v.cuentaDestinoId : null, categoriaId: modo === 'registrar' && v.tipo !== 'transferencia' ? v.categoriaId : null,
-        descripcion: v.descripcion || m?.comercio || '', fecha: modo === 'registrar' ? v.fecha : null, montoCentavos: cobrado })), modo === 'registrar' ? 'Registrado en Finanzas.' : 'Marcado como ya registrado.');
+        descripcion: v.descripcion || m?.comercio || '', fecha: modo === 'registrar' ? v.fecha : null, montoCentavos: cobrado })), modo === 'registrar' ? 'Registrado en Finanzas.' : 'Marcado como ya registrado.', true,
+        data => (data?.confirmados || []).some(x => x.id === id && (modo === 'registrar' ? x.modo === 'registrado' : x.modo === 'ya_registrado' || x.modo === undefined)));
     },
     'guarda-edita': (v, { id }) => {
       const monto = aCentavos(v.monto);

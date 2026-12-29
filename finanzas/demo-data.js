@@ -93,6 +93,7 @@ function fixture(b='sucursal-a') {
     {id:`${b}-b3`,business_id:b,categoria_id:'equipos',monto_centavos:450000*factor,periodo:'mensual',periodo_inicio:'2026-11-01',estado:'activo'}
   ];
   const cards=[{id:`${b}-card-1`,business_id:b,cuenta_id:`${b}-visa`,nombre:'Tarjeta empresarial · demo',limite_credito_centavos:2000000*factor,dia_corte:15,dia_pago:25}];
-  return {accounts,categories,movements,sales,commitments,commitmentPayments,costObligations,costPayments,costRecurrents:[],budgets,cards,preferences:{business_id:b,moneda_principal:'DOP'},demo:true};
+  const costRecurrents=[{id:`${b}-plan-adobe`,business_id:b,nombre:'Adobe · demo',montoEstimadoCentavos:138000*factor,frecuencia:'mensual',proximaFecha:'2026-12-22',activo:true}];
+  return {accounts,categories,movements,sales,commitments,commitmentPayments,costObligations,costPayments,costRecurrents,budgets,cards,preferences:{business_id:b,moneda_principal:'DOP'},demo:true};
 }
 export {fixture};

@@ -230,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.13');
+    const {fixture} = await import('./demo-data.js?v=36.14');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -359,7 +359,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.13');
+    const {fixture} = await import('./demo-data.js?v=36.14');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -471,12 +471,14 @@ async function registerOnServer(api, action, businessId, data) {
   const common = {action: 'pwaFinanceRegister', sucursal_de_trabajo: businessId, requestId: data.requestId};
   // Al conciliar viaja también lo que la pantalla mostraba: si la cuenta cambió desde entonces, el servidor no guarda.
   const body = action === 'fin.account.reconcile' ? {...common, tipo: 'conciliacion', cuentaId: data.cuentaId,
-    saldoObjetivoCentavos: data.saldoObjetivoCentavos, saldoAntesCentavos: data.saldoAntesCentavos,
+    ...(data.modoTarjeta ? {modoTarjeta: data.modoTarjeta, cifraCentavos: data.saldoObjetivoCentavos} : {saldoObjetivoCentavos: data.saldoObjetivoCentavos}), saldoAntesCentavos: data.saldoAntesCentavos,
     cuadreVisto: data.cuadreVisto, saldoVisto: data.saldoVisto, motivo: String(data.motivo || ''),
     gastoNoDocumentado: data.gastoNoDocumentado === true}
     : {...common, tipo: transfer ? 'transferencia' : data.tipo, cuentaId: transfer ? data.cuentaOrigenId : data.cuentaId,
       montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
-      ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null})};
+      ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null}),
+      // Solo viaja si la pantalla vio anunciado el impuesto: un servidor o una entrada anterior rechazaría el registro por este campo.
+      ...(!transfer && data.medio ? {medio: data.medio} : {})};
   if (localQueueEnabled) {
     if (body.tipo === 'conciliacion') throw Object.assign(new Error('Para conciliar una cuenta hace falta conexión completa: el saldo podría haber cambiado. No se guardó nada.'), {status:409});
     return queueAction(body);
@@ -486,8 +488,8 @@ async function registerOnServer(api, action, businessId, data) {
 
 // La definición completa de un pago recurrente. `operacionId` es el requestId: repetirlo no crea otro evento.
 // `vistoEn` es la versión que mostraba el teléfono: si el plan cambió después, el servidor lo rechaza.
-function saveRecurringOnServer(api, businessId, entityId, {requestId, operacionId, vistoEn, ...datos}) {
-  return postToServer(api, {action: 'pwaRecurringSave', sucursal_de_trabajo: businessId, requestId: operacionId, recurrenteId: entityId, ...(vistoEn === undefined ? {} : {vistoEn}), datos});
+function saveRecurringOnServer(api, businessId, entityId, {requestId, operacionId, vistoEn, pago, ...datos}) {
+  return postToServer(api, {action: 'pwaRecurringSave', sucursal_de_trabajo: businessId, requestId: operacionId, recurrenteId: entityId, ...(vistoEn === undefined ? {} : {vistoEn}), ...(pago ? {pago} : {}), datos});
 }
 
 async function postToServer(api, body) {
@@ -502,7 +504,7 @@ async function postToServer(api, body) {
   }
   if (result?.ok !== true || !result.id) throw new Error(UNCONFIRMED);
   api.invalidateReadCache?.();
-  return {ok: true, id: result.id, savedOnServer: true, ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
+  return {ok: true, id: result.id, savedOnServer: true, ...(Array.isArray(result.cargos) ? {cargos: result.cargos} : {}), ...(Array.isArray(result.cargosEnsayo) ? {cargosEnsayo: result.cargosEnsayo} : {}), ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
 }
 
 // `pwaFinancePendientes`: cuerpo exacto (ni un campo de más) y una sola lectura de la respuesta. Quien llama decide por `code` y por estas marcas:
@@ -524,6 +526,20 @@ export async function pendientesServidor(operacion, campos = {}, businessId = 'd
   if (!escribe) return r;
   if (r.id !== campos.requestId || typeof r.guardado !== 'boolean' || (r.modo !== undefined && r.modo !== (r.guardado ? 'guardado' : 'ensayo')) || !r.resultado) throw sinConfirmar();
   if (r.guardado) api.invalidateReadCache?.();
+  return r;
+}
+
+// `pwaFinanzasAuto` (auto.js): un 4xx asegura que no se guardó; cualquier otro fallo en una escritura no se sabe.
+export async function autoServidor(body) {
+  const api = adapter(), escribe = !['estado', 'preguntas', 'reglas', 'llaves', 'descuadre'].includes(body.operacion);
+  const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar el servidor.');
+  let r;
+  try { r = await api.assistantRequest(body); } catch (error) {
+    if (error?.status >= 400 && error.status < 500 && ![408, 425, 429].includes(error.status)) throw error;
+    throw sinConfirmar();
+  }
+  if (r?.ok !== true) throw sinConfirmar();
+  if (escribe) api.invalidateReadCache?.();
   return r;
 }
 

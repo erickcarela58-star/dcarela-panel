@@ -721,6 +721,8 @@ body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un so
 .fact-state .secondary-btn{margin-top:var(--s4)}
 .fact-home.is-entering{animation:rise-row .42s var(--ease-out) backwards}
 @media (prefers-reduced-motion:reduce){.fact-home.is-entering{animation:none}}
+/* La deuda de tarjeta va en rojo también dentro de un renglón. */
+.info-line strong.expense-text{color:var(--neg)}
 
 /* ===== 03-finanzas.css ===== */
 /* 03-finanzas.css · Pestaña Finanzas · "Bloom Negro" (DISENO-ESTETICO.md §2-§4). Agente C.

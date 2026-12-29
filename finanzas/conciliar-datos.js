@@ -1,8 +1,8 @@
 // «Conciliar con una lista» · puente entre los datos de la app y las reglas (`conciliar-core.js`). Puro: recibe datos, devuelve datos.
 // Los recurrentes se cambian con las mismas funciones de «Pagos recurrentes» (recurrentes-ui.js); lo de `pwaFinancePendientes` se manda por
 // `pendientesServidor` (data-source.js) y aquí solo se traduce: qué dice el servidor que se puede y qué respondió.
-import { esFecha } from './conciliar-texto.js?v=36.13';
-import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.13';
+import { esFecha } from './conciliar-texto.js?v=36.14';
+import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.14';
 
 const entero = v => (v === null || v === undefined || v === '' ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const dia = f => { const t = String(f?.toDate ? f.toDate().toISOString() : f || '').slice(0, 10); return esFecha(t) ? t : ''; };
@@ -88,7 +88,7 @@ export function bancoDe(r) {
   return { estado: 'ok', pendientes: (r?.pendientes || []).filter(m => dia(m.fecha) && entero(m.monto_centavos) !== null).map(m => {
     const c = cuentas.get(m.cuenta_id);
     return { id: String(m.id), signo: m.signo > 0 ? 1 : -1, monto: Math.abs(entero(m.monto_centavos)), moneda: m.moneda || 'DOP', comercio: m.comercio || '', fecha: dia(m.fecha), estado: m.estado || 'pendiente', cuentaId: c?.cuenta_finanzas_id || null, cuentaNombre: c?.alias || '',
-      tipo: m.tipo || '', traslado: m.sugerencia?.tipo_finanzas === 'transferencia' || ['retiro', 'pago_tarjeta'].includes(m.tipo), recibidoMs: ms(m.recibido_en), venta: !!m.sugerencia?.venta && !m.sugerencia?.corte, alertas: alertasDe(m) };
+      tipo: m.tipo || '', traslado: m.sugerencia?.tipo_finanzas === 'transferencia' || ['retiro', 'pago_tarjeta'].includes(m.tipo), recibidoMs: ms(m.recibido_en), formato: m.formato || '', venta: !!m.sugerencia?.venta && !m.sugerencia?.corte, alertas: alertasDe(m) };
   }), confirmados: (r?.confirmados || []).filter(m => m.automatico && m.ledger_id && dia(m.fecha) && entero(m.monto_centavos) !== null).map(m => ({ id: String(m.ledger_id), tipo: m.signo > 0 ? 'ingreso' : 'gasto', signo: m.signo > 0 ? 1 : -1, fecha: dia(m.fecha), monto: Math.abs(entero(m.monto_centavos)), moneda: m.moneda || 'DOP',
     original: entero(m.original?.monto_centavos), descripcion: m.comercio || '', cuentaId: cuentas.get(m.cuenta_id)?.cuenta_finanzas_id || null, automatico: true })) };
 }
@@ -99,7 +99,8 @@ export function pendientesDe(r) {
   if (r?.disponible !== true || !['ensayo', 'guardado'].includes(r.modo) || !Array.isArray(r.operaciones)) return { estado: 'no' };
   const cierres = Array.isArray(r.cierres) ? r.cierres : [];
   return { estado: 'ok', modo: r.modo, operaciones: r.operaciones, maximo: Number.isSafeInteger(r.recibos_maximo) ? r.recibos_maximo : 40, cierres,
-    pagosUsados: cierres.filter(c => c.estado === 'activo').map(c => String(c.pago?.movimiento_id || '')).filter(Boolean), porPreguntar: cuotasPorPreguntar(r.cuotas_por_preguntar) };
+    pagosUsados: cierres.filter(c => c.estado === 'activo').map(c => String(c.pago?.movimiento_id || '')).filter(Boolean), porPreguntar: cuotasPorPreguntar(r.cuotas_por_preguntar),
+    ...(r.medio_en_pago === true && r.impuesto_transferencias === true ? { medioEnPago: true } : {}) };
 }
 // Gastos que parecen la cuota de un préstamo y que el servidor no se atrevió a enlazar solo. Solo viene si hay alguno; lo que no se entienda no se enseña.
 const cuotasPorPreguntar = l => (Array.isArray(l) ? l : []).filter(x => x?.movimiento?.id && esFecha(dia(x.movimiento.fecha)) && entero(x.movimiento.monto_centavos) !== null).map(x => ({ id: String(x.movimiento.id),

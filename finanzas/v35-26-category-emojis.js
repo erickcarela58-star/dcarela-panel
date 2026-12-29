@@ -355,6 +355,20 @@
           ultimo_resumen: `✨ Antigravity · Google AI (GOOGLE *GOOGLE*ONE 01M): US$19.99 el ${today}.`,
           suggested_category_id: 'expense-category-suscripciones',
           suggested_category_name: 'Suscripciones digitales'
+        },
+        {
+          id: 'demo-chatgpt',
+          proveedor: 'chatgpt',
+          nombre: 'ChatGPT · demo',
+          cuenta_gmail: 'cuenta.demo1',
+          estado: 'cancelada',
+          origen: 'correo_gmail',
+          importe_original: 'US$20.00',
+          ultimo_evento: 'cancelada',
+          ultimo_evento_at: today,
+          ultimo_resumen: 'ChatGPT: el plan no se renovará y se cancelará al final del periodo pagado.',
+          suggested_category_id: 'expense-category-suscripciones',
+          suggested_category_name: 'Suscripciones digitales'
         }
       ],
       fx: {

@@ -34,7 +34,7 @@ export function compromisoDe(item, compromisos = []) {
 // El id del documento en el libro: la factura puede venir con otro id en la fila.
 export const idDe = item => String(item.source === 'factura' ? item.raw?.obligacionId || item.raw?.id || item.legacyId || '' : item.raw?.id || item.id);
 
-const cuotaDe = item => {
+export const cuotaDe = item => {
   const v = item.raw || {}, monto = Number.isSafeInteger(v.monto_centavos) && v.monto_centavos > 0 ? v.monto_centavos : null;
   if (monto === null) return null;
   const abonado = v.pago_periodo_vencimiento === venceDe(item) ? Number(v.pago_periodo_centavos) || 0 : 0;

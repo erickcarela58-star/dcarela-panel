@@ -129,8 +129,10 @@ export function htmlEspera(cola = [], comparte = true) {
 export function htmlPantalla(ctx) {
   const { items, resumen, proximo, ultimo, fmt, puedeEscribir, enVivo, cola, enEspera, soloAqui, comparte = true } = ctx;
   const revisiones = [...resumen.values()].filter(r => r.estado === 'requiere_revision').length;
-  const aviso = '<p class="soft-note">Se marcan pagados solos cuando llega el asiento del banco; si algo no cuadra, quedan en revisión.</p>';
-  const nota = `<p class="soft-note">${enVivo ? `${comparte ? 'La lista se comparte con sus otros teléfonos.' : 'La lista queda guardada en este teléfono.'} Los pagos hallados se calculan en este.` : 'Por ahora se calcula en este teléfono; el servidor lo hará solo cuando se instale.'}${enVivo && comparte && soloAqui?.size ? ' Lo que dice «solo en este teléfono» se comparte al editarlo y guardarlo; pausarlo o quitarlo solo cambia este teléfono.' : ''}</p>`;
+  // Que se marcan solos no se promete aquí: lo pone app.js solo si el servidor anuncia esa pasada encendida (auto.js).
+  const aviso = '';
+  // data-au-nota: app.js la quita cuando el servidor anuncia que los marca él (auto.js); así hay un solo texto.
+  const nota = `<p class="soft-note" data-au-nota>${enVivo ? `${comparte ? 'La lista se comparte con sus otros teléfonos.' : 'La lista queda guardada en este teléfono.'} Los pagos hallados se calculan en este.` : 'Por ahora se calcula en este teléfono.'}${enVivo && comparte && soloAqui?.size ? ' Lo que dice «solo en este teléfono» se comparte al editarlo y guardarlo; pausarlo o quitarlo solo cambia este teléfono.' : ''}</p>`;
   if (!items.length) {
     return `${aviso}${htmlEspera(cola, comparte)}<div class="empty recur-empty"><b>Aún no hay pagos recurrentes</b><span>Configure el alquiler, la luz o una suscripción una sola vez.</span></div>`
       + (puedeEscribir ? '<button class="primary-btn full" type="button" data-do="recur-new">Nuevo pago recurrente</button>' : '') + nota;
