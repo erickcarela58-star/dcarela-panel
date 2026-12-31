@@ -1,25 +1,25 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses,canQueue,readQueue,readSales,dismissQueued,queueAction,canUsePendientes,pendientesServidor,autoServidor} from './data-source.js?v=36.14';
-import * as cuotas from './cuotas.js?v=36.14';
-import * as auto from './auto.js?v=36.14';
-import * as yaPague from './ya-pague.js?v=36.14';
-import {resumenCola,textoCinta,tarjetaCola,sinRepetirBanco,enEspera} from './cola-nube.js?v=36.14';
-import {newVentasView,ventasHtml,leeBusqueda,mesesDe,mesesEnVista} from './ventas-caja.js?v=36.14';
-import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.14';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.14';
-import {situacion as situacionTarjeta,htmlBloque as htmlTarjetas,htmlCuadre,saldoDesdeBanco,revisaDiferencia,aFavorConfirmado,motivoAFavor} from './tarjetas.js?v=36.14';
-import {fixture as demoFixture} from './demo-data.js?v=36.14';
-import {monta as montaBancos,cuerpo as cuerpoBanco,aCentavos} from './bancos.js?v=36.14';
-import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.14';
-import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.14';
-import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.14';
-import * as recurUi from './recurrentes-ui.js?v=36.14';
-import * as recurNube from './recurrentes-nube.js?v=36.14';
-import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.14';
-import * as conDatos from './conciliar-datos.js?v=36.14';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.14';
-import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.14';
-const APP_VERSION='36.14';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses,canQueue,readQueue,readSales,dismissQueued,queueAction,canUsePendientes,pendientesServidor,autoServidor} from './data-source.js?v=36.15';
+import * as cuotas from './cuotas.js?v=36.15';
+import * as auto from './auto.js?v=36.15';
+import * as yaPague from './ya-pague.js?v=36.15';
+import {resumenCola,textoCinta,tarjetaCola,sinRepetirBanco,enEspera} from './cola-nube.js?v=36.15';
+import {newVentasView,ventasHtml,leeBusqueda,mesesDe,mesesEnVista} from './ventas-caja.js?v=36.15';
+import {facturadorCustomerName,facturadoHomeModel,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.15';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.15';
+import {situacion as situacionTarjeta,htmlBloque as htmlTarjetas,htmlCuadre,saldoDesdeBanco,revisaDiferencia,aFavorConfirmado,motivoAFavor} from './tarjetas.js?v=36.15';
+import {fixture as demoFixture} from './demo-data.js?v=36.15';
+import {monta as montaBancos,cuerpo as cuerpoBanco,aCentavos} from './bancos.js?v=36.15';
+import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.15';
+import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.15';
+import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.15';
+import * as recurUi from './recurrentes-ui.js?v=36.15';
+import * as recurNube from './recurrentes-nube.js?v=36.15';
+import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.15';
+import * as conDatos from './conciliar-datos.js?v=36.15';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.15';
+import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.15';
+const APP_VERSION='36.15';
 const OFFICIAL_PWA=new URL('https://panel.dcarelacompufoto.com/finanzas/');
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
@@ -51,7 +51,7 @@ const state={business:defaultBranchId,loading:true,error:'',authRequired:params.
  search:{query:'',type:'',category:'',from:`${initialMonth}-01`,to:initialMonthEnd,accountIds:[]},searched:false,
  entryType:'gasto',entryDigits:'',entryAccount:'',entryDest:'',entryCategory:'',entryNote:'',entryMedio:'',entryDate:today,entryCurrency:'DOP',entryRate:'',entryLink:null,entryLinkDismissed:false,
  commitmentForm:defaultCommitmentForm(),debtDeleteReason:'',
- reconcileDigits:'',reconcileReason:'',editingNote:'',pendingRequestId:null,busy:false,financeFilterOpen:false,
+ reconcileDigits:'',reconcileReason:'',editingNote:'',pendingRequestId:null,entryDuda:null,enDuda:null,busy:false,financeFilterOpen:false,
  receiptMovementId:null,receiptStatus:null,receiptBusy:false};
 const nMonth=(m,delta)=>{const [y,n]=m.split('-').map(Number);const d=new Date(Date.UTC(y,n-1+delta,1));return d.toISOString().slice(0,7)};
 const nDay=(day,delta)=>{const [y,m,d]=day.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+delta)).toISOString().slice(0,10)};
@@ -646,7 +646,7 @@ function bancosContexto(){return {puedeRegistrar:canWriteOnServer(),cuentasFinan
 function renderInventario(){return `<main class="page" id="main" data-inventario-page>${routeHead('Inventario','Qué queda y registro desde el teléfono; la Caja registra, usted confirma')}<div id="inventarioHost" class="inv-host"></div></main>`}
 // Servidor ficticio del modo demostración: uno por carga de la página, así la tarjeta del Resumen y la pantalla ven lo mismo.
 let inventarioDemo=null;
-const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.14')).creaServidorDemo());
+const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.15')).creaServidorDemo());
 const inventarioUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 const inventarioPedir=body=>isLive?window.DcarelaFirebase.assistantRequest(body):inventarioDemoSrv().then(x=>x.pedir(body));
 function inventarioDeps(){
@@ -1371,7 +1371,7 @@ function updateEntryCategoryBadge(){
  badge.innerHTML=L.appleEmojiHtml(L.emojiForCategory(curCat.nombre),14);
 }
 function modalEntry(){const onServer=canRegisterOnServer();if(isLive&&!canRegister()&&!onServer)return modalFrame('Registrar movimiento',isOfficialFinance()?'<div class="notice warning">El registro todavía no está disponible desde el teléfono.</div>':`<div class="notice warning">El registro no está disponible desde este origen. Use la PWA oficial con una cuenta autorizada.</div><button class="primary-btn full" type="button" data-do="open-official-pwa" style="margin:16px 0">Abrir la PWA oficial de Finanzas</button>`);const type=state.entryType;const isTransfer=type==='transferencia';const isCardPayment=isTransfer&&account(state.entryDest)?.tipo==='tarjeta_credito';const a=account(state.entryAccount);const amt=state.entryDigits?Number(state.entryDigits):0;const currency=entryAmountCurrency(a);const backSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"><path d="M21 5H9l-6 7 6 7h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/><path d="m16 9-6 6"/><path d="m10 9 6 6"/></svg>';const selCatObj=cat(state.entryCategory)||entryCats().find(c=>c.tipo===type);const catBadgeHtml=selCatObj&&window.DcarelaCategoryLinker?.appleEmojiHtml?window.DcarelaCategoryLinker.appleEmojiHtml(window.DcarelaCategoryLinker.emojiForCategory(selCatObj.nombre),14):'';
- return modalFrame(isCardPayment?'Pagar tarjeta':state.entryLink&&type==='gasto'?'Pagar compromiso':'Registrar movimiento',`${isCardPayment?'<div class="notice"><b>Categoría: Pago de tarjeta.</b> El pago baja la cuenta de origen y la deuda de la tarjeta, sin registrar nuevamente las compras como gasto.</div>':''}${state.entryLink&&type==='gasto'?`<div class="notice">Pago vinculado a <b>${esc(state.entryLink.name)}</b>. Revisa el monto y la cuenta antes de guardar.</div>`:''}<div class="sheet-tabs" role="group" aria-label="Tipo de movimiento"><button class="${type==='gasto'?'active':''}" data-do="entry-type" data-type="gasto">Gasto</button><button class="${type==='ingreso'?'active':''}" data-do="entry-type" data-type="ingreso">Ingreso</button><button class="${isTransfer?'active':''}" data-do="entry-type" data-type="transferencia">Transferencia</button></div>${isCardPayment||state.entryLink?'':tarjetasVista().filter(t=>t.saldo<0&&puedePagarTarjeta(t)).map(t=>`<button class="secondary-btn full" type="button" data-do="card-pay" data-id="${esc(t.id)}" style="margin-top:8px">${ico('card','sm')} Pagar tarjeta · ${esc(t.nombre)}</button>`).join('')}<div class="input-amount ${type==='gasto'?'expense-text':type==='ingreso'?'income-text':'warning-text'}" aria-label="Importe actual" role="status">${type==='gasto'?'−':type==='ingreso'?'+':''}${moneyText(amt,currency)}</div><div class="keypad" role="group" aria-label="Teclado para introducir el importe">${['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(v=>`<button data-do="digit" data-digit="${v}" aria-label="${v==='⌫'?'Borrar último dígito':`Agregar ${v}`}">${v==='⌫'?backSvg:v}</button>`).join('')}</div>${isTransfer||onServer?'':entryFxFieldsHtml()}<label class="field-label" for="entry-account">${isTransfer?'Cuenta de origen':'Cuenta'}</label><select class="field-select" id="entry-account" name="entry-account">${cashAccountOptions(state.entryAccount,'',type==='gasto')}</select>${isTransfer?`<label class="field-label" for="entry-dest">Cuenta de destino</label><select class="field-select" id="entry-dest" name="entry-dest">${cashAccountOptions(state.entryDest,state.entryAccount,true)}</select>`:`<label class="field-label" for="entry-category" style="display:flex;align-items:center;gap:6px"><span>Categoría</span><span id="entry-category-badge">${catBadgeHtml}</span></label><select class="field-select" id="entry-category" name="entry-category">${entryCats().filter(c=>c.tipo===type).map(c=>`<option value="${esc(c.id)}" ${state.entryCategory===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>`}<label class="field-label" for="entry-date">Fecha</label><input class="field-control" id="entry-date" type="date" name="entry-date" value="${esc(state.entryDate)}"><label class="field-label" for="entry-note">Concepto</label><input class="field-control" id="entry-note" name="entry-note" value="${esc(state.entryNote)}" placeholder="Descripción" maxlength="180">${pideMedio()?`<label class="field-label" for="entry-medio">Forma de pago</label><select class="field-select" id="entry-medio" name="entry-medio"><option value="">Sin indicar</option>${auto.MEDIOS.map(([v,t])=>`<option value="${v}"${state.entryMedio===v?' selected':''}>${t}</option>`).join('')}</select>`:''}<div id="entry-cargo">${entryCargoHtml()}</div><div id="entry-commitment-hint">${entryCommitmentHintHtml()}</div><div class="notice">${!canWriteMovement()?'Su cuenta puede consultar, pero no registrar movimientos en esta sucursal.':onServer?`${conCola()?'Se guarda en pesos y queda pendiente de confirmar; el saldo cambia cuando se confirme.':state.queue?'Se guarda en pesos y la Caja de Central lo recibe al sincronizar.':'Se guarda en SERVICIOS, en pesos, y la Caja de Central lo recibe al sincronizar.'} ${isCardPayment?'Baja la deuda de la tarjeta; todavía no marca el compromiso como pagado.':'Todavía no marca compromisos ni deudas como pagados.'}`:isLive?'Se registra en Firebase (base de datos) y viaja sincronizado hacia Caja POS y el CRM.':'Previsualización: el registro no alterará saldos, historial ni Firebase.'}</div><button class="primary-btn full" data-do="entry-save" ${state.busy||!canWriteMovement()?'disabled':''}>${isLive?'Guardar movimiento':'Revisar simulación'}</button>`)}
+ return modalFrame(isCardPayment?'Pagar tarjeta':state.entryLink&&type==='gasto'?'Pagar compromiso':'Registrar movimiento',`${isCardPayment?'<div class="notice"><b>Categoría: Pago de tarjeta.</b> El pago baja la cuenta de origen y la deuda de la tarjeta, sin registrar nuevamente las compras como gasto.</div>':''}${state.entryLink&&type==='gasto'?`<div class="notice">Pago vinculado a <b>${esc(state.entryLink.name)}</b>. Revisa el monto y la cuenta antes de guardar.</div>`:''}<div class="sheet-tabs" role="group" aria-label="Tipo de movimiento"><button class="${type==='gasto'?'active':''}" data-do="entry-type" data-type="gasto">Gasto</button><button class="${type==='ingreso'?'active':''}" data-do="entry-type" data-type="ingreso">Ingreso</button><button class="${isTransfer?'active':''}" data-do="entry-type" data-type="transferencia">Transferencia</button></div>${isCardPayment||state.entryLink?'':tarjetasVista().filter(t=>t.saldo<0&&puedePagarTarjeta(t)).map(t=>`<button class="secondary-btn full" type="button" data-do="card-pay" data-id="${esc(t.id)}" style="margin-top:8px">${ico('card','sm')} Pagar tarjeta · ${esc(t.nombre)}</button>`).join('')}<div class="input-amount ${type==='gasto'?'expense-text':type==='ingreso'?'income-text':'warning-text'}" aria-label="Importe actual" role="status">${type==='gasto'?'−':type==='ingreso'?'+':''}${moneyText(amt,currency)}</div><div class="keypad" role="group" aria-label="Teclado para introducir el importe">${['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(v=>`<button data-do="digit" data-digit="${v}" aria-label="${v==='⌫'?'Borrar último dígito':`Agregar ${v}`}">${v==='⌫'?backSvg:v}</button>`).join('')}</div>${isTransfer||onServer?'':entryFxFieldsHtml()}<label class="field-label" for="entry-account">${isTransfer?'Cuenta de origen':'Cuenta'}</label><select class="field-select" id="entry-account" name="entry-account">${cashAccountOptions(state.entryAccount,'',type==='gasto')}</select>${isTransfer?`<label class="field-label" for="entry-dest">Cuenta de destino</label><select class="field-select" id="entry-dest" name="entry-dest">${cashAccountOptions(state.entryDest,state.entryAccount,true)}</select>`:`<label class="field-label" for="entry-category" style="display:flex;align-items:center;gap:6px"><span>Categoría</span><span id="entry-category-badge">${catBadgeHtml}</span></label><select class="field-select" id="entry-category" name="entry-category">${entryCats().filter(c=>c.tipo===type).map(c=>`<option value="${esc(c.id)}" ${state.entryCategory===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>`}<label class="field-label" for="entry-date">Fecha</label><input class="field-control" id="entry-date" type="date" name="entry-date" value="${esc(state.entryDate)}"><label class="field-label" for="entry-note">Concepto</label><input class="field-control" id="entry-note" name="entry-note" value="${esc(state.entryNote)}" placeholder="Descripción" maxlength="180">${pideMedio()?`<label class="field-label" for="entry-medio">Forma de pago</label><select class="field-select" id="entry-medio" name="entry-medio"><option value="">Sin indicar</option>${auto.MEDIOS.map(([v,t])=>`<option value="${v}"${state.entryMedio===v?' selected':''}>${t}</option>`).join('')}</select>`:''}<div id="entry-cargo">${entryCargoHtml()}</div><div id="entry-commitment-hint">${entryCommitmentHintHtml()}</div><div class="notice">${!canWriteMovement()?'Su cuenta puede consultar, pero no registrar movimientos en esta sucursal.':onServer?`${conCola()?'Se guarda en pesos y queda pendiente de confirmar; el saldo cambia cuando se confirme.':state.queue?'Se guarda en pesos y la Caja de Central lo recibe al sincronizar.':'Se guarda en SERVICIOS, en pesos, y la Caja de Central lo recibe al sincronizar.'} ${isCardPayment?'Baja la deuda de la tarjeta; todavía no marca el compromiso como pagado.':'Todavía no marca compromisos ni deudas como pagados.'}`:isLive?'Se registra en Firebase (base de datos) y viaja sincronizado hacia Caja POS y el CRM.':'Previsualización: el registro no alterará saldos, historial ni Firebase.'}</div>${htmlEntryDuda()}<button class="primary-btn full" data-do="entry-save" ${state.busy||!canWriteMovement()?'disabled':''}>${isLive?'Guardar movimiento':'Revisar simulación'}</button>`)}
 function renderModal(){if(!state.modal)return '';switch(state.modal){case 'account':return modalAccount();case 'accounts-filter':return modalAccountsFilter();case 'movement':return modalMovement();case 'void':return modalVoid();case 'movement-edit':return modalMovementEdit();case 'account-edit':return modalAccountEdit();case 'card-config':return modalCardConfig();case 'reconcile':return modalReconcile();case 'debt':return modalDebt();case 'cuota':case 'vence':case 'cuota-hecha':return modalCuota();case 'ya-pague':return modalYaPague();case 'estado-tarjeta':return modalEstadoTarjeta();case 'por-responder':return modalPorResponder();case 'iphone':return modalIphone();case 'debt-delete':return modalDebtDelete();case 'commitment':return modalCommitment();case 'entry':return modalEntry();case 'recur-form':return modalRecurForm();case 'recur-detail':return modalRecurDetail();case 'recur-delete':return modalRecurDelete();default:return ''}}
 let previousModal=null, previousViewKey='', previousRootKey='', popupSerial=0, navigationDirection=0, countRafId=0, swRegistration=null, appUpdateReloading=false, appRefreshing=false, appUpdateWaiting=false, appUpdateNotified=false, filterMenuSerial=0;
 const reducedMotion=()=>motionReduced();
@@ -2247,7 +2247,80 @@ function openTab(t){if(state.tab===t&&!state.route&&!state.modal){window.scrollT
 // «12500,50» es coma decimal; la coma solo se quita cuando separa miles (12,500). Lo demás se rechaza.
 const numericCents=v=>{let t=String(v??'').trim();if(/^-?\d+,\d{1,2}$/.test(t))t=t.replace(',','.');else if(/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t))t=t.replace(/,/g,'');if(!/^-?\d+(?:\.\d{1,2})?$/.test(t))throw new Error('Introduzca un importe válido con hasta dos decimales.');const neg=t[0]==='-';const [a,b='']=t.replace(/^-/, '').split('.');const parsed=Number(a)*100+Number((b+'00').slice(0,2));if(!Number.isSafeInteger(parsed))throw new Error('Importe fuera de rango.');return neg?-parsed:parsed};
 function requestId(){return globalThis.crypto?.randomUUID?.()||`ui-${Date.now()}-${Math.random().toString(16).slice(2)}`}
-async function commit(action,entity,payload){if(state.busy)return;state.busy=true;try{const res=await commitAction(action,state.business,entity,payload);if(res.preview){note('Vista previa: ningún dato fue guardado.');closeModal()}else if(res.queued){state.pendingRequestId=null;closeModal();await leeCola();render({quiet:true});note('Anotado. Queda pendiente de confirmar; no lo registre otra vez.')}else if(res.savedOnServer){state.pendingRequestId=null;closeModal();await load({silent:Boolean(state.data)});const cargo=(res.cargos||[]).reduce((s,c)=>s+(Number(c.montoCentavos)||0),0);note(cargo?`Guardado. Aparte, en su propio renglón: ${moneyText(cargo,'DOP')} de impuesto o comisión.`:state.data?.movements?.some(m=>m.id===res.id)?'Guardado y visible en el libro. La Caja de Central lo recibe al sincronizar.':state.queue?'Guardado. Si todavía no lo ve, revise el mes de su fecha o actualice; no lo registre otra vez.':'Guardado en SERVICIOS. Si todavía no lo ves, revisa el mes de su fecha o actualiza; no lo registres otra vez.')}else{note(res.message||(isLive&&!emulatorWritesAllowed()?'Guardado en base de datos y sincronizado con Caja.':'Operación confirmada.'));state.pendingRequestId=null;closeModal();await load({silent:Boolean(state.data)})}if(res?.id)setTimeout(()=>movNuevo(res.id),320)}catch(e){note(e?.message||'No se pudo completar la operación.','error');}finally{state.busy=false}}
+// ---------------- dudas al registrar: el banco ya descontó algo parecido (contrato 1.3, solo si el servidor lo anuncia)
+const admiteDudas=()=>!canRegister()&&canRegisterOnServer()&&!conCola()&&autoDe().negocio===state.business&&autoDe().estado?.registro_admite_dudas===true;
+// La hoja se cerró (o se está cerrando) mientras se enviaba y el formulario sigue siendo ese: hay que volver a enseñarla.
+const seFue=(accion,rid)=>(accion==='fin.movement.create'||accion==='fin.transfer.create')&&state.pendingRequestId===rid&&(state.modal!=='entry'||Boolean(typeof document!=='undefined'&&document.querySelector('.sheet')?.dataset.closing));
+function vuelveALaHoja(){const {entryMedio,entryLinkDismissed}=state;state.modal=null;render({modalOnly:true});openModal('entry');Object.assign(state,{entryMedio,entryLinkDismissed})}
+// Lo que hay que contestar no puede quedar fuera de la vista ni detrás del pie de la hoja.
+function aLaVista(selector){setTimeout(()=>{const z=typeof document!=='undefined'&&document.querySelector(selector);if(!z)return;const t=z.querySelector('[tabindex]');(z.id==='entry-duda'&&t?t:z).scrollIntoView({block:'center'});t?.focus({preventScroll:true})},80)}
+// Registro a mano sin respuesta (red caída o plazo vencido): se anota antes de enviar para no usar otro identificador a ciegas. Sobrevive a recargar, como los vuelos de «Ya lo pagué».
+const esRegistro=a=>a==='fin.movement.create'||a==='fin.transfer.create';
+function enviosManuales(){try{const uid=window.DcarelaFirebase?.getCurrentUser?.()?.uid;return isLive&&uid?yaPague.manuales(window.localStorage,uid,state.business):null}catch{return null}}
+async function guardaEntrada(action,data,otros=[]){
+ const envios=enviosManuales(),previo=envios&&!envios.de(data.requestId)&&envios.parecido(action,data,otros);
+ if(!previo){await commit(action,data.requestId,data);return}
+ state.entryDuda={rid:data.requestId,action,data,previo,otros,duda:null,error:''};render({modalOnly:true});aLaVista('#entry-duda');
+}
+async function respondePrevio(accion){
+ const d=state.entryDuda;if(!d?.previo||state.busy)return;
+ const cambio=d.rid!==state.pendingRequestId;state.entryDuda=null;
+ if(cambio){note('Cambió un dato: toque Guardar otra vez.');render({modalOnly:true});return}
+ if(accion==='duda-previo-mismo'){const {action,data}=d.previo;state.pendingRequestId=data.requestId;render({modalOnly:true});await commit(action,data.requestId,data);return}
+ render({modalOnly:true});await guardaEntrada(d.action,d.data,[...d.otros,d.previo.data.requestId]);
+}
+// La hoja abierta mientras se enviaba se pintó con Guardar apagado: se encienden los que ahora saldrían encendidos, sin repintarla.
+function reactivaHoja(){
+ const hoja=typeof document!=='undefined'&&state.modal&&document.querySelector('.sheet');if(!hoja)return;
+ const apagados=[...(hoja.querySelectorAll?.('button:disabled')||[])];if(!apagados.length)return;
+ const molde=document.createElement('template');molde.innerHTML=renderModal();applyLiveWriteGuards(molde.content);
+ const sanos=[...molde.content.querySelectorAll('button[data-do]:not([disabled])')];
+ for(const b of apagados)if(sanos.some(n=>n.dataset.do===b.dataset.do&&n.dataset.id===b.dataset.id))b.disabled=false;
+}
+// Un rechazo definitivo es el que asegura que no quedó guardado. Como en «Ya lo pagué», solo olvida el envío si era el primero con ese identificador o habla de ese mismo contenido.
+const esRechazo=e=>Boolean(e?.definitivo)||e?.status>=400&&e.status<500&&![408,425,429].includes(e.status);
+const rechazoOlvida=(e,primero)=>esRechazo(e)&&(primero||[400,409].includes(e.status)&&!['posible_duplicado','id_en_uso'].includes(e.code)&&!/identificador/i.test(e.message));
+// El plazo venció pero el envío sigue vivo: si al final contesta, se olvida el recuerdo y se avisa. Solo se cierra su propio formulario, si sigue igual.
+function respuestaTardia(envio,{envios,rid,primero,monto}){
+ envio.then(async res=>{
+  // Con el reintento del mismo identificador en curso, decide él.
+  if(res.duda||!envios.de(rid)||state.busy&&state.pendingRequestId===rid)return;
+  envios.quita(rid);
+  // La pregunta «¿Es el mismo?» sobre este envío ya no aplica.
+  if(state.entryDuda?.previo?.data.requestId===rid){state.entryDuda=null;if(typeof document!=='undefined')document.getElementById('entry-duda')?.remove()}
+  if(state.pendingRequestId===rid){state.pendingRequestId=null;state.entryDuda=null;if(state.modal==='entry')closeModal()}
+  note(res.enlazado?'El registro que no había contestado era el mismo cargo del banco. No se descontó otra vez.':`Sí se guardó el registro que no había contestado${monto?` (${moneyText(monto,'DOP')})`:''}. No lo registre otra vez.${res.queued?' Queda pendiente de confirmar.':''}`);
+  if(res.queued){await leeCola();render({quiet:true,mainOnly:Boolean(state.modal)})}else await load({silent:Boolean(state.data)});
+ },e=>{const v=envios.de(rid);if(v&&rechazoOlvida(e,primero&&v.n===1)){envios.quita(rid);note(`El registro que no había contestado no se guardó: ${e.message}`,'error')}});
+}
+function htmlEntryDuda(){
+ const d=state.entryDuda;if(!d||d.rid!==state.pendingRequestId)return '';
+ if(d.previo){const p=d.previo.data;return `<div id="entry-duda" role="alert" style="margin-top:12px"><div class="notice warning" tabindex="-1">Hay un envío igual que no contestó (${moneyText(p.montoCentavos??p.importeOriginalCentavos,p.monedaOriginal||'DOP')} del ${esc(p.fecha||'')}${p.descripcion?`: «${esc(p.descripcion)}»`:''}) y todavía puede llegar. ¿Es el mismo? Con «Es el mismo» se envía otra vez tal como estaba y no se duplica.</div><button class="secondary-btn full" type="button" data-do="duda-previo-mismo" style="margin-top:10px">Es el mismo</button><button class="secondary-btn full" type="button" data-do="duda-previo-otro" style="margin-top:6px">Es otro</button></div>`}
+ if(!d.duda)return `<div id="entry-duda" role="alert" style="margin-top:12px"><div class="notice warning" tabindex="-1">${esc(d.error)}</div></div>`;
+ const marco=dentro=>`<div id="entry-duda" role="alert" style="margin-top:12px"><div class="notice warning" tabindex="-1">${esc(d.error||d.duda.mensaje||'El banco ya descontó algo parecido. ¿Es el mismo?')}</div>${dentro}</div>`;
+ // Con una respuesta sin confirmar solo cabe repetirla.
+ if(d.fija)return marco('<button class="secondary-btn full" type="button" data-do="duda-repite" style="margin-top:10px">Reintentar la misma respuesta</button>');
+ return marco(`${d.duda.candidatos.map(c=>`<div class="info-line" style="margin-top:10px"><span style="min-width:0;overflow-wrap:anywhere">${esc(c.descripcion||'Cargo del banco')}<small> · ${esc(c.fecha||'')}</small></span><strong>${moneyText(c.monto_centavos,'DOP')}</strong></div><button class="secondary-btn full" type="button" data-do="duda-mismo" data-id="${esc(c.id)}" style="margin-top:6px">Es este mismo</button>`).join('')}<button class="secondary-btn full" type="button" data-do="duda-distintos" style="margin-top:12px">Son distintos: guardar el mío</button>`);
+}
+async function respondeDuda(accion,id){
+ const d=state.entryDuda;if(!d?.duda||state.busy)return;
+ if(d.rid!==state.pendingRequestId){state.entryDuda=null;note('Cambió un dato: toque Guardar otra vez.');render({modalOnly:true});return}
+ const mismo=accion==='duda-mismo';
+ await commit(d.action,d.rid,{...d.data,duda:d.fija||{respuesta:mismo?'es_el_mismo':'son_distintos',candidatos:mismo?[id]:d.duda.candidatos.map(c=>c.id)}});
+}
+async function commit(action,entity,payload){if(state.busy)return;const ficha={};state.busy=ficha;let repinta=false,anotado=false,envio;const registro=esRegistro(action),envios=registro?enviosManuales():null;
+// Al confirmarse solo se cierra la hoja que originó el envío: en otra puede haber algo a medio escribir.
+const hojaDe=state.modal,serie=popupSerial,cierra=()=>{if(state.modal===hojaDe&&popupSerial===serie){closeModal();return}state.busy=false;reactivaHoja()},suelta=()=>{if(state.pendingRequestId===payload.requestId)state.pendingRequestId=null};
+// Un identificador sin respuesta vuelve a salir tal como salió, con la respuesta a la duda si ya se dio; solo contestar la duda le añade algo.
+if(registro&&!payload.duda){const previo=envios?.de(entity),d=state.entryDuda;if(previo)payload=previo.data;else if(d?.rid===entity&&d.fija)payload={...d.data,duda:d.fija}}
+try{if(state.entryDuda?.duda&&state.entryDuda.rid===entity&&conCola())throw Object.assign(new Error('Para contestar esa pregunta hace falta conexión con Servicios. No se envió: la pregunta sigue aquí.'),{code:'pide_conexion'});if(envios)anotado=envios.pone(action,payload);envio=commitAction(action,state.business,entity,payload);const res=await(registro?ypALimite(envio):envio);envios?.quita(entity);if(res.duda){const {duda,...data}=payload;state.entryDuda={rid:entity,action,data,duda:res.duda,error:''};repinta=true}else if(res.enlazado){suelta();if(state.entryDuda?.rid===entity)state.entryDuda=null;cierra();await load({silent:Boolean(state.data)});note('Listo: es el mismo cargo del banco. No se descontó otra vez.')}else if(res.preview){note('Vista previa: ningún dato fue guardado.');cierra()}else if(res.queued){suelta();cierra();await leeCola();render({quiet:true,mainOnly:Boolean(state.modal)});note('Anotado. Queda pendiente de confirmar; no lo registre otra vez.')}else if(res.savedOnServer){suelta();cierra();await load({silent:Boolean(state.data)});const cargo=(res.cargos||[]).reduce((s,c)=>s+(Number(c.montoCentavos)||0),0);note(cargo?`Guardado. Aparte, en su propio renglón: ${moneyText(cargo,'DOP')} de impuesto o comisión.`:state.data?.movements?.some(m=>m.id===res.id)?'Guardado y visible en el libro. La Caja de Central lo recibe al sincronizar.':state.queue?'Guardado. Si todavía no lo ve, revise el mes de su fecha o actualice; no lo registre otra vez.':'Guardado en SERVICIOS. Si todavía no lo ves, revisa el mes de su fecha o actualiza; no lo registres otra vez.')}else{note(res.message||(isLive&&!emulatorWritesAllowed()?'Guardado en base de datos y sincronizado con Caja.':'Operación confirmada.'));suelta();cierra();await load({silent:Boolean(state.data)})}if(res?.id)setTimeout(()=>movNuevo(res.id),320)}catch(e){const d=state.entryDuda;const no=esRechazo(e),antes=state.enDuda===entity;
+ const aviso=e?.message==='El servidor no contestó a tiempo.'?`${e.message} No se sabe si se guardó: toque Guardar otra vez; no se duplica.`:e?.message;
+ if(envios&&(e?.code==='pide_conexion'?anotado:rechazoOlvida(e,anotado&&envios.de(entity)?.n===1)))envios.quita(entity);
+ if(envios&&envio&&e?.message==='El servidor no contestó a tiempo.')respuestaTardia(envio,{envios,rid:entity,primero:anotado,monto:payload.montoCentavos});
+ if(!no&&e?.code!=='pide_conexion')state.enDuda=entity;if(e?.code==='pide_conexion'&&d){d.error=e.message;repinta=true}else if(d&&d.rid===entity){const texto=/identificador/i.test(e?.message)?'Ese registro ya se había enviado con otros datos.':e?.message||'No se pudo completar.';d.fija=no?null:payload.duda||d.fija;d.error=!no?'No se sabe si se guardó. Reintente: no se duplica.':`${texto} ${antes?'Revise el libro antes de anotarlo otra vez.':'No se guardó nada ni cambió ningún saldo.'}`;repinta=true}else if(seFue(action,entity)){state.entryDuda={rid:entity,error:aviso||'No se pudo completar la operación.',duda:null};repinta=true}else note(aviso||'No se pudo completar la operación.','error');}finally{if(state.busy===ficha)state.busy=false;if(repinta){
+ // Solo se pinta si no hay otra hoja abierta: reemplazarla perdería lo escrito en ella.
+ if(state.pendingRequestId===entity&&(!state.modal||state.modal==='entry')){if(seFue(action,entity))vuelveALaHoja();render({modalOnly:true});aLaVista('#entry-duda')}
+ else note(!state.entryDuda?.error?'El registro anterior no se guardó: hace falta una respuesta suya. Anótelo de nuevo.':state.enDuda===entity?'El registro anterior quedó sin confirmar: revise el libro antes de anotarlo otra vez.':`El registro anterior: ${state.entryDuda.error}`)}if(!state.busy)reactivaHoja()}}
 async function commitCommitmentDeletion(ref,reason,rid){
  const noteReason=reason||'Eliminado desde Finanzas';
  if(ref.source==='compromiso'){
@@ -2612,7 +2685,7 @@ async function ypRetoma(action,id){
 }
 // El libro y los planes tal como están ahora en el servidor. Sin poder leerlos no se envía nada.
 async function ypLibro(q,negocio){
- const sinLibro=()=>ypNada('No se pudo leer el libro del servidor: no se envió nada. Reintente con conexión.');
+ const sinLibro=()=>ypNada(`No se pudo leer el libro del servidor: no se envió nada${q.incierto?' esta vez (el envío anterior puede haber entrado)':''}. Reintente con conexión.`);
  if(state.copyAt||state.financeChecking)throw sinLibro();
  const fechas=q.envios.slice(q.hechos).map(p=>yaPague.gastoDe(p)?.fecha).filter(Boolean).sort();
  // Los gastos anteriores al cuadre no dejan evento y sin `complete` la colección llega cortada: se lee entera y manda sobre el diario.
@@ -2645,7 +2718,10 @@ async function accionYaPague(action,btn){
  const firma=JSON.stringify(q.f);
  let enviando=false,mismaSesion=()=>true,vuelo=null,anotado=null,enVuelo=null;
  try{
-  if(!q.hechos&&!q.incierto&&!q.retomado&&q.firma!==firma){let n=0;q.envios=yaPague.pasos(q.c,q.f,{cuentas:ypCuentas(),todas:ypCuentas(true),categorias:q.categorias,lista:q.lista,puede:ypPuede(),centavos:numericCents,nuevoId:()=>q.ids[n++]||=requestId(),idDeCargo:id=>'banco-'+String(id).replace(/^bm-/,'')});q.firma=firma;const plan=q.envios.find(p=>p.via==='plan');if(plan)plan.antes=q.c.antes}
+  if(!q.hechos&&!q.incierto&&!q.retomado&&q.firma!==firma){
+   // Un identificador que ya salió no se vuelve a usar con otro contenido.
+   if(isLive&&yaPague.vuelos(window.localStorage,ypUsuario(),state.business).de(q.id,q.c.vence).some(v=>q.ids.includes(yaPague.gastoDe(v.paso).id)))q.ids=[];
+   let n=0;q.envios=yaPague.pasos(q.c,q.f,{cuentas:ypCuentas(),todas:ypCuentas(true),categorias:q.categorias,lista:q.lista,puede:ypPuede(),centavos:numericCents,nuevoId:()=>q.ids[n++]||=requestId(),idDeCargo:id=>'banco-'+String(id).replace(/^bm-/,'')});q.firma=firma;const plan=q.envios.find(p=>p.via==='plan');if(plan)plan.antes=q.c.antes}
   if(!isLive){note('Vista previa: ningún dato fue guardado.');closeModal();return}
   const uid=ypUsuario(),negocio=state.business,guardado=ypGuardado();mismaSesion=()=>ypUsuario()===uid&&state.business===negocio;
   vuelo=yaPague.vuelos(window.localStorage,uid,negocio);
@@ -2658,15 +2734,21 @@ async function accionYaPague(action,btn){
    if(r&&r.ids[0]!==q.ids[0])throw ypNada('Este pago se empezó en otra pestaña: continúelo o descártelo en el Resumen.');
    if(!r&&q.guardado){await termina(`«${q.c.nombre}» ya se terminó o se descartó en otra pestaña: revise el libro.`);return}
    if(r&&r.hechos>q.hechos)q.hechos=r.hechos;
-   const previos=vuelo.de(q.id,q.c.vence),sueltos=yaPague.reusa(q,previos);
+   const previos=vuelo.de(q.id,q.c.vence),hallado=yaPague.previo(q,previos),sueltos=hallado.otros;
+   if(hallado.igual&&q.mismo===hallado.igual.id)yaPague.repite(q,hallado.paso);
    let visto=await ypRevisa(q,negocio);yaCambio();
    const llegados=previos.map(v=>yaPague.gastoDe(v.paso)).filter(g=>visto.libro.movimientos.some(m=>m.id===g.id));
    const llego=g=>llegados.some(x=>x.id===g.id);
    // Un envío anterior que no coincide con este ya está en el libro: un cierre lo dejó todo hecho; un gasto suelto se pregunta.
-   const previo=sueltos.map(v=>v.paso).find(p=>{const g=yaPague.gastoDe(p);return llego(g)&&!q.rechazados?.includes(g.id)});
-   if(previo&&!visto.cerrar){
-    const g=yaPague.gastoDe(previo);
-    if(previo.operacion?.startsWith('cierra')){vuelo.quita(g.id);await termina(`El primer envío sí llegó: «${q.c.nombre}» ya quedó cerrado. No se envió nada más.`);return}
+   const anterior=sueltos.map(v=>v.paso).find(p=>llego(yaPague.gastoDe(p)));
+   const igual=hallado.igual&&q.mismo!==hallado.igual.id?hallado.igual:null;
+   if(igual&&!visto.cerrar){
+    if(llego(igual)&&hallado.paso.operacion?.startsWith('cierra')){vuelo.quita(igual.id);await termina(`El primer envío sí llegó: «${q.c.nombre}» ya quedó cerrado. No se envió nada más.`);return}
+    q.pregunta={id:igual.id,enVuelo:true,llego:llego(igual),nombre:q.c.nombre,fecha:igual.fecha,monto:igual.montoCentavos};
+   }
+   if(anterior&&!visto.cerrar){
+    const g=yaPague.gastoDe(anterior);
+    if(anterior.operacion?.startsWith('cierra')){vuelo.quita(g.id);await termina(`El primer envío sí llegó: «${q.c.nombre}» ya quedó cerrado. No se envió nada más.`);return}
     const m=visto.libro.movimientos.find(x=>x.id===g.id);
     q.pregunta={id:g.id,nombre:String(m.descripcion||'Gasto').slice(0,80),fecha:String(m.fecha).slice(0,10),monto:m.monto_centavos??m.montoCentavos};
    }
@@ -2686,7 +2768,15 @@ async function accionYaPague(action,btn){
      yaCambio();
      // Antes de pasar el plan se vuelve a mirar: entre tanto pudo cambiar desde otro teléfono.
      if(!primero&&q.envios[q.hechos].via==='plan'){visto=await ypRevisa(q,negocio);yaCambio();if(visto.cerrar){await termina(visto.cerrar);return}if(q.hechos>=q.envios.length)break}
-     renueva();const paso=q.envios[q.hechos],gasto=yaPague.gastoDe(paso);enVuelo=gasto?.id||null;anotado=gasto&&vuelo.pone(q,paso)?gasto.id:null;await ypEnvia(paso);if(gasto)vuelo.quita(gasto.id);anotado=enVuelo=null;q.hechos++;q.incierto=false;if(mismaSesion())guardado?.guarda(q);
+     renueva();const paso=q.envios[q.hechos],gasto=yaPague.gastoDe(paso);enVuelo=gasto?.id||null;anotado=gasto&&vuelo.pone(q,paso)?gasto.id:null;try{await ypEnvia(paso)}catch(e){
+      // El identificador ya entró con otro contenido (el envío anterior llegó antes): si el libro lo muestra, este paso está hecho.
+      const mismo=m=>m.id===gasto.id&&!yaPague.cerrado(m)&&(m.cuenta_id||m.cuentaId)===gasto.cuentaId&&(m.monto_centavos??m.montoCentavos)===gasto.montoCentavos;
+      if(!(gasto&&(e?.code==='id_en_uso'||/identificador/i.test(e?.message))))throw e;
+      // Sin poder releer no se sabe si entró: es un envío dudoso, no uno que «no salió».
+      const libro=await ypLibro(q,negocio).catch(()=>{throw new Error('Ese pago ya se había enviado y no se pudo leer el libro para comprobarlo. Reintente con conexión: no se duplica.')});
+      if(!libro.movimientos.some(mismo))throw e;
+     }
+     if(gasto)vuelo.quita(gasto.id);anotado=enVuelo=null;q.hechos++;q.incierto=false;if(mismaSesion())guardado?.guarda(q);
     }
    }
    llegados.forEach(g=>vuelo.quita(g.id));
@@ -2694,7 +2784,7 @@ async function accionYaPague(action,btn){
   });
   state.ypEnviando=false;state.busy=false;
   if(!turno)throw ypNada('Otra pestaña está guardando un pago: espere un momento y reintente.');
-  if(state.modal==='ya-pague')render({modalOnly:true});
+  if(state.modal==='ya-pague'){render({modalOnly:true});if(q.pregunta)aLaVista('.sheet [data-pregunta]')}
  }catch(err){
   state.ypEnviando=false;state.busy=false;q.error=err?.message||'No se pudo guardar.';
   // La sesión ya es otra: no se escribe ni se borra nada bajo ella. Lo guardado antes de enviar basta para continuar después.
@@ -2993,6 +3083,8 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
  }
  if(action==='demo-login'){if(isLive)return;state.authRequired=true;state.loginError='';state.modal=null;render();return}
  if(action==='open-official-pwa'){location.assign(new URL(branchAppKind==='plaza'?'plaza.html':'./',OFFICIAL_PWA).href);return}
+ if(/^duda-previo-(mismo|otro)$/.test(action)){await respondePrevio(action);return}
+ if(/^duda-(mismo|distintos|repite)$/.test(action)){await respondeDuda(action,btn.dataset.id);return}
  if(action==='entry-type'){state.entryType=btn.dataset.type;if(state.entryLink?.cardAccountId)state.entryLink=null;state.entryCategory=entryCats().find(c=>c.tipo===state.entryType)?.id||'';state.entryLinkDismissed=false;state.pendingRequestId=null;render({modalOnly:true});return}
  if(action==='entry-unlink'){state.entryLinkDismissed=true;updateEntryCommitmentHint();return}
  if(action==='digit'){let d=btn.dataset.digit;if(d==='⌫')state.entryDigits=state.entryDigits.slice(0,-1);else if(state.entryDigits.length+d.length<=12)state.entryDigits=(state.entryDigits+d).replace(/^0+(?=\d)/,'');state.pendingRequestId=null;if(!updateEntryAmountDOM())render({modalOnly:true});else{updateEntryCommitmentHint();movBump(document.querySelector('.sheet .input-amount'))}return}
@@ -3039,13 +3131,13 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
  state.pendingRequestId ||= requestId();
  const effectiveLink=state.entryType==='gasto'?(state.entryLink||resolveAutoCommitmentLink()):null;
  const data=state.entryType==='transferencia'?{
- cuentaOrigenId:a.id,cuentaDestinoId:dest.id,montoCentavos:cents,comisionCentavos:0,descripcion:state.entryNote||'Transferencia interna',fecha:state.entryDate,requestId:state.pendingRequestId,...(dest.tipo==='tarjeta_credito'&&state.entryLink?.compromisoId?{compromisoId:state.entryLink.compromisoId}:{})
- }:{cuentaId:a.id,tipo:state.entryType,...(conversion?{monedaOriginal:conversion.monedaOriginal,importeOriginalCentavos:conversion.importeOriginalCentavos,tipoCambio:conversion.tipoCambio}:{montoCentavos:cents}),categoriaId:chosenCatId,descripcion:state.entryNote||state.entryType,fecha:state.entryDate,requestId:state.pendingRequestId,
+ cuentaOrigenId:a.id,cuentaDestinoId:dest.id,montoCentavos:cents,comisionCentavos:0,descripcion:state.entryNote||'Transferencia interna',fecha:state.entryDate,requestId:state.pendingRequestId,...(admiteDudas()?{admiteDudas:true}:{}),...(dest.tipo==='tarjeta_credito'&&state.entryLink?.compromisoId?{compromisoId:state.entryLink.compromisoId}:{})
+ }:{cuentaId:a.id,tipo:state.entryType,...(conversion?{monedaOriginal:conversion.monedaOriginal,importeOriginalCentavos:conversion.importeOriginalCentavos,tipoCambio:conversion.tipoCambio}:{montoCentavos:cents}),categoriaId:chosenCatId,descripcion:state.entryNote||state.entryType,fecha:state.entryDate,requestId:state.pendingRequestId,...(admiteDudas()?{admiteDudas:true}:{}),
  ...(pideMedio()&&state.entryMedio&&!conversion?{medio:state.entryMedio}:{}),
  ...(effectiveLink?{obligacionId:effectiveLink.obligacionId||null,compromisoId:effectiveLink.compromisoId||null,recurrenteId:effectiveLink.recurrenteId||null}:{})};
- await commit(state.entryType==='transferencia'?'fin.transfer.create':'fin.movement.create',state.pendingRequestId,data);return}
+ await guardaEntrada(state.entryType==='transferencia'?'fin.transfer.create':'fin.movement.create',data);return}
 }
-function handleChange(e){const target=e.target,name=target.name;if(name==='cuadre-modo'||name==='cuadre-afavor'||name==='reconcile-amount'){previaCuadre();return}if(/^(cuota|vence)-/.test(name||'')){cambiaCuota(name,target);return}if(/^yp-/.test(name||'')){cambiaYaPague(name,target,true);return}if(/^au-(?!e-|llave)/.test(name||'')){autoGuardaForma();return}switch(name){
+function handleChange(e){const target=e.target,name=target.name;if(/^entry-/.test(name||''))document.getElementById('entry-duda')?.remove();if(name==='cuadre-modo'||name==='cuadre-afavor'||name==='reconcile-amount'){previaCuadre();return}if(/^(cuota|vence)-/.test(name||'')){cambiaCuota(name,target);return}if(/^yp-/.test(name||'')){cambiaYaPague(name,target,true);return}if(/^au-(?!e-|llave)/.test(name||'')){autoGuardaForma();return}switch(name){
  case 'ventas-mes':Object.assign(ventasScope(),{mes:target.value,todo:false,page:0,error:''});render({quiet:true,mainOnly:true});void cargaVentas();break;
  case 'facturador-month':facturadorView.month=target.value;facturadorView.page=0;render({quiet:true,mainOnly:true});break;
  case 'currency':state.currency=target.value;if(state.tab==='finance'&&!state.route){updateFinancePeriodInPlace({subBodyOnly:true,animateSub:false});}else if(state.route!=='settings'){render({quiet:true,mainOnly:true});}break;

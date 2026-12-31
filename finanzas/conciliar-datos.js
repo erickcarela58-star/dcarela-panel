@@ -1,8 +1,8 @@
 // «Conciliar con una lista» · puente entre los datos de la app y las reglas (`conciliar-core.js`). Puro: recibe datos, devuelve datos.
 // Los recurrentes se cambian con las mismas funciones de «Pagos recurrentes» (recurrentes-ui.js); lo de `pwaFinancePendientes` se manda por
 // `pendientesServidor` (data-source.js) y aquí solo se traduce: qué dice el servidor que se puede y qué respondió.
-import { esFecha } from './conciliar-texto.js?v=36.14';
-import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.14';
+import { esFecha } from './conciliar-texto.js?v=36.15';
+import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.15';
 
 const entero = v => (v === null || v === undefined || v === '' ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const dia = f => { const t = String(f?.toDate ? f.toDate().toISOString() : f || '').slice(0, 10); return esFecha(t) ? t : ''; };

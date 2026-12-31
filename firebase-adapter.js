@@ -3025,7 +3025,9 @@
         body: JSON.stringify(body),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.ok === false) {
+      // «¿Es el mismo gasto?» llega como 200 con ok:false y solo a quien avisó que sabe contestarlo.
+      const esDuda = response.ok && body.action === 'pwaFinanceRegister' && body.admiteDudas === true && Array.isArray(result.duda?.candidatos) && result.duda.candidatos.length > 0;
+      if (!esDuda && (!response.ok || result.ok === false)) {
         // La entrada responde este identificador para lo que aún no acepta: no se muestra tal cual.
         const migrating = result.error === 'migration_in_progress';
         const error = new Error(migrating ? 'Todavía no disponible durante la migración.'

@@ -1,7 +1,7 @@
 // «Ya lo pagué» en la lista de Compromisos. Puro: busca qué cargo puede ser ese pago, arma los envíos con las operaciones que ya
 // existen (`pwaFinancePendientes`, Bancos, registro y pagos recurrentes) y pinta la hoja. No escribe nada por sí mismo.
-import { admiteCuota, cuotaEnPanel, compromisoDe, cuentasPara, cuadreDe, versionDe, venceDe, idDe } from './cuotas.js?v=36.14';
-import { reciboDe } from './conciliar-datos.js?v=36.14';
+import { admiteCuota, cuotaEnPanel, compromisoDe, cuentasPara, cuadreDe, versionDe, venceDe, idDe } from './cuotas.js?v=36.15';
+import { reciboDe } from './conciliar-datos.js?v=36.15';
 
 export const DIAS = 10;
 const PARECIDO = 0.1;            // «monto parecido»: hasta un 10 % de diferencia
@@ -57,7 +57,7 @@ export function medias(almacen, uid, negocio) {
 }
 // Al cerrar sesión no queda nada de ese usuario.
 export function olvidaMedias(almacen, uid) {
-  try { for (let i = almacen.length - 1; i >= 0; i--) { const k = almacen.key(i); if (k?.startsWith(`${PREFIJO}${uid}:`) || k?.startsWith(`${TURNO}${uid}:`) || k?.startsWith(`${VUELO}${uid}:`)) almacen.removeItem(k); } } catch { /* sin almacenamiento */ }
+  try { for (let i = almacen.length - 1; i >= 0; i--) { const k = almacen.key(i); if (k?.startsWith(`${PREFIJO}${uid}:`) || k?.startsWith(`${TURNO}${uid}:`) || k?.startsWith(`${VUELO}${uid}:`) || k?.startsWith(`${MANUAL}${uid}:`)) almacen.removeItem(k); } } catch { /* sin almacenamiento */ }
 }
 const objeto = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const texto = (...v) => v.every(x => typeof x === 'string' && x);
@@ -114,7 +114,9 @@ export const gastoIgual = (libro, g, rechazados = []) => libro.find(m => m.tipo 
 export function responde(q, esEse) {
   const { id, monto } = q.pregunta || {};
   if (!id) return;
+  const enVuelo = q.pregunta.enVuelo;
   q.pregunta = null;
+  if (enVuelo && esEse) { q.mismo = id; return; }
   const paso = q.envios[q.hechos];
   if (!esEse) {
     q.rechazados = [...(q.rechazados || []), id];
@@ -139,30 +141,57 @@ export function vuelos(almacen, uid, negocio) {
     de: (id, vence) => lee().filter(v => v.id === id && v.vence === vence),
     quita: rid => escribe(lee().filter(v => gastoDe(v.paso).id !== rid)),
     // true si no estaba: solo quien lo anotó puede borrarlo ante un rechazo.
-    pone(q, paso) { const todo = lee(), rid = gastoDe(paso).id; if (todo.some(v => gastoDe(v.paso).id === rid)) return false; escribe([...todo, { id: q.id, vence: q.c.vence, t: Date.now(), paso }]); return true; },
+    // Siempre queda guardado lo último que salió: el servidor compara el contenido de cada identificador.
+    pone(q, paso) { const todo = lee(), rid = gastoDe(paso).id; if (todo.some(v => gastoDe(v.paso).id === rid)) { escribe(todo.map(v => (gastoDe(v.paso).id === rid ? { ...v, paso } : v))); return false; } escribe([...todo, { id: q.id, vence: q.c.vence, t: Date.now(), paso }]); return true; },
   };
 }
-// El mismo pago vuelto a anotar (misma forma, cuenta y monto) repite el envío original entero: el servidor lo reconoce. Devuelve los que
-// siguen en el aire y no coinciden.
+// ---- Registros a mano (gasto, ingreso o transferencia) enviados sin respuesta. Como `vuelos`: sobreviven a recargar la página, por usuario y negocio, hasta cerrar sesión o 24 horas.
+const MANUAL = 'dcarela-entrada-vuelo:';
+// Parecido: mismo tipo, cuenta (la de origen en una transferencia) y monto, en la moneda en que se escribió.
+const rasgos = (action, d) => JSON.stringify([action, d.tipo, d.cuentaId || d.cuentaOrigenId, d.montoCentavos, d.monedaOriginal, d.importeOriginalCentavos]);
+export function manuales(almacen, uid, negocio) {
+  const clave = `${MANUAL}${uid}:${negocio}`;
+  const vivo = v => objeto(v) && objeto(v.data) && Boolean(v.data.requestId) && Date.now() - v.t < 864e5;
+  const lee = () => { try { const l = JSON.parse(almacen.getItem(clave)); return Array.isArray(l) ? l.filter(vivo) : []; } catch { return []; } };
+  const escribe = l => { try { if (l.length) almacen.setItem(clave, JSON.stringify(l)); else almacen.removeItem(clave); } catch { /* sin sitio */ } };
+  const de = rid => lee().find(v => v.data.requestId === rid);
+  return {
+    de,
+    parecido: (action, data, otros = []) => lee().reverse().find(v => v.data.requestId !== data.requestId && !otros.includes(v.data.requestId) && rasgos(v.action, v.data) === rasgos(action, data)),
+    quita: rid => escribe(lee().filter(v => v.data.requestId !== rid)),
+    // true si no estaba. Queda lo último que salió con ese identificador.
+    pone(action, data) { const antes = de(data.requestId); escribe([...lee().filter(v => v.data.requestId !== data.requestId), { t: antes?.t || Date.now(), n: (antes?.n || 0) + 1, action, data }]); return !antes; },
+  };
+}
+
+// Al volver a anotar: `igual` es un envío anterior sin respuesta de la misma forma, cuenta y monto (hay que preguntar si es ese); `otros`,
+// los que siguen en el aire y no coinciden.
 const forma = p => `${p.via}:${p.operacion || ''}:${p.campos?.pago?.modo || p.datos?.modo || ''}`;
-export function reusa(q, previos) {
+export function previo(q, previos) {
   const i = q.envios.findIndex((p, j) => j >= q.hechos && gastoDe(p));
-  if (i < 0) return [];
+  if (i < 0) return { otros: [] };
   const g = gastoDe(q.envios[i]);
-  if (previos.some(v => gastoDe(v.paso).id === g.id)) return [];   // este ya salió: se avisó antes de enviarlo
-  const igual = previos.find(v => forma(v.paso) === forma(q.envios[i]) && gastoDe(v.paso).cuentaId === g.cuentaId && gastoDe(v.paso).montoCentavos === g.montoCentavos);
-  if (!igual) return previos;
-  const rid = gastoDe(igual.paso).id;
+  if (previos.some(v => gastoDe(v.paso).id === g.id)) return { otros: [] };   // este ya salió: se avisó antes de enviarlo
+  const vivos = previos.filter(v => !q.rechazados?.includes(gastoDe(v.paso).id));   // los que ya dijo que son otro pago no cuentan
+  const igual = vivos.find(v => forma(v.paso) === forma(q.envios[i]) && gastoDe(v.paso).cuentaId === g.cuentaId && gastoDe(v.paso).montoCentavos === g.montoCentavos);
+  return igual ? { igual: gastoDe(igual.paso), paso: igual.paso, otros: [] } : { otros: vivos };
+}
+// Es ese: se repite el envío original entero, con su identificador, para que el servidor lo reconozca.
+export function repite(q, original) {
+  const i = q.envios.findIndex((p, j) => j >= q.hechos && gastoDe(p)), g = gastoDe(q.envios[i]), rid = gastoDe(original).id;
   // «Es un pago distinto» sí viaja con el original (los cierres y el historial lo admiten; el registro de un movimiento no).
   const nuevo = q.envios[i], distinto = nuevo.via === 'pendientes' && (nuevo.campos.pago || nuevo.campos).confirmaDuplicado === true;
-  const paso = !distinto ? igual.paso : { ...igual.paso, campos: igual.paso.campos.pago ? { ...igual.paso.campos, pago: { ...igual.paso.campos.pago, confirmaDuplicado: true } } : { ...igual.paso.campos, confirmaDuplicado: true } };
+  const paso = !distinto ? original : { ...original, campos: original.campos.pago ? { ...original.campos, pago: { ...original.campos.pago, confirmaDuplicado: true } } : { ...original.campos, confirmaDuplicado: true } };
   q.envios = q.envios.map((p, j) => (j === i ? paso : p.via === 'plan' && p.movimientoId === g.id ? { ...p, movimientoId: rid, datos: undefined } : p));
-  return [];
 }
 export function htmlPregunta(q, id, { esc, dinero, dia }) {
   if (!q.pregunta) return '';
   const g = q.pregunta, boton = (accion, rotulo) => `<button class="secondary-btn" type="button" data-do="${accion}" data-id="${esc(id)}">${rotulo}</button>`;
-  return `<div class="notice warning" role="alert" style="margin-top:8px">Ya hay en el libro un gasto de ${dinero(g.monto)} del ${dia(g.fecha)}: «${esc(g.nombre)}». ¿Es ese pago?</div><div class="btn-pair" style="margin-top:8px">${boton('yp-es-ese', 'Sí, es ese')}${boton('yp-es-otro', 'No, es otro')}</div>`;
+  const texto = !g.enVuelo ? `Ya hay en el libro un gasto de ${dinero(g.monto)} del ${dia(g.fecha)}: «${esc(g.nombre)}». ¿Es ese pago?`
+    : g.llego ? `Ya está en el libro un envío igual que no había contestado: ${dinero(g.monto)} del ${dia(g.fecha)}. ¿Es ese mismo pago?`
+      : `Hay un envío igual que no contestó (${dinero(g.monto)} del ${dia(g.fecha)}) y todavía puede llegar. ¿Es ese mismo pago?`;
+  // En un solo bloque: suelto, el par de botones se quedaría fijo abajo, separado de lo que pregunta.
+  return `<div data-pregunta style="margin-top:8px"><div class="notice warning" role="alert" tabindex="-1">${texto}${g.enVuelo ? ' Con «Sí» se conservan la fecha y la categoría originales.' : ''}</div><div class="btn-pair" style="margin-top:8px">${boton('yp-es-ese', 'Sí, es ese')}${boton('yp-es-otro', 'No, es otro')}</div></div>`;
 }
 // Lo guardado, listo para repetir los mismos envíos: no se sabe si el pendiente llegó, así que no se rearma nada.
 export const retoma = r => ({ id: r.id, ids: r.ids, c: { nombre: r.nombre, vence: r.vence, tipo: r.tipo }, envios: r.envios, hechos: r.hechos, rechazados: r.rechazados, pregunta: r.pregunta, retomado: true, guardado: true, incierto: true, firma: '', f: {}, lista: [], error: '' });

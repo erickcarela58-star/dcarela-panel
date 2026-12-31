@@ -4,7 +4,7 @@
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Cobros por confirmar» (antes «Por confirmar») son ventas de la Caja cobradas por
 // transferencia de otro banco: NADA que ver con las compras de tarjeta; esas, si no se descontaron solas, están en «Pendientes» con su motivo.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.14';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.15';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -327,7 +327,12 @@ export function crea({ pedir, contexto = () => ({}) }) {
     ignora: (v, { id }) => conRecarga(() => usa(cuerpo.ignora(id)), 'Ignorado. Puede reabrirlo desde «Sin reconocer».'),
     reabre: (v, { id }) => conRecarga(() => usa(cuerpo.reabre(id)), 'Reabierto.'),
     duda: (v, { id, mov, p }) => { const [clase, respuesta] = String(p).split(':');
-      return conRecarga(() => usa(cuerpo.resuelveDuda(id, { clase, id: mov }, respuesta)), respuesta === 'es_el_mismo' ? 'Anotado como el mismo: no se registra dos veces.' : 'Anotado: son distintos.', true); },
+      // Un 409 se dice en palabras sencillas; la respuesta a una duda nunca mueve saldo.
+      const responde = () => usa(cuerpo.resuelveDuda(id, { clase, id: mov }, respuesta)).catch(e => {
+        if (e?.status !== 409) throw e;
+        throw Object.assign(new Error(`Su respuesta no se guardó: ${e.message} No se movió ningún saldo. Revise la lista, ya actualizada.`), { status: 409 });
+      });
+      return conRecarga(responde, respuesta === 'es_el_mismo' ? 'Anotado como el mismo: no se registra dos veces.' : 'Anotado: son distintos.', true); },
     enlaza: (v, { id, mov }) => conRecarga(() => usa(cuerpo.enlazaVenta(mov, id)), 'Transferencia confirmada. No se creó ningún ingreso.'),
     confirma: (v, { id }) => {
       const m = movimiento(id), modo = v.modo === 'registrar' ? 'registrar' : 'ya_registrado';

@@ -230,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.14');
+    const {fixture} = await import('./demo-data.js?v=36.15');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -359,7 +359,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.14');
+    const {fixture} = await import('./demo-data.js?v=36.15');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -463,11 +463,11 @@ export async function queueAction(body, copyAt = null) {
 
 async function registerOnServer(api, action, businessId, data) {
   const transfer = action === 'fin.transfer.create';
-  if (businessId !== 'dcarela') throw new Error('El registro desde el teléfono solo está disponible para Central.');
+  if (businessId !== 'dcarela') throw noSalio('El registro desde el teléfono solo está disponible para Central.');
   if (data.obligacionId || data.compromisoId || data.recurrenteId) {
-    throw new Error('Desde el teléfono todavía no se puede marcar un compromiso como pagado. No se guardó.');
+    throw noSalio('Desde el teléfono todavía no se puede marcar un compromiso como pagado. No se guardó.');
   }
-  if (data.monedaOriginal) throw new Error('Desde el teléfono el registro es solo en pesos. No se guardó.');
+  if (data.monedaOriginal) throw noSalio('Desde el teléfono el registro es solo en pesos. No se guardó.');
   const common = {action: 'pwaFinanceRegister', sucursal_de_trabajo: businessId, requestId: data.requestId};
   // Al conciliar viaja también lo que la pantalla mostraba: si la cuenta cambió desde entonces, el servidor no guarda.
   const body = action === 'fin.account.reconcile' ? {...common, tipo: 'conciliacion', cuentaId: data.cuentaId,
@@ -478,7 +478,11 @@ async function registerOnServer(api, action, businessId, data) {
       montoCentavos: data.montoCentavos, descripcion: String(data.descripcion || ''), fecha: data.fecha,
       ...(transfer ? {cuentaDestinoId: data.cuentaDestinoId} : {categoriaId: data.categoriaId || null}),
       // Solo viaja si la pantalla vio anunciado el impuesto: un servidor o una entrada anterior rechazaría el registro por este campo.
-      ...(!transfer && data.medio ? {medio: data.medio} : {})};
+      ...(!transfer && data.medio ? {medio: data.medio} : {}),
+      // Solo si la pantalla vio anunciado que el servidor pregunta, y nunca en la cola: sin esto el envío es el de la 36.14.
+      ...(data.admiteDudas && !localQueueEnabled ? {admiteDudas: true, ...(data.duda ? {duda: data.duda} : {})} : {})};
+  // La respuesta a una duda no se puede encolar: sin ella sería un gasto normal, quizá el mismo que ya descontó el banco.
+  if (data.duda && localQueueEnabled) throw Object.assign(new Error('Para contestar esa pregunta hace falta conexión con Servicios. No se envió: la pregunta sigue aquí.'), {code:'pide_conexion'});
   if (localQueueEnabled) {
     if (body.tipo === 'conciliacion') throw Object.assign(new Error('Para conciliar una cuenta hace falta conexión completa: el saldo podría haber cambiado. No se guardó nada.'), {status:409});
     return queueAction(body);
@@ -492,19 +496,25 @@ function saveRecurringOnServer(api, businessId, entityId, {requestId, operacionI
   return postToServer(api, {action: 'pwaRecurringSave', sucursal_de_trabajo: businessId, requestId: operacionId, recurrenteId: entityId, ...(vistoEn === undefined ? {} : {vistoEn}), ...(pago ? {pago} : {}), datos});
 }
 
+// Rechazo de este teléfono antes de enviar nada: no cuenta como envío sin respuesta.
+function noSalio(message) { return Object.assign(new Error(message), {definitivo: true}); }
+
 async function postToServer(api, body) {
   let result;
   try {
     result = await api.assistantRequest(body);
   } catch (error) {
+    // Una entrada en la nube anterior no conoce el campo: se envía como antes. Una respuesta a una duda no se rebaja.
+    if (error?.code === 'migration_in_progress' && body.admiteDudas && !body.duda) { const {admiteDudas, ...sin} = body; return postToServer(api, sin); }
     // Solo un rechazo explícito del servidor (4xx con explicación) asegura que no se guardó.
     const message = String(error?.message || '');
     if (error?.status >= 400 && error.status < 500 && !/^[a-z_]+$/.test(message)) throw error;
     throw new Error(UNCONFIRMED);
   }
+  if (result?.ok === false && body.admiteDudas && result.duda) return {ok: false, duda: result.duda};
   if (result?.ok !== true || !result.id) throw new Error(UNCONFIRMED);
   api.invalidateReadCache?.();
-  return {ok: true, id: result.id, savedOnServer: true, ...(Array.isArray(result.cargos) ? {cargos: result.cargos} : {}), ...(Array.isArray(result.cargosEnsayo) ? {cargosEnsayo: result.cargosEnsayo} : {}), ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
+  return {ok: true, id: result.id, savedOnServer: true, ...(result.enlazado === true ? {enlazado: true} : {}), ...(Array.isArray(result.cargos) ? {cargos: result.cargos} : {}), ...(Array.isArray(result.cargosEnsayo) ? {cargosEnsayo: result.cargosEnsayo} : {}), ...(typeof result.updated_at === 'string' ? {updated_at: result.updated_at} : {})};
 }
 
 // `pwaFinancePendientes`: cuerpo exacto (ni un campo de más) y una sola lectura de la respuesta. Quien llama decide por `code` y por estas marcas:
@@ -554,11 +564,11 @@ export async function commitAction(action, businessId, entityId, data) {
   }
   const onServer = SERVER_ACTIONS.has(action) && !canRegister() && canRegisterOnServer();
   const recurringOnServer = action === 'cost.recurring.upsert' && Boolean(data.operacionId) && !canRegister() && canSaveRecurringOnServer();
-  if (!onServer && !recurringOnServer && !canRegister()) throw new Error('Registra desde la PWA oficial con una cuenta autorizada.');
+  if (!onServer && !recurringOnServer && !canRegister()) throw noSalio('Registra desde la PWA oficial con una cuenta autorizada.');
   const api = adapter();
   const {allowed} = await sessionBusinesses(api);
   const member = allowed.find(b => b.id === businessId);
-  if (!member || !['owner','admin'].includes(member.role)) throw new Error('No tienes permiso de escritura en esta sucursal.');
+  if (!member || !['owner','admin'].includes(member.role)) throw noSalio('No tienes permiso de escritura en esta sucursal.');
   if (onServer) return registerOnServer(api, action, businessId, data);
   if (recurringOnServer) return saveRecurringOnServer(api, businessId, entityId, data);
   return api.adminAction(action, businessId, member.role, entityId, data);
