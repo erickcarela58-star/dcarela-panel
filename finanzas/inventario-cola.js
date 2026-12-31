@@ -2,7 +2,7 @@
 // Cada registro lleva su requestId; el servidor lo trata como idempotente (mismo id y mismo contenido = misma respuesta).
 // Un registro NUNCA se borra solo: sale de la cola cuando el servidor lo acepta, o cuando el dueño decide quitarlo.
 // Solo guarda lo mínimo para mostrar y reenviar (productos por id y nombre, cantidades). Sin claves, sin fotos.
-import { rechazoDefinitivo, mensajeRechazo, fusionaCaptura, cuerpo as cuerpoDe, MAX_CAPTURAS_LOTE, nuevoId as nuevoIdCore } from './inventario-core.js?v=36.15';
+import { rechazoDefinitivo, mensajeRechazo, fusionaCaptura, cuerpo as cuerpoDe, MAX_CAPTURAS_LOTE, nuevoId as nuevoIdCore } from './inventario-core.js?v=36.17';
 
 export const MAX_COLA = 50;
 export const MAX_COLA_CONTEO = 200;               // 200 lotes de hasta 60 capturas por sesión de conteo
@@ -37,7 +37,7 @@ export function crearCola({ almacen, uid = () => '', ahora = () => Date.now(), p
       for (const e of lee().filter(x => x.estado !== 'rechazada')) {
         try {
           const respuesta = await enviar(e);
-          if (respuesta?.ok !== true) throw new Error('Respuesta inesperada del servidor.');
+          if (respuesta?.ok !== true) throw new Error('Llegó una respuesta que no se entiende.');
           this.quita(e.requestId);
           enviados.push({ requestId: e.requestId, respuesta });
         } catch (error) {

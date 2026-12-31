@@ -1,8 +1,8 @@
 // «Conciliar con una lista» · puente entre los datos de la app y las reglas (`conciliar-core.js`). Puro: recibe datos, devuelve datos.
 // Los recurrentes se cambian con las mismas funciones de «Pagos recurrentes» (recurrentes-ui.js); lo de `pwaFinancePendientes` se manda por
 // `pendientesServidor` (data-source.js) y aquí solo se traduce: qué dice el servidor que se puede y qué respondió.
-import { esFecha } from './conciliar-texto.js?v=36.15';
-import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.15';
+import { esFecha } from './conciliar-texto.js?v=36.17';
+import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.17';
 
 const entero = v => (v === null || v === undefined || v === '' ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const dia = f => { const t = String(f?.toDate ? f.toDate().toISOString() : f || '').slice(0, 10); return esFecha(t) ? t : ''; };
@@ -131,7 +131,7 @@ export async function enviaPendientes(paso, manda) {
 // Un cierre se revierte una sola vez: su solicitud lleva siempre el mismo identificador y el mismo motivo, y repetirla no hace nada más.
 export async function sueltaCierre(cierreId, manda) {
   const r = await manda('revierte_cierre', { requestId: `soltar-${cierreId}`.slice(-80), cierreId, motivo: 'Soltado desde «Conciliar con una lista»' });
-  if (r.guardado !== true) throw rechazo('El servidor está en ensayo: no se soltó ningún recibo.');
+  if (r.guardado !== true) throw rechazo('Está en modo de prueba: no se soltó ningún recibo.');
   return { ok: true, texto: textoRespuesta(r) };
 }
 

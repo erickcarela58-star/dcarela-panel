@@ -41,21 +41,17 @@
 
 /* ---------- Filtro de vistas ---------- */
 .finance-filter{
-  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:68px;margin:var(--s2) 0 var(--s4);
-  padding:var(--s2) var(--s2) var(--s2) var(--s5);border-radius:var(--r-pill);outline:none;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:60px;margin:var(--s2) 0 var(--s4);
+  padding:var(--s2);border-radius:var(--r-pill);outline:none;
 }
 .finance-filter:focus-visible{box-shadow:0 0 0 2px var(--bg),0 0 0 4px rgba(var(--glow),.75)}
-.filter-current{display:flex;flex-direction:column;gap:3px;min-width:0}
-.filter-current>span{font:500 11px/1.2 var(--f-mono);letter-spacing:.1em;color:var(--tx-3);text-transform:uppercase}
-.filter-current>strong{font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.015em;color:var(--tx)}
-.filter-open{
-  flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;color:var(--tx);
-  background:var(--thumb-bg);box-shadow:var(--thumb-sh);
-  transition:transform .42s var(--ease-spring),box-shadow .3s;
-}
-.filter-open svg{width:20px;height:20px}
-.filter-open:active{transform:scale(.9);transition-duration:.1s}
-.filter-open[aria-expanded="true"]{box-shadow:var(--thumb-sh),inset 0 0 0 1px rgba(var(--glow),.5)}
+.vista-seg{flex:1;display:flex;gap:2px;min-width:0}
+.vista-seg button,.vista-mas{min-height:var(--tap);border-radius:var(--r-pill);font-size:14.5px;font-weight:500;color:var(--tx-2);transition:transform .42s var(--ease-spring),background .25s,color .2s}
+.vista-seg button{flex:1 1 0;min-width:0;padding:0 4px}
+.vista-mas{flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--s3);font-size:13px;box-shadow:inset 0 0 0 1px var(--line)}
+.vista-seg button.selected,.vista-mas.selected{color:var(--tx);background:var(--thumb-bg);box-shadow:var(--thumb-sh)}
+.vista-mas[aria-expanded="true"]{box-shadow:inset 0 0 0 1px rgba(var(--glow),.5)}
+.vista-seg button:active,.vista-mas:active{transform:scale(.95);transition-duration:.1s}
 .finance-filter-menu{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:calc(var(--s2)*-1) 0 var(--s4);padding:var(--s3);
   border-radius:var(--r-lg);background:var(--surface-3);
@@ -334,8 +330,6 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 }
 /* ---------- 360 px ---------- */
 @media(max-width:374px){
-  .finance-filter{padding-left:var(--s4)}
-  .filter-current>strong{font-size:17px}
   .month-swipe>span{font-size:26px}
   .calendar-card{padding-inline:2px}
   .calendar-card .weekdays,.calendar-card .calendar-grid{gap:1px}
@@ -366,5 +360,9 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
   .finance-view-body.dc-sub-enter .flow-svg .flow-income,.shell.view-enter .flow-svg .flow-income{stroke-dasharray:none;stroke-dashoffset:0;animation:none}
   .finance-view-body.dc-sub-enter .flow-svg .flow-expense,.finance-view-body.dc-sub-enter .category-track span,.finance-view-body.dc-sub-enter .horizontal-bar span,
   .shell.view-enter .flow-svg .flow-expense,.shell.view-enter .category-track span,.shell.view-enter .horizontal-bar span{animation:none}
-  .year-step-btn:active,.filter-open:active,.daily-calendar:active,.day-cell:active,button.period-card:active,.finance-filter-menu button:active{transform:none}
+  .year-step-btn:active,.daily-calendar:active,.day-cell:active,button.period-card:active,.finance-filter-menu button:active{transform:none}
 }
+/* Con importes grandes en teléfono angosto, el monto baja en vez de partir la categoría letra a letra. */
+.category-bar-head{flex-wrap:wrap}
+.category-bar-label{flex:1 1 150px}
+.category-bar-head>strong{margin-left:auto}

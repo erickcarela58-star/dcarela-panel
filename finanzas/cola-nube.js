@@ -25,10 +25,12 @@ export function horaCorta(value, ahora = new Date()) {
   return mismoDia(fecha, ahora, new Intl.DateTimeFormat('en-CA', zona)) ? `a las ${hora}` : `el ${new Intl.DateTimeFormat('es-DO', {...zona, day: 'numeric', month: 'short'}).format(fecha)}, ${hora}`;
 }
 
-export function textoCinta({copyAt, pendientes, error, ahora}) {
+export function textoCinta({copyAt, pendientes, error, rechazados, ahora}) {
   const base = copyAt ? `Actualizado ${horaCorta(copyAt, ahora)}` : 'Al día';
   if (error) return `${base} · sin comprobar pendientes`;
-  return pendientes ? `${base} · ${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}` : base;
+  const texto = pendientes ? `${base} · ${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}` : base;
+  // Con algo rechazado no está «al día».
+  return rechazados ? `${texto === 'Al día' ? '' : `${texto} · `}${rechazados} sin registrar` : texto;
 }
 
 export function tarjetaCola(resumen, {esc, dinero, cuenta}) {

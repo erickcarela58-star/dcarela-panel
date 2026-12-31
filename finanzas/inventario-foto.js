@@ -91,7 +91,7 @@ export const RUTA_FOTOS = (requestId, sha) => `/v1/inventario/fotos/dcarela/${en
 
 // Sube UNA foto. Idempotente por contenido: repetirla devuelve la misma ficha. `token()` da el token de la sesión (no es una clave de proveedor).
 export async function subeFoto({ base, token, requestId, sha, blob, nombre = 'foto-inventario.jpg', fetchFn = globalThis.fetch }) {
-  if (!base) throw Object.assign(new Error('Las fotos necesitan el servidor del CRM (no disponible en este origen).'), { status: 0 });
+  if (!base) throw Object.assign(new Error('Las fotos no están disponibles desde esta dirección.'), { status: 0 });
   const url = String(base).replace(/\/$/, '') + RUTA_FOTOS(requestId, sha);
   let r;
   try {
@@ -104,6 +104,6 @@ export async function subeFoto({ base, token, requestId, sha, blob, nombre = 'fo
     e.status = r.status;
     throw e;
   }
-  if (j.id !== sha) throw Object.assign(new Error('El servidor devolvió otra huella: no se usa esta foto.'), { status: 500 });
+  if (j.id !== sha) throw Object.assign(new Error('La foto no llegó igual: no se usa. Súbala otra vez.'), { status: 500 });
   return j;
 }

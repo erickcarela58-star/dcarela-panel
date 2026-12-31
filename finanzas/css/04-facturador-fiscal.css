@@ -241,7 +241,7 @@ input[type="file"].field-control{padding:0 var(--s2);line-height:54px;font-size:
 .facturador-sale summary:active{background:rgba(var(--glow),.035);transform:scale(.985);transition-duration:.1s}
 .facturador-sale summary:focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:var(--r-md)}
 .facturador-sale-id{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
-.facturador-sale-id b{font:500 12.5px/1.3 var(--f-mono);letter-spacing:.02em;color:var(--tx);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.facturador-sale-id b{font:500 14px/1.3 var(--f-ui);color:var(--tx);overflow-wrap:anywhere}
 .facturador-sale-id small{font-size:14px;line-height:1.4;font-weight:500;color:var(--tx-2);overflow-wrap:anywhere}
 .facturador-sale-amount{padding-top:1px;text-align:right;font:600 16px/1.3 var(--f-ui);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
 .facturador-sale-amount.expense-text{color:var(--tx)}

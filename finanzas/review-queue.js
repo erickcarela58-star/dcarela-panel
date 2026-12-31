@@ -206,7 +206,7 @@ function invoicesSection(data, deps) {
     return sectionHtml('Facturas y recibos captados', '<div class="notice warning" role="alert">No se pudieron leer las facturas captadas: no se sabe cuántas hay. Actualice más tarde.</div>');
   }
   if (data.invoiceCapturesState !== 'ok') {
-    return sectionHtml('Facturas y recibos captados', noteHtml('Esta lectura del servidor no incluyó las facturas captadas: no se sabe cuántas hay.'));
+    return sectionHtml('Facturas y recibos captados', noteHtml('Esta lectura no incluyó las facturas captadas: no se sabe cuántas hay.'));
   }
   const items = data.invoiceCaptures || [];
   const total = data.invoiceCapturesTotal;

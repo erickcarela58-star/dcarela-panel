@@ -118,7 +118,7 @@ ${marca('cuota-confirmaDuplicado', 'Es un pago distinto aunque haya otro igual',
     : campo('cuota-movimientoId', 'Pago del libro', `<select class="field-select" id="cuota-movimientoId" name="cuota-movimientoId">${opciones([['', 'Elija el pago'],
       ...movimientos.map(m => [m.id, `${dia(String(m.fecha).slice(0, 10))} · ${dinero(m.monto_centavos)} · ${m.descripcion || 'Gasto'}`])], f.movimientoId)}</select>`)
   + (movimientos.length > LARGA ? `<p class="soft-note">La lista es larga: ${movimientos.length} gastos sin usar. Están todos, del más reciente al más antiguo.</p>` : '')
-  + (sinComprobar ? '<p class="soft-note">No se pudo comprobar qué gastos ya cerraron recibos: el servidor lo revisa al guardar.</p>' : '')}
+  + (sinComprobar ? '<p class="soft-note">No se pudo comprobar qué gastos ya cerraron recibos: se revisa al guardar.</p>' : '')}
 ${marca('cuota-aceptaDiferencia', 'Dar la cuota por pagada aunque el monto no coincida', f.aceptaDiferencia)}
 ${error ? `<div class="notice warning" role="alert">${esc(error)}</div>` : ''}
 <button class="primary-btn full" type="button" data-do="cuota-save"${ocupado ? ' disabled' : ''}>Pagar esta cuota</button>`;

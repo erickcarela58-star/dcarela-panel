@@ -18,7 +18,7 @@ export function interruptor(estado, nombre) {
   const i = estado?.interruptores?.[nombre];
   return i?.encendido !== true ? 'no' : i.ensayo === true ? 'ensayo' : 'si';
 }
-export const PROMESA = 'Se marcan pagados solos cuando llega el asiento del banco';
+export const PROMESA = 'Se marcan pagados solos cuando llega el movimiento del banco';
 export const SIN_PROMESA = 'Vea cuáles están pagados y cuáles faltan';
 export const textoRecurrentes = estado => (interruptor(estado, 'recurrentesAuto') === 'si' ? PROMESA : SIN_PROMESA);
 
@@ -69,7 +69,7 @@ export function htmlResumen(a, { cuentas, categorias, bancos, esc, dinero, dia }
   for (const p of a.preguntas || []) {
     const titulo = `${dinero(p.monto_centavos)} · ${esc(p.comercio || 'Movimiento del banco')}${p.fecha ? ` · ${esc(dia(p.fecha))}` : ''}`;
     if (p.pregunta !== 'pregunta_origen') {
-      const [texto, ruta, etiqueta] = p.pregunta === 'recibo_sin_cerrar' ? ['El gasto ya está guardado, pero falta cerrar el recibo. No lo anote otra vez.', 'debts', 'Ir a Compromisos']
+      const [texto, ruta, etiqueta] = p.pregunta === 'recibo_sin_cerrar' ? ['El gasto ya está guardado, pero falta cerrar el recibo. No lo anote otra vez.', 'debts', 'Ir a Pagos']
         : p.gasto_previo ? ['Ese gasto ya está anotado: no lo registre otra vez. Cierre el recibo con él y marque el aviso «Ya está registrado».', 'bancos', 'Resolver en Bancos']
         : p.pregunta === 'pregunta_tarjeta' ? ['Parece un pago de tarjeta: confírmelo como transferencia hacia la tarjeta.', 'bancos', 'Resolver en Bancos']
           : ['Transferencia enviada sin un recibo claro: confírmela en Bancos.', 'bancos', 'Resolver en Bancos'];
@@ -87,7 +87,7 @@ export function htmlResumen(a, { cuentas, categorias, bancos, esc, dinero, dia }
           cuentas.filter(c => (abierto.respuesta === 'efectivo' ? c.tipo === 'efectivo' : c.tipo === 'banco') && c.id !== de).map(c => [c.id, c.nombre]), abierto.cuentaOrigenId))
         + (abierto.respuesta === 'otra_cuenta' ? marca('au-recordar', 'Hacerlo solo la próxima vez', abierto.recordar) : '')
         + (p.ventas?.length ? `<p class="soft-note">Parece la venta ${p.ventas.map(v => esc(String(v.folio ?? dia(v.fecha)))).join(', ')}: si es esa, enlácela en Bancos.</p>` + marca('au-confirmaQueNoEsVenta', 'No es esa venta', abierto.confirmaQueNoEsVenta) : '')
-        + (abierto.duplicado ? marca('au-confirmaQueEsOtro', 'Ya hay un asiento igual: este es otro distinto', abierto.confirmaQueEsOtro) : '')
+        + (abierto.duplicado ? marca('au-confirmaQueEsOtro', 'Ya hay un movimiento igual: este es otro distinto', abierto.confirmaQueEsOtro) : '')
         + (abierto.error ? `<div class="notice warning" role="alert">${esc(abierto.error)}</div>` : '')
         + boton('au-origen-guarda', 'Guardar respuesta', a.ocupado ? ' disabled' : '', 'primary-btn');
     }
@@ -96,9 +96,12 @@ export function htmlResumen(a, { cuentas, categorias, bancos, esc, dinero, dia }
   for (const m of a.faltan || []) partes.push(m.falta === 'monto'
     ? `<div class="card" style="margin-top:12px;padding:14px"><p>${esc(m.comercio || 'Compra con la tarjeta')}${m.fecha ? ` · ${esc(dia(m.fecha))}` : ''}</p><p class="soft-note">El aviso llegó sin el monto.</p><label class="field-label" for="au-monto-${esc(m.id)}">Cuánto fue (RD$)</label><input class="field-control" id="au-monto-${esc(m.id)}" data-au-monto="${esc(m.id)}" inputmode="decimal" autocomplete="off" value="${esc(a.montos?.[m.id] || '')}">${boton('au-monto-guarda', 'Guardar monto', ` data-id="${esc(m.id)}"`)}</div>`
     : `<div class="card" style="margin-top:12px;padding:14px"><p class="soft-note">Llegó el estado de cuenta de la tarjeta. Sus cifras todavía no se leen solas: póngalas usted.</p>${boton('au-estado', 'Poner estado de cuenta')}</div>`);
-  if (a.reglas?.length) partes.push(`<div class="section-head"><h2>Reglas guardadas</h2><small>${a.reglas.length}</small></div><div class="card">${a.reglas.map(r => `<div class="info-line"><span>${esc(r.texto || 'Transferencia')}<br><small>${esc(nombreDe(cuentas, r.cuenta_origen_id))} → ${esc(nombreDe(cuentas, r.cuenta_destino_id))}</small></span><button class="text-link" type="button" data-do="au-regla-baja" data-id="${esc(r.id)}">Quitar</button></div>`).join('')}</div>`);
+  if (a.reglas?.length) partes.push(plegar('au-reglas', `Reglas guardadas · ${a.reglas.length}`, `<div class="card">${a.reglas.map(r => `<div class="info-line"><span>${esc(r.texto || 'Transferencia')}<br><small>${esc(nombreDe(cuentas, r.cuenta_origen_id))} → ${esc(nombreDe(cuentas, r.cuenta_destino_id))}</small></span><button class="text-link" type="button" data-do="au-regla-baja" data-id="${esc(r.id)}">Quitar</button></div>`).join('')}</div>`));
   return partes.join('');
 }
+
+// 36.17: lo de menos uso, a un toque. Al repintar se respeta lo que estaba abierto; `abrir`: trae algo y sale abierto.
+const plegar = (id, titulo, html, abrir = '', previo = globalThis.document?.querySelector?.(`details[data-plegado="${id}"]`), firma = String(abrir || '').replace(/"/g, '')) => `<details class="plegado" data-plegado="${id}"${firma ? ` data-firma="${firma}"` : ''}${(firma && firma !== previo?.dataset?.firma) || previo?.open ? ' open' : ''}><summary><span>${titulo}</span><span class="chev" aria-hidden="true">›</span></summary>${html}</details>`;
 
 // ---------------- estado de cuenta de la tarjeta ----------------
 export function htmlEstadoTarjeta(e, { esc, dinero, dia }) {
@@ -126,7 +129,7 @@ ${error ? `<div class="notice warning" role="alert">${esc(error)}</div>` : ''}<b
 // ---------------- Atajo del iPhone ----------------
 export function htmlIphone({ llaves, nueva, url, ensayo, error, ocupado, esc, dia }) {
   const paso = (n, texto) => `<div class="info-line"><span><b>${n}.</b> ${texto}</span></div>`;
-  return `${ensayo ? '<div class="notice warning">En prueba: el servidor recibe los avisos, pero todavía no los guarda.</div>' : ''}
+  return `${ensayo ? '<div class="notice warning">En prueba: los avisos llegan, pero todavía no se guardan.</div>' : ''}
 ${error ? `<div class="notice warning" role="alert">${esc(error)}</div>` : ''}
 ${nueva ? `<div class="card"><p><b>Su llave nueva. Se enseña una sola vez: cópiela ahora.</b></p><p style="word-break:break-all;user-select:all"><code>${esc(nueva)}</code></p>${boton('au-llave-lista', 'Ya la copié')}</div>` : ''}
 <div class="section-head"><h2>Llaves</h2></div><div class="card">${(llaves || []).map(l => `<div class="info-line"><span>${esc(l.nombre)}<br><small>${l.activa ? 'Activa' : 'Revocada'} · ${esc(dia(String(l.creada_en).slice(0, 10)))}</small></span>${l.activa ? `<button class="text-link" type="button" data-do="au-llave-revoca" data-id="${esc(l.id)}">Revocar</button>` : ''}</div>`).join('') || '<div class="empty">No hay llaves.</div>'}</div>

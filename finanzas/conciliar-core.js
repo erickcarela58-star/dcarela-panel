@@ -1,7 +1,7 @@
 // «Conciliar con una lista» · reglas: empareja cada frase con lo que YA está registrado, dice qué haría y arma el envío exacto.
 // Todo puro (sin DOM, sin red, sin guardar): `renglones()` → `evalua()` → `pasosDe()`. Se recalcula completo con cada cambio.
 // Regla del dueño: nada se duplica (mismo monto y fecha cercana = «ya está») y lo ambiguo queda «necesita que elija»: no se puede aplicar.
-import { analiza, plano, esFecha, sumaDias, diasEntre, leeNumero, cuentasDe } from './conciliar-texto.js?v=36.15';
+import { analiza, plano, esFecha, sumaDias, diasEntre, leeNumero, cuentasDe } from './conciliar-texto.js?v=36.17';
 
 export const ESTADOS = { listo: 'Listo', elegir: 'Necesita que elija', ya_esta: 'Ya está', no_disponible: 'No se puede desde aquí', no_entendi: 'No se entendió', omitido: 'Quitado' };
 export const ACCIONES = [['pagar', 'Ya se pagó'], ['pendiente', 'Queda pendiente'], ['crear', 'Agregar pago recurrente'], ['pausar', 'Pausar recurrente'], ['reanudar', 'Reanudar recurrente'], ['quitar', 'Quitar recurrente'], ['trasladar', 'Pase entre cuentas'], ['cuadrar', 'Cuadrar una cuenta'], ['nada', 'No hacer nada']];
@@ -212,7 +212,7 @@ function cuentaCierre(c, lista, pago, dicho = '') {
   const otro = ks.length === 1 && c.objetivo !== ks[0].id && otroNombre(dicho, nombreDe(ks[0])) ? dicho : '';
   return { ks, suma, dif, otro, clave: JSON.stringify([pago, ks.map(k => [k.recibo.tipo, k.recibo.id, k.recibo.saldo])]) };
 }
-const detalleRecibo = k => [k.recibo.saldo === null ? 'sin saldo anotado' : dinero(k.recibo.saldo), k.vence ? `vence ${fechaCorta(k.vence)}` : 'sin fecha', k.oculto ? 'no sale en Compromisos' : ''].filter(Boolean).join(' · ');
+const detalleRecibo = k => [k.recibo.saldo === null ? 'sin saldo anotado' : dinero(k.recibo.saldo), k.vence ? `vence ${fechaCorta(k.vence)}` : 'sin fecha', k.oculto ? 'no sale en Pagos' : ''].filter(Boolean).join(' · ');
 function preguntaCierre(c, x, pago, p, nuevo) {
   const n = x.ks.length, muchos = n > p.maximo;
   if (!pago || c.cierre === x.clave && !muchos || (n === 1 && x.dif === 0 && !x.otro)) return null;
@@ -433,7 +433,7 @@ function evaluaPago(r, ctx, usados) {
     avisos.push(`En el libro quedan ${partes.length} gastos que suman ${dinero(c.montoCentavos)}. Sale una sola vez de la cuenta.`);
   }
   if (varios) avisos.push(avisoVarios(recibosAbiertos(concepto, ctx)));
-  if (suelto && !varios && !juntos.length && cand.length) avisos.push(`Se anota como gasto suelto: ${cand.slice(0, 2).map(x => `«${x.k.nombre}»`).join(' y ')} de Compromisos no se toca.${cand.slice(0, 2).some(x => Number.isSafeInteger(x.k.monto) && pesosDe(c) >= x.k.monto * 0.7) ? ' Ojo: esa pantalla puede dejar de mostrarlo si ve un gasto parecido en nombre y monto; la deuda sigue guardada y sin pagar.' : ''}`);
+  if (suelto && !varios && !juntos.length && cand.length) avisos.push(`Se anota como gasto suelto: ${cand.slice(0, 2).map(x => `«${x.k.nombre}»`).join(' y ')} de Pagos no se toca.${cand.slice(0, 2).some(x => Number.isSafeInteger(x.k.monto) && pesosDe(c) >= x.k.monto * 0.7) ? ' Ojo: esa pantalla puede dejar de mostrarlo si ve un gasto parecido en nombre y monto; la deuda sigue guardada y sin pagar.' : ''}`);
   if (suelto && c.montoCentavos && sinNombre(concepto)) avisos.push('No dijo qué fue: póngale un nombre en «Cambiar» para reconocerlo después.');
   const tarjeta = obj?.tarjetaCuentaId || (paga.length && paga.some(a => a.id === c.destinoId) ? c.destinoId : null);
   // Un recibo solo se cierra con lo que lo cubre; un abono deja el recibo abierto y se anota como hasta ahora.
@@ -652,11 +652,11 @@ function evaluaPendiente(r, ctx, usados) {
   const pesos = c.moneda === 'DOP' ? c.montoCentavos : c.pesosCentavos;
   if (p) {
     const usd = c.moneda !== 'DOP' && c.montoCentavos ? ` (${dinero(c.montoCentavos, c.moneda)})` : '';
-    const e = { ...base, detalle: `Queda en Compromisos${c.fecha ? ` · vence ${fechaCorta(c.fecha)}` : ''}. No mueve dinero.`, plan: { tipo: 'pendiente', via: 'pendientes', concepto: `${mayus(c.concepto)}${usd}`, pesos, fecha: c.fecha,
+    const e = { ...base, detalle: `Queda en Pagos${c.fecha ? ` · vence ${fechaCorta(c.fecha)}` : ''}. No mueve dinero.`, plan: { tipo: 'pendiente', via: 'pendientes', concepto: `${mayus(c.concepto)}${usd}`, pesos, fecha: c.fecha,
       confirmaDuplicado: c.duplicado === true || (c.igual === 'otro' && ctx.compromisos.some(k => k.saldo === pesos && k.vence === c.fecha)) || (c.seguro === true && !!rep0) } };
     return guarda(ctx, 'crea_pendiente') ? e : enEnsayo(e, noAqui);
   }
-  return { ...base, detalle: `Queda en Compromisos${c.fecha ? ` · vence ${fechaCorta(c.fecha)}` : ''}. No mueve dinero.`,
+  return { ...base, detalle: `Queda en Pagos${c.fecha ? ` · vence ${fechaCorta(c.fecha)}` : ''}. No mueve dinero.`,
     plan: { tipo: 'pendiente', concepto: c.concepto, pesos, fecha: c.fecha, categoriaId: c.categoriaId || ctx.categoriaDe?.(c.concepto) || ctx.categoriaOtros || '', nota: c.moneda !== 'DOP' && c.montoCentavos ? `Son ${dinero(c.montoCentavos, c.moneda)}.` : null } };
 }
 const finMes = hoy => { const [y, m] = hoy.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
@@ -685,7 +685,7 @@ function evaluaCrear(r, ctx, usados) {
   if (otroMonto && c.igual !== 'otro') { preguntas.push(elige('igual', `Ya hay «${ya.nombre}» por ${dinero(ya.monto, ya.moneda)}. ¿Agrego otro por ${dinero(c.montoCentavos, c.moneda)}?`, [{ v: 'otro', texto: 'Sí, agregarlo' }, { campo: 'accion', v: 'nada', texto: 'No hacer nada' }])); }
   else if (ya && c.igual !== 'otro') return { ...base, estado: 'ya_esta', detalle: `Ya está en Pagos recurrentes: «${ya.nombre}» · ${dinero(ya.monto, ya.moneda)}${ya.pausado ? ' · en pausa' : ''}.`, puedeOtro: true };
   const libro = mejores(ctx.compromisos.filter(k => k.recurrente).map(k => ({ k, puntos: parecido(c.concepto, nombreDe(k)) }))).find(x => x.puntos >= 3)?.k;
-  if (libro) avisos.push(`En Compromisos ya hay «${libro.nombre}» (${detalleCompromiso(libro)}).`);
+  if (libro) avisos.push(`En Pagos ya hay «${libro.nombre}» (${detalleCompromiso(libro)}).`);
   if (!ctx.puede.recurrentes) return { ...base, estado: 'no_disponible', detalle: 'Su cuenta puede consultar, no cambiar pagos recurrentes.' };
   if (!c.concepto) preguntas.push(elige('concepto', '¿Cómo se llama el pago?', [], { escribe: 'concepto' }));
   const rep = repetido('recurrente', r, usados); if (rep) preguntas.push(rep);
@@ -703,7 +703,7 @@ function evaluaCambio(r, ctx) {
   const verbo = { quitar: 'quitar', pausar: 'pausar', reanudar: 'reanudar' }[op];
   const locales = ctx.recurrentes.map(k => ({ id: 'r:' + k.id, nombre: k.nombre, detalle: `Pagos recurrentes · ${dinero(k.monto, k.moneda)}${k.pausado ? ' · en pausa' : ''}`, k, local: true }));
   // Quitar alcanza también los compromisos recurrentes del libro (con la misma función de «Eliminar compromiso»); pausar solo existe en Pagos recurrentes.
-  const delLibro = op === 'quitar' ? ctx.compromisos.filter(k => k.recurrente).map(k => ({ id: 'c:' + k.id, nombre: k.nombre, detalle: `Compromisos · ${detalleCompromiso(k)}`, k, local: false })) : [];
+  const delLibro = op === 'quitar' ? ctx.compromisos.filter(k => k.recurrente).map(k => ({ id: 'c:' + k.id, nombre: k.nombre, detalle: `Pagos · ${detalleCompromiso(k)}`, k, local: false })) : [];
   const todos = [...locales, ...delLibro];
   if (!ctx.puede.recurrentes) return { ...base, estado: 'no_disponible', detalle: 'Su cuenta puede consultar, no cambiar pagos recurrentes.' };
   const cand = todos.map(t => ({ ...t, puntos: c.concepto ? (t.local ? parecido(c.concepto, nombreDe(t.k)) : puntos(t.k, c.concepto, ctx)) : 0 }));
@@ -722,8 +722,8 @@ function evaluaCambio(r, ctx) {
   if (f.condicion && c.seguro !== true) preguntas.push(elige('seguro', `Dijo «${f.texto.slice(0, 140)}». Aquí el cambio se hace ahora mismo. ¿Quiere ${verbo} «${el.nombre}» ya?`, [{ v: true, texto: 'Sí, ahora' }, { campo: 'accion', v: 'nada', texto: 'No: lo hago después' }]));
   if (op === 'pausar' && el.k.pausado) return { ...base, titulo, estado: 'ya_esta', detalle: 'Ya está en pausa.' };
   if (op === 'reanudar' && !el.k.pausado) return { ...base, titulo, estado: 'ya_esta', detalle: 'Ya está activo.' };
-  if (!el.local && !ctx.puede.rama) return { ...base, titulo, estado: 'no_disponible', detalle: `«${el.nombre}» está en Compromisos y desde el teléfono no se puede eliminar: hágalo en la Caja o el panel.` };
-  return { ...base, titulo, detalle: op === 'quitar' ? `Se quita de ${el.local ? 'Pagos recurrentes' : 'Compromisos'}. Los pagos ya hechos se conservan.` : op === 'pausar' ? 'Queda en pausa: no espera más cargos hasta que lo reanude.' : 'Vuelve a esperar sus cargos.',
+  if (!el.local && !ctx.puede.rama) return { ...base, titulo, estado: 'no_disponible', detalle: `«${el.nombre}» está en Pagos y desde el teléfono no se puede eliminar: hágalo en la Caja o el panel.` };
+  return { ...base, titulo, detalle: op === 'quitar' ? `Se quita de ${el.local ? 'Pagos recurrentes' : 'Pagos'}. Los pagos ya hechos se conservan.` : op === 'pausar' ? 'Queda en pausa: no espera más cargos hasta que lo reanude.' : 'Vuelve a esperar sus cargos.',
     plan: { tipo: el.local ? 'recurrente' : 'compromiso_quitar', op, objetivo: el.k, nombre: el.nombre } };
 }
 

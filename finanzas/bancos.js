@@ -4,7 +4,7 @@
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Cobros por confirmar» (antes «Por confirmar») son ventas de la Caja cobradas por
 // transferencia de otro banco: NADA que ver con las compras de tarjeta; esas, si no se descontaron solas, están en «Pendientes» con su motivo.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.15';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.17';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -20,7 +20,7 @@ export const ETIQUETA_MOTIVO = {
   tarjeta_sin_cuenta: 'Tarjeta sin cuenta enlazada', varias_cuentas: 'Varias cuentas posibles', cuenta_en_dolares: 'Cuenta en dólares', cuenta_sin_enlace: 'Cuenta sin enlace a Finanzas',
   cuenta_inactiva: 'Cuenta de Finanzas inactiva', sin_categoria: 'Falta una categoría para este gasto', reembolso: 'Reembolso o devolución', reverso: 'Reverso o anulación',
   formato_sin_verificar: 'Formato de aviso sin verificar', no_aprobado: 'El banco no lo marca como aprobado', fecha_dudosa: 'Fecha dudosa', moneda_dudosa: 'Moneda dudosa',
-  no_es_salida: 'No es una compra, comisión ni retiro', antes_de_encender: 'Anterior al débito automático', simulacion: 'Simulación: no se registró nada',
+  no_es_salida: 'No es una compra, comisión ni retiro', antes_de_encender: 'Anterior al débito automático', simulacion: 'Demostración: no se registró nada',
   cuenta_por_pagar: 'Parece el pago de una cuenta por pagar', factura_captada: 'Hay una factura del mismo importe', sin_cuenta_efectivo: 'Falta la cuenta de efectivo',
   registro_rechazado: 'Finanzas no lo aceptó', otro: 'Necesita su confirmación',
 };
@@ -77,6 +77,9 @@ const lista = (clave, etiqueta, opciones, actual) => `<label class="field-label"
 const boton = (accion, texto, clase = 'secondary-btn', datos = {}) => `<button class="${clase}" type="button" data-bn="${accion}"${Object.entries(datos).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${esc(texto)}</button>`;
 const etiquetaFormato = f => (f === 'verificado' || f === 'ensenado' || f === 'estado_cuenta' ? '' : f === 'heredado' ? '<small> · lector de siempre</small>' : '<small> · formato sin verificar con un aviso real</small>');
 
+// 36.17: lo de menos uso, a un toque. Al repintar se respeta lo que estaba abierto; `abrir`: trae algo y sale abierto.
+const plegar = (id, titulo, html, abrir = '', previo = globalThis.document?.querySelector?.(`details[data-plegado="${id}"]`), firma = String(abrir || '').replace(/"/g, '')) => `<details class="plegado" data-plegado="${id}"${firma ? ` data-firma="${firma}"` : ''}${(firma && firma !== previo?.dataset?.firma) || previo?.open ? ' open' : ''}><summary><span>${titulo}</span><span class="chev" aria-hidden="true">›</span></summary>${html}</details>`;
+
 export function htmlPendiente(m, ctx, abierto) {
   const cuenta = (ctx.cuentas || []).find(c => c.id === m.cuenta_id);
   const sug = m.sugerencia || {};
@@ -98,10 +101,10 @@ export function htmlPendiente(m, ctx, abierto) {
   const motivo = m.auto_motivo ? `<div class="notice">${etiqueta ? `<b>${esc(etiqueta)}.</b> ` : ''}No se registró solo: ${esc(m.auto_motivo)}${m.auto_motivo_codigo === 'tasa' ? ' Si usted escribe los pesos que le cobraron y confirma, queda igual que si lo hubiera hecho el sistema: no se descuenta dos veces.' : ''}</div>` : '';
   // Depósito de una venta ya contada: se enlaza, no se ofrece el formulario de registro (saldría como ingreso).
   const venta = sug.venta && !sug.corte ? sug.venta : null;
-  const primero = venta ? boton('enlaza', 'Enlazar con la venta ' + (venta.folio || ''), 'primary-btn', { id: venta.id, mov: m.id }) : boton('abre-confirma', 'Confirmar', 'primary-btn', { id: m.id });
+  const primero = venta ? boton('enlaza', 'Enlazar con la venta ' + (venta.folio || ''), ctx.secundario ? 'secondary-btn' : 'primary-btn', { id: venta.id, mov: m.id }) : boton('abre-confirma', 'Confirmar', ctx.secundario ? 'secondary-btn' : 'primary-btn', { id: m.id });
   return `<article class="card small-card" data-id="${esc(m.id)}"><div class="info-line"><span><b>${esc(TIPO_TXT[m.tipo] || m.tipo)}</b>${etiquetaFormato(m.formato)}</span><strong>${signo} ${esc(pesos(m.monto_centavos, m.moneda))}${moneda}</strong></div>
     <p>${esc(m.comercio || 'Sin comercio')} · ${esc(m.fecha || 'sin fecha')}${cuenta ? ' · ' + esc(cuenta.alias) + ' ····' + esc(cuenta.ultimos4) : ''}${m.en_estado_cuenta ? ' · también en el estado de cuenta' : ''}${m.estado === 'confirmando' ? ' · confirmando…' : ''}</p>${dudosa}${dup}${notas}${motivo}
-    ${abierto === 'confirma:' + m.id ? htmlConfirma(m, ctx) : abierto === 'edita:' + m.id ? htmlEdita(m, ctx) : `<div class="btn-pair">${primero}${boton('ignora', 'Ignorar', 'secondary-btn', { id: m.id })}</div>${venta ? boton('abre-confirma', 'Ya está registrado', 'secondary-btn full', { id: m.id }) : ''}${boton('abre-edita', 'Editar', 'secondary-btn full', { id: m.id })}`}</article>`;
+    ${abierto === 'confirma:' + m.id ? htmlConfirma(m, ctx) : abierto === 'edita:' + m.id ? htmlEdita(m, ctx) : `<div class="btn-pair">${primero}${boton('ignora', 'Ignorar', 'secondary-btn', { id: m.id })}</div>${plegar('bn-' + esc(m.id), 'Más opciones', `${venta ? boton('abre-confirma', 'Ya está registrado', 'secondary-btn full', { id: m.id }) : ''}${boton('abre-edita', 'Editar', 'secondary-btn full', { id: m.id })}`)}`}</article>`;
 }
 
 export function htmlConfirma(m, ctx) {
@@ -153,7 +156,7 @@ function htmlConciliacion(c, moneda) {
 
 // Cobros de la Caja «otro banco, por confirmar»: la venta ya se contó; confirmar solo la enlaza con el depósito.
 export function htmlPorConfirmar(data, abierto) {
-  if (!servidorNuevo(data)) return '<div class="card small-card"><p>«Cobros por confirmar» estará disponible cuando se actualice el servidor del negocio. Lo demás de Bancos funciona igual.</p></div>';
+  if (!servidorNuevo(data)) return '<div class="card small-card"><p>«Cobros por confirmar» estará disponible cuando se actualice el sistema del negocio. Lo demás de Bancos funciona igual.</p></div>';
   const tarjetas = (data.por_confirmar || []).map(v => {
     const titulo = v.clase === 'abono' ? 'Abono' : 'Venta ' + (v.folio || '');
     const depositos = (v.sugerencias || []).map(d => `<div class="info-line"><span>Depósito ${esc(d.fecha || 'sin fecha')}${d.comercio ? ' · ' + esc(d.comercio) : ''} · ${esc(pesos(d.monto_centavos))}</span>${boton('enlaza', 'Es este', 'primary-btn', { id: v.id, mov: d.movimiento_id })}</div>`).join('')
@@ -186,7 +189,7 @@ export function htmlCuentas(data, ctx, abierto) {
       <p>${esc((TIPOS_CUENTA.find(t => t[0] === c.tipo) || [])[1] || c.tipo)} · ${esc(c.moneda)}${activa ? '' : ' · desactivada'}</p>
       ${activa ? htmlConciliacion(c.conciliacion, c.moneda) : ''}
       ${abierto === 'saldo:' + c.id ? `<div data-form="saldo" data-id="${esc(c.id)}">${campo('saldo', 'Saldo que ve en el banco', '', 'inputmode="decimal"')}${campo('fecha', 'Al día', ctx.hoy || '', 'type="date"')}<div class="btn-pair">${boton('guarda-saldo', 'Guardar saldo', 'primary-btn', { id: c.id })}${boton('cierra', 'Cancelar')}</div></div>`
-        : activa ? `<div class="btn-pair">${boton('abre-saldo', 'Declarar saldo', 'secondary-btn', { id: c.id })}${boton('abre-cuenta', 'Editar', 'secondary-btn', { id: c.id })}</div>${boton('baja-cuenta', 'Quitar cuenta', 'danger-btn full', { id: c.id })}` : ''}</article>`;
+        : activa ? `<div class="btn-pair">${boton('abre-saldo', 'Declarar saldo', 'secondary-btn', { id: c.id })}${boton('abre-cuenta', 'Editar', 'secondary-btn', { id: c.id })}</div>${plegar('bn-cuenta-' + esc(c.id), 'Más opciones', boton('baja-cuenta', 'Quitar cuenta', 'danger-btn full', { id: c.id }))}` : ''}</article>`;
   }).join('') || '<div class="card small-card"><p>Todavía no vinculó ninguna cuenta. Mientras no haya una, los avisos del banco no se leen aquí.</p></div>';
   return `${tarjetas}${abierto === 'cuenta' || String(abierto).startsWith('cuenta:') ? htmlFormCuenta(data, ctx, abierto) : boton('abre-cuenta', 'Vincular cuenta', 'primary-btn full')}`;
 }
@@ -201,7 +204,7 @@ export function htmlFormCuenta(data, ctx, abierto) {
     <div class="notice">Solo los últimos 4 dígitos: nunca el número completo ni claves.</div>
     ${lista('banco', 'Banco', bancos, banco)}${campo('alias', 'Nombre', actual?.alias || '')}${lista('tipo', 'Tipo', TIPOS_CUENTA, actual?.tipo || 'corriente')}
     ${campo('ultimos4', 'Últimos 4 dígitos', actual?.ultimos4 || '', 'inputmode="numeric" maxlength="4"')}${lista('moneda', 'Moneda', [['DOP', 'Pesos (DOP)'], ['USD', 'Dólares (USD)']], actual?.moneda || 'DOP')}
-    ${servidorNuevo(data) ? campo('otros', 'Otros últimos 4 (tarjeta de débito; separe con coma)', (actual?.otros_ultimos4 || []).join(', '), 'inputmode="numeric"') : '<div class="notice">Los otros últimos 4 (tarjeta de débito) se podrán escribir cuando se actualice el servidor.</div>'}
+    ${servidorNuevo(data) ? campo('otros', 'Otros últimos 4 (tarjeta de débito; separe con coma)', (actual?.otros_ultimos4 || []).join(', '), 'inputmode="numeric"') : '<div class="notice">Los otros últimos 4 (tarjeta de débito) se podrán escribir cuando se actualice el sistema.</div>'}
     ${campo('correos', 'Gmail donde llegan los avisos (separe con coma)', (actual?.correos || []).join(', '), 'placeholder="negocio@gmail.com"')}
     ${campo('remitentes', 'Remitente de los avisos (obligatorio si el banco no tiene dominio verificado)', (actual?.remitentes || []).join(', '), `placeholder="${esc(sugerido || 'banco.com.do')}"`)}
     ${lista('cuentaFinanzasId', 'Cuenta de Finanzas que le corresponde (opcional)', fin, actual?.cuenta_finanzas_id || '')}
@@ -268,7 +271,7 @@ export function htmlPrincipal(estado, ctx) {
     : pestana === 'confirmar' ? htmlPorConfirmar(data, abierto)
     : pestana === 'sin' ? htmlSinReconocer(data, abierto, estado.prueba)
       : pestana === 'importar' ? htmlImportar(data, estado.importa)
-        : htmlImpuestos(data.impuestos) + ((data.pendientes || []).length ? '<div class="notice">' + ((data.pendientes || []).some(m => m.auto_motivo) ? 'Pendientes: movimientos del banco que el sistema no descontó solo. Cada uno dice por qué.' : 'Pendientes: movimientos del banco por confirmar.') + '</div>' : '') + ((data.pendientes || []).map(m => htmlPendiente(m, cuentaCtx, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data);
+        : ((data.pendientes || []).length ? '<div class="notice">' + ((data.pendientes || []).some(m => m.auto_motivo) ? 'Pendientes: movimientos del banco que el sistema no descontó solo. Cada uno dice por qué.' : 'Pendientes: movimientos del banco por confirmar.') + '</div>' : '') + ((data.pendientes || []).map((m, i) => htmlPendiente(m, { ...cuentaCtx, secundario: i > 0 }, abierto)).join('') || '<div class="card small-card"><p>No hay movimientos pendientes.</p></div>') + htmlAutomaticos(data) + (data.impuestos ? plegar('bn-impuestos', 'Impuestos DGII', htmlImpuestos(data.impuestos)) : '');
   const cuenta = n => (n ? ` (${n})` : '');
   const nums = { pendientes: data.totales?.pendientes, confirmar: (data.por_confirmar || []).length, sin: data.totales?.sin_reconocer };
   return `<div class="sheet-tabs" style="grid-template-columns:repeat(5,auto);gap:2px;overflow-x:auto">${PESTANAS.map(([k, t]) => `<button type="button" class="${k === pestana ? 'active' : ''}" data-bn="pestana" data-p="${k}">${esc(t)}${cuenta(nums[k])}</button>`).join('')}</div>

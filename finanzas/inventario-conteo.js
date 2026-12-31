@@ -2,9 +2,9 @@
 // La PWA CUENTA y MUESTRA; el restablecimiento (los ajustes) se aplica SOLO en la Caja, con vista previa y confirmación del dueño.
 // Aquí nada escribe existencias: cada captura viaja como trabajo (`conteo_captura`) y la Caja la guarda en su sesión de conteo.
 // HTML puro (probable sin DOM) + `crearConteo` (controlador que `inventario.js` suma a sus acciones data-iv). Sin claves, sin datos reales.
-import * as C from './inventario-core.js?v=36.15';
-import { crearColaConteo, crearVistaConteo, sesionesConCola } from './inventario-cola.js?v=36.15';
-import { esc, ico, boton, plural, esqueleto, marcoHoja, campoTexto, pill, barra } from './inventario-ui.js?v=36.15';
+import * as C from './inventario-core.js?v=36.17';
+import { crearColaConteo, crearVistaConteo, sesionesConCola } from './inventario-cola.js?v=36.17';
+import { esc, ico, boton, plural, esqueleto, marcoHoja, campoTexto, pill, barra } from './inventario-ui.js?v=36.17';
 
 const FILTROS = [['pendientes', 'Por contar'], ['contados', 'Contados'], ['todos', 'Todos']];
 const PASO_LISTA = 60;
@@ -118,10 +118,10 @@ export function htmlPantallaConteo(E, ctx = {}) {
     const vieja = S.copia && S.copia.vencida ? `<div class="notice warning" role="status">Los conteos son de ${esc(fechaHace(S.copia.generada_en, ahora))}: la Caja no los ha actualizado.</div>` : '';
     lista = `${vieja}${S.pedidas.map(p => filaPedida(p, ahora)).join('')}${S.lista.length ? `<div class="card inv-trabajos">${S.lista.map(c => filaSesion(c, ahora)).join('')}</div>` : ''}${S.listaError ? `<div class="notice warning" role="alert">${esc(S.listaError)}</div>` : ''}`;
   }
-  return `<div class="notice inv-banner">Aquí cuenta lo que hay y ve las diferencias. <b>El restablecimiento se aplica en la Caja</b>, con su vista previa y su confirmación: desde el teléfono nunca se cambia una existencia.</div>
-    ${avisoCaja}${avisos}${htmlTarjetaReporte(S, ahora)}
+  return `<div class="notice inv-banner">Aquí cuenta y compara. <b>El restablecimiento se aplica en la Caja</b>, con su confirmación.</div>
+    ${avisoCaja}${avisos}
     <div class="section-head"><h2>Conteos</h2>${boton('cnt-nuevo', `${ico('plus', 'sm')} Nuevo conteo`, 'secondary-btn')}</div>
-    <div data-slot="cnt-sesiones">${lista}</div>`;
+    <div data-slot="cnt-sesiones">${lista}</div>${htmlTarjetaReporte(S, ahora)}`;
 }
 
 // ============================================================ hoja: nuevo conteo

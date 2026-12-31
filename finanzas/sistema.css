@@ -439,7 +439,7 @@ input[type="checkbox"]:focus-visible,input[type="radio"]:focus-visible{outline:2
 .route-head-row>.screen-intro{display:contents}
 .route-head-row .round-button,.route-head-row .eyebrow,.route-head-row .subline{grid-column:1/-1}
 .route-head-row .page-title{grid-column:1;align-self:center;font-size:clamp(30px,9.2cqw,44px)}
-.route-head-row .route-add-btn{grid-column:2;grid-row:3;align-self:center;margin-top:var(--s2)}
+.route-head-row .route-add-btn{grid-column:2;align-self:center;margin-top:var(--s2)}
 body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un solo primario: manda el FAB */
 
 /* ---- 2. Tarjeta: la receta de superficie (relleno, trazo global) vive SOLO en 01-base-shell.css; aquí solo geometría ---- */
@@ -590,6 +590,8 @@ body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un so
 .pay-row .pay-btn:hover{background:rgba(var(--glow),.09)}.pay-row .pay-btn:active{transform:scale(.955);transition-duration:.1s}
 [data-theme="light"] .pay-row .pay-btn{background:rgba(255,255,255,.6)}
 .pay-row.late .pay-copy small{color:var(--neg)}
+.quitar-fila{display:flex;justify-content:flex-end}.pay-row>.quitar-fila{grid-column:1/-1}
+.quitar-aviso{min-height:44px;min-width:44px;padding:0 var(--s2);border:0;background:none;color:var(--tx-2);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pay-row.is-paid .pay-copy b,.pay-row.is-paid .pay-amount{color:var(--tx-2)}
 
 /* ---- 7. Compromisos / Gestión ---------------------------------------------------- */
@@ -690,39 +692,43 @@ body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un so
   :is(.account-row,.movement-row,.setting-row,.recur-row,.pay-copy,.route-add-btn,.pay-btn):active{transform:none}
 }
 
-/* ---- Resumen · Facturado (comprobantes) ---------------------------------------------------------------------------------------
-   Una sola superficie (.card): neto del mes en grande, filas separadas por filo fino. Concepto aparte del saldo y de los movimientos. */
-.fact-home>.section-head{margin:var(--s8) 0 var(--s2)}
-.fact-home>.section-head+*{margin-top:0}
-.fact-card{padding:var(--s5)}
-.fact-group+.fact-group{margin-top:var(--s5);padding-top:var(--s5);border-top:1px solid var(--line)}
-.fact-label{display:flex;align-items:center;gap:var(--s2);margin:0;font:500 11px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tx-3)}
-.fact-cur{padding:2px 7px;border-radius:var(--r-pill);font:500 11px var(--f-mono);letter-spacing:.08em;color:var(--tx-2);box-shadow:inset 0 0 0 1px var(--line-strong)}
-.fact-net{display:block;margin-top:var(--s2);font:600 clamp(30px,9.2vw,40px)/1.05 var(--f-ui);letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--tx)}
-.fact-net .cents{font-size:.5em;color:var(--tx-3);letter-spacing:-.01em}
-.fact-rows{display:grid;margin:var(--s4) 0 0}
-.fact-rows>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line-soft)}
-.fact-rows dt{min-width:0;font-size:14px;color:var(--tx-2)}
-.fact-rows dd{margin:0;text-align:right;font:600 14.5px/1.3 var(--f-ui);font-variant-numeric:tabular-nums;color:var(--tx)}
-.fact-rows .cents{font-size:.78em;color:var(--tx-3)}
-.fact-rows .is-credit dd{color:var(--neg)}
-.fact-rows .is-warn dt,.fact-rows .is-warn dd{color:var(--warn)}
-.fact-rows .fact-suma dt,.fact-rows .fact-suma dd{font-weight:700}
-.fact-note{margin:var(--s4) 0 0;font-size:12.5px;line-height:1.5;color:var(--tx-3)}
-.fact-skel{animation:skel 1.5s ease-in-out infinite}
-.fact-skel .sk{border-radius:7px;color:transparent;background:rgba(var(--glow),.09)}
-[data-theme="light"] .fact-skel .sk{background:rgba(23,20,15,.08)}
-.fact-skel .fact-cur{box-shadow:none}
-.fact-stale,.fact-undated{color:var(--warn)}
-.fact-stale .text-link{display:flex;margin:var(--s2) 0 0 calc(var(--s2) * -1)}
-@media (prefers-reduced-motion:reduce){.fact-skel{animation:none}}
-.fact-state h3{margin:var(--s3) 0 var(--s1);font-size:17px;font-weight:600;letter-spacing:-.015em}
-.fact-state p:not(.fact-label){margin:0;font-size:14px;line-height:1.5;color:var(--tx-2)}
-.fact-state .secondary-btn{margin-top:var(--s4)}
-.fact-home.is-entering{animation:rise-row .42s var(--ease-out) backwards}
-@media (prefers-reduced-motion:reduce){.fact-home.is-entering{animation:none}}
 /* La deuda de tarjeta va en rojo también dentro de un renglón. */
 .info-line strong.expense-text{color:var(--neg)}
+
+/* 36.17 · Resumen: la línea del mes y los cuatro accesos. */
+.mes-linea{display:flex;flex-wrap:wrap;gap:2px 6px;margin-top:var(--s4);font-size:14px;line-height:1.5;color:var(--tx-2)}
+.mes-linea>span{white-space:nowrap}
+.mes-linea strong{font-weight:600;font-variant-numeric:tabular-nums}
+.quick-actions{display:flex;gap:var(--s2);margin-top:var(--s5)}
+.quick-action{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:var(--tap);padding:var(--s2) 2px;font-size:12.5px;font-weight:500;line-height:1.25;text-align:center;color:var(--tx-2);border-radius:var(--r-md);transition:transform .42s var(--sp)}
+.quick-action:active{transform:scale(.955);transition-duration:.1s}
+.quick-action .quick-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tx);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.quick-action svg{width:20px;height:20px}
+/* Lo plegado: «Próximos o sin fecha» y «Otras opciones». */
+.plegado{margin-top:var(--s8)}
+.plegado>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--tap);list-style:none;cursor:pointer;font-size:17px;font-weight:600}
+.plegado>summary::-webkit-details-marker{display:none}
+.plegado>summary .chev{transition:transform .3s var(--sp)}
+.plegado[open]>summary .chev{transform:rotate(90deg)}
+/* Pagos: un botón por fila, con «Quitar aviso» como enlace al lado. */
+.deuda-acciones{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--s3);padding:0 var(--s5) var(--s3)}
+.deuda-acciones .pay-btn{min-height:var(--tap);padding:0 18px;border-radius:var(--r-pill);font-size:14px;font-weight:600;color:var(--tx);box-shadow:inset 0 0 0 1px var(--line-strong)}
+@media (max-width:340px){.page .card[data-tarjeta]{flex-wrap:wrap}}
+/* Con un cobro detectado manda «Cerrar como pagado»: es el único botón de la fila. */
+.deuda-acciones:has(+[data-cobro] [data-do="yp-open"]) [data-do="yp-open"]{display:none}
+/* Sin el subtítulo encima, el resplandor de Pagos empieza suave. */
+.debts-hero .bloom{-webkit-mask-image:linear-gradient(transparent,#000 24%,#000 55%,transparent);mask-image:linear-gradient(transparent,#000 24%,#000 55%,transparent)}
+.mes-nota{margin:var(--s1) 0 0;font-size:12.5px;color:var(--tx-3)}
+.fila-detalle{font-size:12px;color:var(--tx-2);overflow-wrap:anywhere}
+.fila-detalle>summary{min-height:var(--tap);display:flex;align-items:center;cursor:pointer;text-decoration:underline;list-style:none}
+.fila-detalle>summary::-webkit-details-marker{display:none}
+.plegado>.card+.card,.plegado>.card+form,.plegado>form+button{margin-top:var(--s4)}
+dl.card.facturador-totals-grid{margin:0;padding:var(--s4)}
+.brand-title{white-space:nowrap}
+@media (max-width:340px){.brand-title{font-size:21px}.brand-logo{width:32px;height:32px}.brand-block{gap:var(--s2)}.brand-sub{letter-spacing:0}}
+/* 36.17: dentro de una tarjeta u hoja el pliegue va pegado a lo suyo. */
+.card .plegado,.v3526-card .plegado,.sheet .plegado{margin-top:var(--s3)}
+.card .plegado>summary,.v3526-card .plegado>summary,.sheet .plegado>summary{font-size:15px}
 
 /* ===== 03-finanzas.css ===== */
 /* 03-finanzas.css · Pestaña Finanzas · "Bloom Negro" (DISENO-ESTETICO.md §2-§4). Agente C.
@@ -768,21 +774,17 @@ body:has(.fab) [data-v3526-page="debts"] .route-add-btn{display:none}   /* un so
 
 /* ---------- Filtro de vistas ---------- */
 .finance-filter{
-  display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:68px;margin:var(--s2) 0 var(--s4);
-  padding:var(--s2) var(--s2) var(--s2) var(--s5);border-radius:var(--r-pill);outline:none;
+  display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:60px;margin:var(--s2) 0 var(--s4);
+  padding:var(--s2);border-radius:var(--r-pill);outline:none;
 }
 .finance-filter:focus-visible{box-shadow:0 0 0 2px var(--bg),0 0 0 4px rgba(var(--glow),.75)}
-.filter-current{display:flex;flex-direction:column;gap:3px;min-width:0}
-.filter-current>span{font:500 11px/1.2 var(--f-mono);letter-spacing:.1em;color:var(--tx-3);text-transform:uppercase}
-.filter-current>strong{font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.015em;color:var(--tx)}
-.filter-open{
-  flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;color:var(--tx);
-  background:var(--thumb-bg);box-shadow:var(--thumb-sh);
-  transition:transform .42s var(--ease-spring),box-shadow .3s;
-}
-.filter-open svg{width:20px;height:20px}
-.filter-open:active{transform:scale(.9);transition-duration:.1s}
-.filter-open[aria-expanded="true"]{box-shadow:var(--thumb-sh),inset 0 0 0 1px rgba(var(--glow),.5)}
+.vista-seg{flex:1;display:flex;gap:2px;min-width:0}
+.vista-seg button,.vista-mas{min-height:var(--tap);border-radius:var(--r-pill);font-size:14.5px;font-weight:500;color:var(--tx-2);transition:transform .42s var(--ease-spring),background .25s,color .2s}
+.vista-seg button{flex:1 1 0;min-width:0;padding:0 4px}
+.vista-mas{flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--s3);font-size:13px;box-shadow:inset 0 0 0 1px var(--line)}
+.vista-seg button.selected,.vista-mas.selected{color:var(--tx);background:var(--thumb-bg);box-shadow:var(--thumb-sh)}
+.vista-mas[aria-expanded="true"]{box-shadow:inset 0 0 0 1px rgba(var(--glow),.5)}
+.vista-seg button:active,.vista-mas:active{transform:scale(.95);transition-duration:.1s}
 .finance-filter-menu{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:calc(var(--s2)*-1) 0 var(--s4);padding:var(--s3);
   border-radius:var(--r-lg);background:var(--surface-3);
@@ -1061,8 +1063,6 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
 }
 /* ---------- 360 px ---------- */
 @media(max-width:374px){
-  .finance-filter{padding-left:var(--s4)}
-  .filter-current>strong{font-size:17px}
   .month-swipe>span{font-size:26px}
   .calendar-card{padding-inline:2px}
   .calendar-card .weekdays,.calendar-card .calendar-grid{gap:1px}
@@ -1093,8 +1093,12 @@ button.period-card:active{transform:scale(.985);transition-duration:.1s}
   .finance-view-body.dc-sub-enter .flow-svg .flow-income,.shell.view-enter .flow-svg .flow-income{stroke-dasharray:none;stroke-dashoffset:0;animation:none}
   .finance-view-body.dc-sub-enter .flow-svg .flow-expense,.finance-view-body.dc-sub-enter .category-track span,.finance-view-body.dc-sub-enter .horizontal-bar span,
   .shell.view-enter .flow-svg .flow-expense,.shell.view-enter .category-track span,.shell.view-enter .horizontal-bar span{animation:none}
-  .year-step-btn:active,.filter-open:active,.daily-calendar:active,.day-cell:active,button.period-card:active,.finance-filter-menu button:active{transform:none}
+  .year-step-btn:active,.daily-calendar:active,.day-cell:active,button.period-card:active,.finance-filter-menu button:active{transform:none}
 }
+/* Con importes grandes en teléfono angosto, el monto baja en vez de partir la categoría letra a letra. */
+.category-bar-head{flex-wrap:wrap}
+.category-bar-label{flex:1 1 150px}
+.category-bar-head>strong{margin-left:auto}
 
 /* ===== 04-facturador-fiscal.css ===== */
 /* ==========================================================================
@@ -1340,7 +1344,7 @@ input[type="file"].field-control{padding:0 var(--s2);line-height:54px;font-size:
 .facturador-sale summary:active{background:rgba(var(--glow),.035);transform:scale(.985);transition-duration:.1s}
 .facturador-sale summary:focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:var(--r-md)}
 .facturador-sale-id{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
-.facturador-sale-id b{font:500 12.5px/1.3 var(--f-mono);letter-spacing:.02em;color:var(--tx);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.facturador-sale-id b{font:500 14px/1.3 var(--f-ui);color:var(--tx);overflow-wrap:anywhere}
 .facturador-sale-id small{font-size:14px;line-height:1.4;font-weight:500;color:var(--tx-2);overflow-wrap:anywhere}
 .facturador-sale-amount{padding-top:1px;text-align:right;font:600 16px/1.3 var(--f-ui);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
 .facturador-sale-amount.expense-text{color:var(--tx)}
@@ -1704,7 +1708,10 @@ body.offline-page a{display:inline-flex;align-items:center;justify-content:cente
 .inv-resumen{display:grid;gap:var(--s4);padding:var(--s5)}
 .sheet .card.inv-resumen{padding:var(--s5)}
 .sheet .inv-stats strong{font-size:16px;overflow-wrap:anywhere}
-.inv-buscador .search-chips{flex-wrap:wrap;overflow:visible;padding-right:0}
+.inv-buscador .search-chips{flex-wrap:nowrap;overflow-x:auto;padding-right:0}
+.inv-buscador .search-chips{gap:4px}
+@media (min-width:341px){.inv-buscador .search-chips{-webkit-mask-image:none;mask-image:none}}
+.inv-buscador .search-chips .chip{flex:1 0 auto;padding:0 var(--s2);font-size:13.5px}
 .inv-resumen-top{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s3)}
 .inv-valor{margin-top:var(--s2);font:italic 400 clamp(38px,12.5vw,54px)/1 var(--f-num);letter-spacing:-.03em;text-shadow:0 0 40px rgba(var(--glow),.16)}
 .inv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
@@ -1826,12 +1833,7 @@ body.offline-page a{display:inline-flex;align-items:center;justify-content:cente
 .inv-spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--tx);animation:giro .8s linear infinite}
 
 /* ---- Tarjeta rápida del Resumen ---- */
-.inv-home{padding:var(--s2) var(--s5) var(--s3)}
-.inv-home .section-head{margin:var(--s2) 0 0}
-.inv-home .info-line{padding-left:0;padding-right:0}
-.inv-home-cuenta{margin:0 0 var(--s2);font-size:14px;color:var(--tx-2)}
-.inv-home-cuenta b{color:var(--tx);font-weight:600}
-.inv-home .info-line strong small{font-weight:500;color:var(--tx-3)}
+.inv-home{padding:0}
 
 /* ---- Conteo (pestaña «Conteo»): teclado grande, progreso, diferencias ---- */
 .sheet-tabs.three>button{flex:1 1 0;min-width:0;padding:0 var(--s2)}
@@ -1960,6 +1962,38 @@ body.offline-page a{display:inline-flex;align-items:center;justify-content:cente
   .sheet-foot{gap:var(--s2)}
   .sheet-foot>*{min-width:0;padding-inline:10px;font-size:15px}
 }
+.inv-home small b{display:inline;font-size:inherit;color:var(--tx);font-weight:600}
+/* 36.17: «al costo» del reporte en su propia línea: a 320 px no cabe en un tercio. */
+.inv-reporte .inv-stats>div:last-child{grid-column:1/-1}
+.inv-row-main small .inv-pill{margin-left:var(--s2)}
+.inv-reporte .inv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 36.17: a 320 px nada se corta. */
+@media (max-width:340px){
+.v3526-kpi-row{grid-template-columns:minmax(0,1fr)}
+.inv-resumen-top{flex-wrap:wrap}
+.inv-stats{gap:var(--s1)}
+.inv-stats>div{padding:var(--s3) var(--s2)}
+.inv-stats small{letter-spacing:0;font-size:10px}
+.brand-sub{font-size:9.5px}
+.finance-cal-head h2{font-size:16px}
+}
+.facturador-sale-id small{white-space:nowrap}
+.facturador-sale-id b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sheet-foot>*,.v3526-cut-sum-banner .primary-btn{white-space:normal;line-height:1.2;min-width:0;padding-inline:var(--s3)}
+.v3526-kpi-row.is-montos{grid-template-columns:minmax(0,1fr)}
+.facturador-filter .facturador-periodo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);align-items:stretch}
+.facturador-filter .facturador-periodo>*{min-height:54px;border-radius:var(--r-md)}
+.monto-fila{display:flex;align-items:center;gap:var(--s3)}
+.monto-fila>.input-amount{flex:1;min-width:0}
+.sheet>.monto-fila{position:sticky;top:86px;z-index:2;margin:0 calc(var(--gutter)*-1) var(--s2);padding:var(--s2) var(--gutter);background:var(--sheet-bg);box-shadow:0 12px 14px -12px var(--sheet-bg)}
+.moneda-mini{flex:none;width:auto;min-height:var(--tap);padding:0 var(--s3);border:0;border-radius:var(--r-pill);background:var(--thumb-bg);color:var(--tx);font-size:16px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+.inv-resumen.is-linea .info-line{margin:0}
+@media (max-width:340px){.vista-seg{min-width:150px}.vista-seg button{font-size:13px;padding:0}.vista-mas{gap:4px;padding:0 var(--s2);font-size:12px}}
+@media (max-width:340px){.v3526-eco-tabs .chip{padding:0 var(--s2);gap:2px;font-size:13.5px}.vista-mas{flex:0 1 auto;min-width:0;line-height:1.15;text-align:left}.vista-mas span{white-space:normal}}
+/* A 320 el nombre del cliente usa todo el ancho y el importe baja junto a la fecha. */
+@media (max-width:340px){.inv-buscador .search-chips .chip{padding:0 6px;font-size:12.5px}.vista-mas .ico{display:none}
+.facturador-sale summary>.facturador-sale-id{display:contents}.facturador-sale summary>.date-block{grid-row:1/span 2}
+.facturador-sale .facturador-sale-id b{grid-column:2/-1;grid-row:1}.facturador-sale .facturador-sale-id small{grid-column:2;grid-row:2}.facturador-sale summary>.facturador-sale-amount{grid-column:3;grid-row:2}}
 
 /* ===== 08-conciliar.css ===== */
 /* «Conciliar con una lista» (Gestión → Conciliar). Usa las superficies, avisos y controles del sistema; aquí solo el acomodo de los renglones. */

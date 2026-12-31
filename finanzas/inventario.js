@@ -3,12 +3,12 @@
 // claves y devuelve una PROPUESTA) → aquí el dueño la revisa línea por línea y confirma → recién entonces la Caja registra el movimiento.
 // Esta pantalla no escribe inventario por su cuenta ni infiere nada: leer una foto solo propone. Sin claves, sin datos reales.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-iv (no choca con data-do de la app).
-import * as C from './inventario-core.js?v=36.15';
-import { crearCola } from './inventario-cola.js?v=36.15';
-import { MAX_FOTOS, huellaDeBlob } from './inventario-foto.js?v=36.15';
-import { esc, ico, datos, boton, plural, esqueleto, marcoHoja, campoTexto, pill } from './inventario-ui.js?v=36.15';
-import { crearConteo, htmlPantallaConteo, htmlHojaConteo, htmlHojaConteoNuevo, htmlHojaReporte, htmlResultadosConteo, htmlTarjetaReporte, categoriasConocidas, visiblesConteo } from './inventario-conteo.js?v=36.15';
-import { crearContexto, htmlHojaContexto, htmlHojaContextoIa, htmlPropuestaContexto, htmlConfirmaPieCtx, htmlResultadosCtx } from './inventario-contexto.js?v=36.15';
+import * as C from './inventario-core.js?v=36.17';
+import { crearCola } from './inventario-cola.js?v=36.17';
+import { MAX_FOTOS, huellaDeBlob } from './inventario-foto.js?v=36.17';
+import { esc, ico, datos, boton, plural, esqueleto, marcoHoja, campoTexto, pill } from './inventario-ui.js?v=36.17';
+import { crearConteo, htmlPantallaConteo, htmlHojaConteo, htmlHojaConteoNuevo, htmlHojaReporte, htmlResultadosConteo, htmlTarjetaReporte, categoriasConocidas, visiblesConteo } from './inventario-conteo.js?v=36.17';
+import { crearContexto, htmlHojaContexto, htmlHojaContextoIa, htmlPropuestaContexto, htmlConfirmaPieCtx, htmlResultadosCtx } from './inventario-contexto.js?v=36.17';
 
 const TONO_ESTADO = { agotado: ['Agotado', 'neg'], bajo: ['Bajo mínimo', 'warn'], ok: ['', ''] };
 const PASOS_FOTO = [['recibido', 'Enviada'], ['leyendo', 'Leyendo'], ['propuesta', 'Propuesta'], ['confirmado', 'Confirmada'], ['aplicado', 'Registrada']];
@@ -28,11 +28,14 @@ export function pillEstado(estado) {
   return t ? `<span class="inv-pill" data-tono="${tono}">${t}</span>` : '';
 }
 
+// 36.17: lo de menos uso, a un toque. Al repintar se respeta lo que estaba abierto; `abrir`: trae algo y sale abierto.
+const plegar = (id, titulo, html, abrir = '', previo = globalThis.document?.querySelector?.(`details[data-plegado="${id}"]`), firma = String(abrir || '').replace(/"/g, '')) => `<details class="plegado" data-plegado="${id}"${firma ? ` data-firma="${firma}"` : ''}${(firma && firma !== previo?.dataset?.firma) || previo?.open ? ' open' : ''}><summary><span>${titulo}</span><span class="chev" aria-hidden="true">›</span></summary>${html}</details>`;
+
 export function htmlFila(p) {
-  const sub = [p.categoria, p.codigo_barras].filter(Boolean).map(esc).join(' · ');
+  const sub = esc(p.categoria || '');
   const min = C.esDecimal(p.minimo) && C.cmp(p.minimo, '0') > 0 ? `mín. ${C.verCantidad(p.minimo)}` : '';
   return `<button class="inv-row" type="button" data-iv="abre-producto" data-id="${esc(p.id)}" data-estado="${esc(p.estado)}" aria-label="${esc(p.nombre)}: ${esc(C.verCantidad(p.stock))} en existencia${p.estado === 'agotado' ? ', agotado' : p.estado === 'bajo' ? ', bajo el mínimo' : ''}">
-    <span class="inv-row-main"><b>${esc(p.nombre)}</b>${sub ? `<small>${sub}</small>` : ''}${pillEstado(p.estado)}</span>
+    <span class="inv-row-main"><b>${esc(p.nombre)}</b>${sub || pillEstado(p.estado) ? `<small>${sub}${pillEstado(p.estado)}</small>` : ''}</span>
     <span class="inv-qty"><strong>${esc(C.verCantidad(p.stock))}</strong><small>${esc(min)}</small></span></button>`;
 }
 
@@ -60,6 +63,12 @@ function htmlResumen(E, ahora) {
   if (!r) return '';
   const d = C.estadoDatos({ instantanea: E.instantanea, puente: E.puente, recibidoAt: E.recibidoAt, ahora, sinConexion: E.desconectado });
   const caja = E.puente ? (E.puente.en_linea ? 'Caja en línea' : 'Caja sin conexión') : '';
+  // En Conteo y Actividad basta el valor; si la copia está vieja o la Caja no responde, se sigue diciendo.
+  if (E.pantalla !== 'existencias') return `<section class="card inv-resumen is-linea" aria-label="Resumen del inventario">
+    <div class="info-line"><span>Valor al costo</span><strong class="num">${esc(C.pesos(r.valor_costo_centavos))}</strong></div>
+    ${E.puente && !E.puente.en_linea ? `<span class="inv-pill" data-tono="warn">${caja}</span>` : ''}
+    ${d.edad !== null && d.nivel !== 'ok' ? `<p class="inv-fresh" data-nivel="${d.nivel}"><span class="inv-dot" aria-hidden="true"></span>${esc(d.nivel === 'caja_fuera' ? d.texto : 'Datos de ' + C.haceCuanto(d.edad))}</p>` : ''}
+  </section>`;
   return `<section class="card inv-resumen" aria-label="Resumen del inventario">
     <div class="inv-resumen-top"><div><div class="eyebrow">VALOR AL COSTO</div><div class="inv-valor num">${esc(C.pesos(r.valor_costo_centavos))}</div></div>
     ${caja ? `<span class="inv-pill" data-tono="${E.puente.en_linea ? 'ok' : 'warn'}">${caja}</span>` : ''}</div>
@@ -78,7 +87,7 @@ function htmlExistencias(E) {
   return `<div class="card inv-buscador">
     <div class="search-input-wrapper">${ico('search')}<input class="field-control" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" data-iv-in="q" data-k="q" value="${esc(E.q)}" placeholder="Nombre, código o categoría" aria-label="Buscar producto"></div>
     <div class="search-chips" role="group" aria-label="Filtrar existencias">${chips}</div>
-    <label class="inv-orden"><span>Ordenar por</span><select class="field-select" data-iv-in="orden" data-k="orden" aria-label="Ordenar por">${ORDENES.map(([k, t]) => `<option value="${k}"${E.orden === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${plegar('inv-orden', 'Más opciones', `<label class="inv-orden"><span>Ordenar por</span><select class="field-select" data-iv-in="orden" data-k="orden" aria-label="Ordenar por">${ORDENES.map(([k, t]) => `<option value="${k}"${E.orden === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`, E.orden !== 'nombre')}
   </div>
   ${E.error && !E.desdeSnapshot ? `<div class="notice warning" role="alert">${esc(E.error)} ${boton('recarga', 'Reintentar', 'text-link')}</div>` : ''}
   <div data-slot="lista">${htmlListaConMas(E)}</div>`;
@@ -92,7 +101,7 @@ function filaCola(e) {
   return `<article class="card small-card inv-cola${rech ? ' is-rechazada' : ''}" data-id="${esc(e.requestId)}">
     <div class="info-line"><span><b>${esc(e.titulo || 'Registro')}</b></span><span class="inv-pill" data-tono="${rech ? 'neg' : 'warn'}">${rech ? 'No se envió' : 'Por enviar'}</span></div>
     <p>${esc(e.detalle || '')}</p>
-    <p class="inv-nota">${rech ? esc(e.error || 'El servidor no lo aceptó.') : 'Guardado en este teléfono. Se envía solo en cuanto haya conexión; no se duplica.'}</p>
+    <p class="inv-nota">${rech ? esc(e.error || 'No se aceptó.') : 'Guardado en este teléfono. Se envía solo en cuanto haya conexión; no se duplica.'}</p>
     <div class="btn-pair">${rech ? boton('reabre-cola', 'Reintentar', 'secondary-btn', { id: e.requestId }) : boton('envia-cola', 'Enviar ahora', 'secondary-btn', { id: e.requestId })}${boton('quita-cola', 'Quitar de la lista', 'secondary-btn', { id: e.requestId })}</div></article>`;
 }
 
@@ -142,7 +151,7 @@ export function htmlPrincipal(E, ctx = {}) {
 export function htmlResultados(res, accion = 'elige-prod', extra = {}) {
   if (res.cargando && !res.lista.length) return '<p class="inv-nota">Buscando…</p>';
   if (!res.lista.length) return res.q ? '<p class="inv-nota">Nada coincide. Pruebe con otra palabra o el código.</p>' : '';
-  return `<div class="inv-res">${res.lista.slice(0, 8).map(p => `<button type="button" class="inv-res-fila" data-iv="${accion}" data-id="${esc(p.id)}"${datos(extra)}><span><b>${esc(p.nombre)}</b><small>${esc([p.categoria, p.codigo_barras].filter(Boolean).join(' · '))}</small></span><span class="inv-qty"><strong>${esc(C.verCantidad(p.stock))}</strong><small>hay</small></span></button>`).join('')}</div>`;
+  return `<div class="inv-res">${res.lista.slice(0, 8).map(p => `<button type="button" class="inv-res-fila" data-iv="${accion}" data-id="${esc(p.id)}"${datos(extra)}><span><b>${esc(p.nombre)}</b><small>${esc(p.categoria || '')}</small></span><span class="inv-qty"><strong>${esc(C.verCantidad(p.stock))}</strong><small>hay</small></span></button>`).join('')}</div>`;
 }
 
 function htmlLineaRegistro(l, i, modo) {
@@ -160,9 +169,10 @@ function htmlLineaRegistro(l, i, modo) {
 export function htmlHojaRegistrar(h) {
   if (h.paso === 'revisar') return htmlHojaRevisar(h);
   const t = `<div class="sheet-tabs inv-modos" role="group" aria-label="Tipo de registro">${C.MODOS.map(([k, n]) => `<button type="button" class="${h.modo === k ? 'active' : ''}" data-iv="modo" data-m="${k}" aria-pressed="${h.modo === k}">${n}</button>`).join('')}</div>`;
-  const motivo = h.modo === 'entrada' ? campoTexto('referencia', 'Factura o referencia (opcional)', h.referencia, 'maxlength="60" autocomplete="off"')
+  const referencia = h.modo === 'entrada' ? campoTexto('referencia', 'Factura o referencia (opcional)', h.referencia, 'maxlength="60" autocomplete="off"') : '';
+  const motivo = h.modo === 'entrada' ? ''
     : campoTexto('motivo', h.modo === 'salida' ? 'Motivo de la salida' : 'Motivo del ajuste', h.motivo, `maxlength="120" autocomplete="off" placeholder="${h.modo === 'salida' ? 'Ej.: merma, regalo, consumo propio' : 'Conteo físico'}"`);
-  const cuerpoHtml = `<p class="sheet-sub">Usted revisa y confirma; la Caja es la que registra el movimiento.</p>
+  const cuerpoHtml = `<p class="sheet-sub">Usted confirma; la Caja lo registra.</p>
     ${t}<p class="inv-nota">${esc(MODO_AYUDA[h.modo])}</p>
     ${h.corrige ? `<div class="notice">Este ajuste corrige un registro anterior. El registro original no se borra: queda el historial completo.</div>` : ''}
     ${h.error ? `<div class="notice warning" role="alert">${esc(h.error)}</div>` : ''}
@@ -171,7 +181,7 @@ export function htmlHojaRegistrar(h) {
     <input class="field-control" id="iv-pq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nombre, código o categoría" data-iv-in="pq" data-k="pq" value="${esc(h.busca.q)}">
     <div data-slot="resultados">${htmlResultados(h.busca)}</div>
     ${motivo}
-    ${campoTexto('nota', 'Nota (opcional)', h.nota, 'maxlength="200" autocomplete="off"')}`;
+    ${plegar('inv-registro', 'Más opciones', referencia + campoTexto('nota', 'Nota (opcional)', h.nota, 'maxlength="200" autocomplete="off"'), Boolean(h.nota || (referencia && h.referencia)))}`;
   return marcoHoja({ entrada: 'Registrar entrada', salida: 'Registrar salida', conteo: 'Registrar ajuste' }[h.modo], cuerpoHtml,
     `${boton('cierra-hoja', 'Cancelar')}${boton('revisa', 'Revisar', 'primary-btn')}`);
 }
@@ -201,8 +211,8 @@ export function htmlHojaFoto(h, puente) {
     ${h.error ? `<div class="notice warning" role="alert">${esc(h.error)}</div>` : ''}
     ${miniaturas}
     <div class="inv-captura">${entrada('camara', true, 'Tomar foto', 'camera')}${entrada('galeria', false, 'Elegir de la galería', 'box')}</div>
-    <p class="inv-nota">Hasta ${MAX_FOTOS} fotos. Se reducen en el teléfono y se quitan los datos de ubicación antes de subirlas. Procure buena luz y que se vea todo el documento.</p>
-    ${campoTexto('nota', 'Nota (opcional)', h.nota, 'maxlength="200" autocomplete="off"')}
+    <p class="inv-nota">Hasta ${MAX_FOTOS} fotos, con buena luz.</p>
+    ${plegar('inv-foto', 'Más opciones', `${campoTexto('nota', 'Nota (opcional)', h.nota, 'maxlength="200" autocomplete="off"')}<p class="inv-nota">Las fotos se reducen en el teléfono y se quitan los datos de ubicación antes de subirlas.</p>`, Boolean(h.nota))}
     ${progreso ? `<p class="inv-progreso" role="status"><span class="inv-spin" aria-hidden="true"></span>${progreso}</p>` : ''}`;
   return marcoHoja('Registrar con foto', cuerpoHtml,
     `${boton('cierra-hoja', 'Cancelar', 'secondary-btn', {}, ocupado ? ' disabled' : '')}${boton('envia-foto', h.error && h.requestId ? 'Reintentar' : 'Enviar a leer', 'primary-btn', {}, !h.fotos.length || noDisp || ocupado ? ' disabled' : '')}`);
@@ -214,7 +224,7 @@ export function htmlHojaProducto(h) {
     : `<div class="card">${mv.map(m => `<div class="info-line inv-rev"><span><b>${esc(({ venta: 'Venta', anulacion: 'Anulación', entrada: 'Entrada', ajuste: 'Ajuste', devolucion: 'Devolución', ensamble: 'Ensamble', desarme: 'Desarme' })[m.tipo] || m.tipo)}</b><small>${esc(String(m.fecha || '').slice(0, 16).replace('T', ' '))}${m.motivo ? ' · ' + esc(m.motivo) : ''}</small></span><strong class="inv-delta" data-signo="${C.cmp(m.cantidad_delta, '0') >= 0 ? '+' : '-'}">${C.cmp(m.cantidad_delta, '0') >= 0 ? '+' : ''}${esc(C.verCantidad(m.cantidad_delta))}<small>queda ${esc(C.verCantidad(m.stock_resultante))}</small></strong></div>`).join('')}</div>`;
   return marcoHoja(p.nombre, `<div class="card inv-resumen"><div class="inv-resumen-top"><div><div class="eyebrow">EN EXISTENCIA</div><div class="inv-valor num">${esc(C.verCantidad(p.stock))}</div></div>${pillEstado(p.estado)}</div>
     <div class="inv-stats"><div><strong class="num">${esc(C.verCantidad(p.minimo))}</strong><small>mínimo</small></div><div><strong class="num">${esc(C.pesos(p.costo_centavos))}</strong><small>costo</small></div><div><strong class="num">${esc(C.pesos(p.valor_centavos))}</strong><small>valor</small></div></div></div>
-    <div class="section-head"><h2>Últimos movimientos</h2></div>${filas}`,
+    ${p.codigo_barras ? `<p class="inv-nota">Código: ${esc(p.codigo_barras)}</p>` : ''}<div class="section-head"><h2>Últimos movimientos</h2></div>${filas}`,
   `${boton('cierra-hoja', 'Cerrar')}${boton('abre-contexto', 'Contexto', 'secondary-btn', { id: p.id })}${boton('registra-de-producto', 'Registrar este producto', 'primary-btn', { id: p.id })}`);
 }
 
@@ -398,13 +408,14 @@ export function htmlTarjetaInicio(datosIni, ahora = Date.now()) {
   if (!r.bajos && !r.agotados && !cn && !hayReporte) return '';
   const edad = C.edadDatos({ instantanea: datosIni.instantanea, recibidoAt: datosIni.recibidoAt, ahora });
   const viejo = edad !== null && edad > C.VENCE_SEG;
-  const lista = (datosIni.filas || []).slice(0, 3).map(p => `<div class="info-line"><span>${esc(p.nombre)}</span><strong class="num">${esc(C.verCantidad(p.stock))}<small> ${p.estado === 'agotado' ? 'agotado' : 'quedan'}</small></strong></div>`).join('');
-  const conteo = cn ? `<div class="info-line inv-home-conteo"><span><small class="inv-leido">Conteo en curso</small><b>${esc(cn.nombre)}</b></span><strong class="num">${cn.contados}<small> de ${cn.total}</small></strong></div>` : '';
-  const reporte = hayReporte ? `<p class="inv-nota is-warn">Ventas sin descontar: <b class="num">${rp.ventas_afectadas}</b> ${rp.ventas_afectadas === 1 ? 'venta' : 'ventas'} no bajaron del inventario. Es solo una lectura; se corrige contando en la Caja.</p>` : '';
-  return `<section class="card inv-home" aria-label="Inventario">
-    <div class="section-head"><h2>${r.bajos || r.agotados ? 'Inventario por reponer' : 'Inventario'}</h2><button class="text-link" type="button" data-do="route" data-route="inventario">Ver inventario</button></div>
-    ${r.bajos || r.agotados ? `<p class="inv-home-cuenta"><b class="num">${r.bajos}</b> bajo mínimo · <b class="num">${r.agotados}</b> sin existencia</p>` : ''}
-    ${lista}${conteo}${reporte}${viejo ? `<p class="inv-nota is-warn">Datos de ${esc(C.haceCuanto(edad))}.</p>` : ''}</section>`;
+  const partes = [
+    r.bajos ? `<b class="num">${r.bajos}</b> bajo mínimo` : '',
+    r.agotados ? `<b class="num">${r.agotados}</b> sin existencia` : '',
+    cn ? `Conteo en curso: ${esc(cn.nombre)} (${cn.contados} de ${cn.total})` : '',
+    hayReporte ? `<b class="num">${rp.ventas_afectadas}</b> ${rp.ventas_afectadas === 1 ? 'venta' : 'ventas'} sin descontar` : '',
+    viejo ? `Datos de ${esc(C.haceCuanto(edad))}` : '',
+  ].filter(Boolean).join(' · ');
+  return `<section class="card inv-home" aria-label="Inventario"><button class="setting-row" type="button" data-do="route" data-route="inventario"><span class="row-copy"><b>${r.bajos || r.agotados ? 'Inventario por reponer' : 'Inventario'}</b><small>${partes}</small></span><span class="chev" aria-hidden="true">›</span></button></section>`;
 }
 
 // ============================================================ lógica
@@ -628,7 +639,7 @@ export function crea(deps) {
       E.hoja = null; E.pantalla = 'actividad'; E.mensaje = 'Guardado en este teléfono. Enviando a la Caja…';
       refrescaCola();
       const r = await vaciaCola();
-      if (r.rechazados.length) E.mensaje = 'El servidor no aceptó el registro: ' + r.rechazados[0].error;
+      if (r.rechazados.length) E.mensaje = 'No se aceptó el registro: ' + r.rechazados[0].error;
       else if (cola.pendientes().length) E.mensaje = 'Quedó guardado en este teléfono y se enviará solo en cuanto haya conexión. No se duplica.';
       await cargaTrabajos();
     },

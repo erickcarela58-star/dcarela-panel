@@ -198,6 +198,7 @@
     };
   }
 
+  let freshReads = 0;
   async function readFirestoreQuery(query, key, options = {}) {
     // Deduplicate concurrent consumers only: do not cache balances or mutable
     // collections after completion, nor substitute empty rows for read errors.
@@ -249,10 +250,11 @@
   // ignoraría useEmulator() y consultaría un proyecto remoto inexistente.
   const canReadDirect = () => typeof fetch === 'function' && cfg?.projectId
     && !String(cfg.projectId).startsWith('demo-') && auth?.currentUser?.getIdToken;
-  async function firestoreDirect(path, body = null) {
+  async function firestoreDirect(path, body = null, fresh = false) {
     const user = auth.currentUser;
     const key = `rest-read|${user.uid}|${path}|${JSON.stringify(body)}`;
-    if (collectionReadRequests.has(key)) return collectionReadRequests.get(key);
+    // `fresh` ni se une a una lectura en vuelo ni se ofrece a las demás.
+    if (!fresh && collectionReadRequests.has(key)) return collectionReadRequests.get(key);
     const request = (async () => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 60000);
@@ -279,7 +281,7 @@
         return document;
       } finally { clearTimeout(timer); }
     })();
-    collectionReadRequests.set(key, request);
+    if (!fresh) collectionReadRequests.set(key, request);
     try { return await request; }
     finally { if (collectionReadRequests.get(key) === request) collectionReadRequests.delete(key); }
   }
@@ -297,7 +299,7 @@
     if (value instanceof Date) return {timestampValue:value.toISOString()};
     return {stringValue:String(value)};
   }
-  async function readCollectionDirect(name, conditions = [], orders = [], maximum = null, after = null) {
+  async function readCollectionDirect(name, conditions = [], orders = [], maximum = null, after = null, fresh = false) {
     if (Date.now() < firestoreReadRetryAt) throw firestoreQuotaError();
     const parts = String(name).split('/'), collectionId = parts.pop();
     const ops = {'==':'EQUAL','!=':'NOT_EQUAL','>':'GREATER_THAN','>=':'GREATER_THAN_OR_EQUAL','<':'LESS_THAN','<=':'LESS_THAN_OR_EQUAL','in':'IN','not-in':'NOT_IN','array-contains':'ARRAY_CONTAINS','array-contains-any':'ARRAY_CONTAINS_ANY'};
@@ -321,7 +323,7 @@
     const endpoint = parts.length ? parts.map(encodeURIComponent).join('/') + ':runQuery' : ':runQuery';
     // :runQuery va unido a documents, sin una barra adicional.
     let rows;
-    try { rows = await firestoreDirect(endpoint, {structuredQuery}); }
+    try { rows = await firestoreDirect(endpoint, {structuredQuery}, fresh); }
     catch (error) { console.warn('Lectura Firestore interrumpida:', collectionId, error?.code || 'network'); throw error; }
     const failure = rows.find(row=>row.error);
     if (failure) throw Object.assign(new Error('La consulta remota no se completó.'), {code:String(failure.error.status || 'unavailable').toLowerCase().replaceAll('_','-')});
@@ -1993,7 +1995,7 @@
             after = docs.at(-1);
           }
         }
-        const snap = await readCollectionDirect(collectionName, conditions);
+        const snap = await readCollectionDirect(collectionName, conditions, [], null, null, options.fresh === true);
         return snap.docs.map(doc => ({id:doc.id,...doc.data()}));
       }
       let q = d.collection(collectionName);
@@ -2002,7 +2004,8 @@
           q = q.where(cond[0], cond[1], cond[2]);
         }
       }
-      const snap = await readFirestoreQuery(q, JSON.stringify([collectionName, conditions]));
+      const key = JSON.stringify([collectionName, conditions]) + (options.fresh === true ? `|fresh|${++freshReads}` : '');
+      const snap = await readFirestoreQuery(q, key);
       return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     },
 

@@ -7,10 +7,10 @@ const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': 
 
 export const ESTADO_TXT = {
   programado: 'Programado',
-  esperando_asiento: 'Esperando asiento',
+  esperando_asiento: 'Esperando movimiento',
   pagado_automatico: 'Pagado automático',
   pagado_manual: 'Pagado',
-  vencido_sin_asiento: 'Vencido sin asiento',
+  vencido_sin_asiento: 'Vencido sin movimiento',
   requiere_revision: 'Requiere revisión',
   pausado: 'En pausa',
 };
@@ -22,7 +22,7 @@ export const MOTIVO_TXT = {
   monto_distinto: 'El monto no coincide con lo configurado.',
   comercio_parecido: 'El comercio se parece, pero no es igual.',
   cargo_duplicado: 'Llegó un segundo cargo en un período ya pagado.',
-  asiento_tardio: 'El asiento llegó después de la tolerancia.',
+  asiento_tardio: 'El movimiento llegó después de la tolerancia.',
   cuenta_distinta: 'El cargo salió de otra cuenta.',
   ambiguo_entre_recurrentes: 'Podría ser de dos pagos recurrentes.',
   dolares_sin_tasa: 'Es un cargo en dólares y falta la tasa del día.',
@@ -120,12 +120,15 @@ export const pill = estado => `<span class="state-pill" data-estado="${esc(estad
 // Lo que falta por llegar al servidor y lo que el servidor rechazó. `cola` = entradas de recurrentes-nube.js.
 export function htmlEspera(cola = [], comparte = true) {
   const espera = cola.filter(e => e.estado !== 'rechazada'), mal = cola.filter(e => e.estado === 'rechazada'), quitar = espera.filter(e => e.op === 'quitar');
-  return (espera.length ? `<div class="notice warning" role="status">En espera: ${espera.length === 1 ? '1 cambio todavía no llega' : espera.length + ' cambios todavía no llegan'} al servidor. ${comparte ? `Se envía${espera.length === 1 ? '' : 'n'} solo${espera.length === 1 ? '' : 's'}.` : `${espera.length === 1 ? 'Queda guardado' : 'Quedan guardados'} en este teléfono.`}${quitar.length ? `<br><small>${quitar.map(e => `Quitar «${esc(e.nombre)}»`).join(' · ')}</small>` : ''}</div>` : '')
+  return (espera.length ? `<div class="notice warning" role="status">En espera: ${espera.length === 1 ? '1 cambio todavía sin enviar' : espera.length + ' cambios todavía sin enviar'}. ${comparte ? `Se envía${espera.length === 1 ? '' : 'n'} solo${espera.length === 1 ? '' : 's'}.` : `${espera.length === 1 ? 'Queda guardado' : 'Quedan guardados'} en este teléfono.`}${quitar.length ? `<br><small>${quitar.map(e => `Quitar «${esc(e.nombre)}»`).join(' · ')}</small>` : ''}</div>` : '')
     + mal.map(e => `<div class="notice error" role="alert">No se guardó «${esc(e.nombre)}»: ${esc(e.error)}<div class="btn-pair"><button class="secondary-btn" type="button" data-do="recur-retry" data-id="${esc(e.requestId)}">Reintentar</button><button class="secondary-btn" type="button" data-do="recur-drop" data-id="${esc(e.requestId)}">Descartar</button></div></div>`).join('');
 }
 
 /* ctx: { items, resumen: Map(id -> {estado, periodo, fecha, registro}), proximo: Map(id -> {fecha}), ultimo: Map(id -> registro),
           fmt, puedeEscribir, hoy, enVivo, cola:[…], enEspera:Set(id), soloAqui:Set(id), comparte (false: el servidor no los recibe ahora) } */
+// 36.17: lo de menos uso, a un toque. Al repintar se respeta lo que estaba abierto; `abrir`: trae algo y sale abierto.
+const plegar = (id, titulo, html, abrir = '', previo = globalThis.document?.querySelector?.(`details[data-plegado="${id}"]`), firma = String(abrir || '').replace(/"/g, '')) => `<details class="plegado" data-plegado="${id}"${firma ? ` data-firma="${firma}"` : ''}${(firma && firma !== previo?.dataset?.firma) || previo?.open ? ' open' : ''}><summary><span>${titulo}</span><span class="chev" aria-hidden="true">›</span></summary>${html}</details>`;
+
 export function htmlPantalla(ctx) {
   const { items, resumen, proximo, ultimo, fmt, puedeEscribir, enVivo, cola, enEspera, soloAqui, comparte = true } = ctx;
   const revisiones = [...resumen.values()].filter(r => r.estado === 'requiere_revision').length;
@@ -139,8 +142,8 @@ export function htmlPantalla(ctx) {
   }
   const fila = d => {
     const r = resumen.get(d.id) || { estado: d.pausado ? 'pausado' : 'programado' };
-    const px = proximo.get(d.id), ul = ultimo.get(d.id);
-    const sub = [FRECUENCIA_TXT[d.frecuencia] + ' · ' + diaTexto(d), px ? 'próximo ' + fechaCorta(px.fecha) : '', ul ? 'último pago ' + fechaCorta(ul.fechaEsperada) : '', enEspera?.has(d.id) ? 'en espera' : soloAqui?.has(d.id) ? 'solo en este teléfono' : ''].filter(Boolean).join(' · ');
+    const px = proximo.get(d.id);
+    const sub = [px ? 'próximo ' + fechaCorta(px.fecha) : FRECUENCIA_TXT[d.frecuencia] + ' · ' + diaTexto(d), enEspera?.has(d.id) ? 'en espera' : soloAqui?.has(d.id) ? 'solo en este teléfono' : ''].filter(Boolean).join(' · ');
     return `<button class="recur-row" type="button" data-do="recur-open" data-id="${esc(d.id)}"><span class="row-copy"><b>${esc(d.nombre)}</b><small>${esc(sub)}</small></span><span class="recur-side"><span class="row-amount">${esc(montoTexto(d, fmt))}</span>${pill(r.estado)}</span></button>`;
   };
   return `${aviso}${htmlEspera(cola, comparte)}${revisiones ? `<div class="notice warning" role="status">${revisiones} ${revisiones === 1 ? 'pago espera' : 'pagos esperan'} su revisión.</div>` : ''}`
@@ -152,7 +155,7 @@ export function htmlDetalle(d, info, ctx) {
   const { fmt, puedeEscribir } = ctx;
   const r = info.actual || { estado: d.pausado ? 'pausado' : 'programado' };
   const reg = r.registro;
-  const motivo = reg && reg.estado === 'requiere_revision' ? `<div class="notice warning">${esc(MOTIVO_TXT[reg.motivo] || 'Revise este asiento.')}<br><small>${esc(fmt(reg.montoAsientoCentavos, reg.monedaAsiento))} · ${esc(fechaCorta(reg.fechaEsperada))}</small></div>` : '';
+  const motivo = reg && reg.estado === 'requiere_revision' ? `<div class="notice warning">${esc(MOTIVO_TXT[reg.motivo] || 'Revise este movimiento.')}<br><small>${esc(fmt(reg.montoAsientoCentavos, reg.monedaAsiento))} · ${esc(fechaCorta(reg.fechaEsperada))}</small></div>` : '';
   const acciones = !puedeEscribir ? '' : [
     reg && reg.estado === 'requiere_revision' ? `<div class="btn-pair"><button class="primary-btn" type="button" data-do="recur-approve" data-id="${esc(reg.id)}">Es este pago</button><button class="secondary-btn" type="button" data-do="recur-discard" data-id="${esc(reg.id)}">No es</button></div>` : '',
     reg && reg.estado === 'pagado_automatico' ? `<button class="secondary-btn full" type="button" data-do="recur-undo" data-id="${esc(reg.id)}">Deshacer pago automático</button>` : '',
@@ -161,7 +164,7 @@ export function htmlDetalle(d, info, ctx) {
   ].join('');
   const hist = info.historial.length
     ? info.historial.map(h => `<div class="info-line"><span>${esc(fechaCorta(h.fechaEsperada))} · ${esc(ESTADO_TXT[h.estado] || h.estado)}</span><strong>${esc(fmt(h.montoAsientoCentavos, h.monedaAsiento))}</strong></div>`).join('')
-    : '<div class="empty">Todavía no hay asientos emparejados.</div>';
+    : '<div class="empty">Todavía no hay movimientos emparejados.</div>';
   return `<div class="account-large"><small>${esc(FRECUENCIA_TXT[d.frecuencia])} · ${esc(diaTexto(d))}</small><strong>${esc(montoTexto(d, fmt))}</strong></div>
     <div class="recur-estado">${pill(r.estado)}</div>${motivo}
     <div class="card">${[['Próximo vencimiento', info.proximo ? fechaCorta(info.proximo.fecha) : '—'], ['Cuenta', info.cuentaNombre || 'Cualquiera'], ['Palabras del comercio', (d.palabras || []).join(', ') || '—'], ['Tolerancia', `${d.toleranciaPct ?? 2} % · ${d.toleranciaDias ?? 3} días`]].map(([a, b]) => `<div class="info-line"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
@@ -178,13 +181,13 @@ export function htmlFormulario(f, ctx) {
     ${campo('nombre', 'Nombre', f.nombre, 'maxlength="80" placeholder="Ej. Alquiler del local"')}
     <div class="sheet-tabs two" role="group" aria-label="Tipo de monto"><button type="button" class="${rango ? '' : 'active'}" data-do="recur-modo" data-modo="fijo">Monto fijo</button><button type="button" class="${rango ? 'active' : ''}" data-do="recur-modo" data-modo="rango">Rango</button></div>
     ${rango ? `<div class="filter-grid">${'<div>' + campo('montoMin', 'Mínimo', f.montoMin, 'inputmode="decimal"') + '</div><div>' + campo('montoMax', 'Máximo', f.montoMax, 'inputmode="decimal"') + '</div>'}</div>` : campo('monto', 'Monto', f.monto, 'inputmode="decimal" placeholder="0.00"')}
-    ${lista('moneda', 'Moneda', [['DOP', 'Pesos (RD$)'], ['USD', 'Dólares (US$)']], f.moneda)}
     ${lista('frecuencia', 'Frecuencia', Object.entries(FRECUENCIA_TXT), f.frecuencia)}
     ${lista('dia', f.frecuencia === 'semanal' ? 'Día de la semana' : 'Día esperado del mes', diaOps, f.dia)}
     ${lista('cuentaId', 'Cuenta de donde sale', [['', 'Cualquiera'], ...cuentas.map(c => [c.id, c.nombre])], f.cuentaId)}
+    ${plegar('recur-forma', 'Más opciones', `${lista('moneda', 'Moneda', [['DOP', 'Pesos (RD$)'], ['USD', 'Dólares (US$)']], f.moneda)}
     <label class="field-label" for="rc-palabras">Palabras del comercio</label><textarea class="field-area" id="rc-palabras" data-f="palabras" rows="2" placeholder="Separe con comas. Ej. inmobiliaria ejemplo">${esc(f.palabras)}</textarea>
     <div class="filter-grid"><div>${campo('toleranciaPct', 'Tolerancia de monto (%)', f.toleranciaPct, 'inputmode="decimal"')}</div><div>${campo('toleranciaDias', 'Tolerancia (días)', f.toleranciaDias, 'inputmode="numeric"')}</div></div>
-    <p class="soft-note">Sin palabras del comercio ni cuenta, el sistema no puede emparejar con seguridad. Cualquier diferencia de monto o comercio queda en revisión.</p>
+    <p class="soft-note">Sin palabras del comercio ni cuenta, no se puede emparejar con seguridad. Lo que no coincida queda en revisión.</p>`, (errores.length > 0 || f.moneda !== 'DOP' || Boolean(f.palabras) || String(f.toleranciaPct) !== '2' || String(f.toleranciaDias) !== '3') && `forma:${f.id || ''}:${errores.join('|')}`)}
     <button class="primary-btn full" type="button" data-do="recur-save">${f.id ? 'Guardar cambios' : 'Crear pago recurrente'}</button>`;
 }
 

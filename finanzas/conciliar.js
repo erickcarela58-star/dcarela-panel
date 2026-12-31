@@ -6,7 +6,7 @@
 //   guardar, que están disponibles. En ensayo o apagados, cada renglón queda como siempre y lo dice.
 // - Idempotente: cada renglón guarda su requestId y su envío EXACTO antes de mandarlo. Doble toque, recarga o corte de red: el reintento manda lo mismo.
 // Estructura como Bancos: HTML puro (probable sin DOM) + controlador `crea` + montaje `monta` con data-cl. Sin montos ni nombres en consola.
-import * as N from './conciliar-core.js?v=36.15';
+import * as N from './conciliar-core.js?v=36.17';
 
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 const ico = (id, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#ic-${id}"></use></svg>`;
@@ -18,8 +18,8 @@ export const EJEMPLO = 'pagué ayer 4,000 a Ana de salario, pagué la luz 2,300,
 const SIN_CONFIRMAR = 'No se pudo confirmar si se guardó. Toque «Reintentar»: si ya se guardó, no se duplica.';
 const PRUEBA_CORTADA = 'No se pudo terminar la prueba. Tóquela otra vez.';
 export const FINALES = ['enviando', 'hecho', 'en_espera', 'no_llego', 'sin_confirmar', 'deshecho'];
-const EN_ESPERA = 'En espera: todavía no llegó al servidor. Se enviará solo cuando el servidor lo admita.';
-const NO_LLEGO = 'No llegó al servidor. Revíselo en Pagos recurrentes.';
+const EN_ESPERA = 'En espera: todavía no se ha enviado. Se enviará solo en cuanto se pueda.';
+const NO_LLEGO = 'No se pudo enviar. Revíselo en Pagos recurrentes.';
 const bloqueado = r => FINALES.includes(r.estado);
 const TONO = { listo: 'ok', elegir: 'warn', ya_esta: 'neutro', no_disponible: 'neutro', no_entendi: 'warn', omitido: 'neutro', hecho: 'ok', ensayo: 'ok', en_espera: 'warn', no_llego: 'warn', sin_confirmar: 'warn', enviando: 'neutro', deshecho: 'neutro' };
 const ICONO = { listo: 'check', elegir: 'edit', ya_esta: 'check', no_disponible: 'info', no_entendi: 'info', omitido: 'x', hecho: 'check', ensayo: 'check', en_espera: 'clock', no_llego: 'info', sin_confirmar: 'clock', enviando: 'clock', deshecho: 'repeat' };
@@ -32,7 +32,7 @@ export function rechazoSeguro(e) {
   if (/^No se pudo confirmar/i.test(m)) return false;
   if (st) return st >= 400 && st < 500 && ![408, 425, 429].includes(st);
   if (cod) return ['permission-denied', 'invalid-argument', 'failed-precondition', 'not-found', 'unauthenticated'].includes(cod);
-  return e instanceof Error && e.name === 'Error' && !!m && !/red|conexi|network|fetch|timeout|tiempo|offline|abort|unavailable|servidor/i.test(m);
+  return e instanceof Error && e.name === 'Error' && !!m && !/red|conexi|network|fetch|timeout|tiempo|offline|abort|unavailable|servidor|no se pudo consultar|no se entiende/i.test(m);
 }
 const yaConfirmado = e => Number(e?.status) === 409 && /ya est[aá] «?(?:confirmado|confirmando)/i.test(String(e?.message || ''));
 
@@ -110,9 +110,9 @@ function htmlGastoTodos(evs) {
 function htmlServidor(E, ctx) {
   if (ctx.puede.rama || !ctx.puede.servidor || ctx.demo) return '';
   const p = E.pendientes, que = 'Crear pendientes, cerrar recibos y anotar gastos de antes del cuadre';
-  if (p.estado === 'ok' && p.modo === 'ensayo') return `<div class="notice" role="status">${que} está en ensayo: puede probarlo, pero el servidor no guarda nada. Lo demás funciona como siempre.</div>`;
+  if (p.estado === 'ok' && p.modo === 'ensayo') return `<div class="notice" role="status">${que} está en ensayo: puede probarlo, pero no se guarda nada. Lo demás funciona como siempre.</div>`;
   if (p.estado === 'no') return `<div class="notice" role="status">${que} todavía no está disponible desde el teléfono. Lo demás funciona como siempre.</div>`;
-  if (p.estado === 'error') return `<div class="notice warning" role="status">No se pudo saber si el servidor permite crear pendientes o cerrar recibos: por ahora no se ofrecen. ${boton('lee-pendientes', 'Reintentar', 'text-link')}</div>`;
+  if (p.estado === 'error') return `<div class="notice warning" role="status">No se pudo saber si ya se puede crear pendientes o cerrar recibos: por ahora no se ofrecen. ${boton('lee-pendientes', 'Reintentar', 'text-link')}</div>`;
   return '';
 }
 // Soltarlos escribe en el servidor: va con el mismo interruptor. Las cuotas pagadas usan la misma colección, pero se manejan en Compromisos.
@@ -141,7 +141,7 @@ function htmlPorPreguntar(E) {
   const lista = E.pendientes.porPreguntar || [], ver = lista.slice(0, 8);
   if (!lista.length) return '';
   return `<div class="section-head"><h2>¿Son cuotas de un préstamo?</h2><small>${lista.length}</small></div><div class="card cl-lista">${ver.map(x => `<article class="cl-fila"><div class="cl-cab"><div class="cl-que"><b>${esc(x.descripcion)}</b><span class="cl-estado">${esc(N.fechaCorta(x.fecha))}${x.prestamos.length ? ` · ${esc(x.prestamos.slice(0, 3).join(' o '))}` : ''}</span></div><strong class="cl-monto">${esc(N.dinero(x.monto))}</strong></div>
-      ${x.motivo ? `<div class="cl-cuerpo is-raso"><p class="cl-detalle">${esc(x.motivo)}</p></div>` : ''}</article>`).join('')}</div><p class="cl-nota">${lista.length > ver.length ? `Hay ${lista.length - ver.length} más. ` : ''}Si uno es la cuota, abra el préstamo en Compromisos, toque «Pagar esta cuota» y elija «Ya está en el libro».</p>`;
+      ${x.motivo ? `<div class="cl-cuerpo is-raso"><p class="cl-detalle">${esc(x.motivo)}</p></div>` : ''}</article>`).join('')}</div><p class="cl-nota">${lista.length > ver.length ? `Hay ${lista.length - ver.length} más. ` : ''}Si uno es la cuota, abra el préstamo en Pagos, toque «Pagar esta cuota» y elija «Ya está en el libro».</p>`;
 }
 function htmlSaldos(total) {
   if (!total.length) return '';
@@ -157,9 +157,14 @@ function htmlPie(n, E, ctx) {
     ${falta ? `<p class="cl-nota is-warn">${falta === 1 ? 'Hay 1 renglón que necesita' : `Hay ${falta} renglones que necesitan`} que usted elija. ${n.listo ? 'Puede aplicar los demás ahora.' : 'Resuélvalos para poder aplicar.'}</p>` : ''}
     ${boton('aplica', txt, 'primary-btn full', {}, !n.listo || E.ocupado ? ' disabled' : '')}</section>`;
 }
+// 36.17: lo de menos uso, a un toque. Al repintar se respeta lo que estaba abierto; `abrir`: trae algo y sale abierto.
+const plegar = (id, titulo, html, abrir = '', previo = globalThis.document?.querySelector?.(`details[data-plegado="${id}"]`), firma = String(abrir || '').replace(/"/g, '')) => `<details class="plegado" data-plegado="${id}"${firma ? ` data-firma="${firma}"` : ''}${(firma && firma !== previo?.dataset?.firma) || previo?.open ? ' open' : ''}><summary><span>${titulo}</span><span class="chev" aria-hidden="true">›</span></summary>${html}</details>`;
+
+const htmlCerrados = (E, ctx) => { const h = htmlCierres(E, ctx); return h ? plegar('cl-cerrados', 'Recibos y cuotas cerrados', h, E.soltar || '') : ''; };
+
 export function htmlPantalla(E, evs, ctx, extra = {}) {
   const avisos = `${E.error ? `<div class="notice warning" role="alert">${esc(E.error)}</div>` : ''}${E.mensaje ? `<div class="notice ${E.mensajeTono || ''}" role="status">${esc(E.mensaje)}</div>` : ''}`;
-  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlServidor(E, ctx)}${htmlTexto(E)}${htmlPorPreguntar(E)}${htmlCierres(E, ctx)}</div>`;
+  if (!E.renglones.length) return `<div class="cl">${avisos}${htmlServidor(E, ctx)}${htmlTexto(E)}${htmlPorPreguntar(E)}${htmlCerrados(E, ctx)}</div>`;
   const vivos = evs.filter(e => { const r = E.renglones.find(x => x.id === e.id); return !bloqueado(r); }), n = N.cuenta(vivos);
   const hechos = E.renglones.filter(r => r.estado === 'hecho').length, dudas = E.renglones.filter(r => r.estado === 'sin_confirmar').length, espera = E.renglones.filter(r => r.estado === 'en_espera').length, perdidos = E.renglones.filter(r => r.estado === 'no_llego').length;
   const resumen = [[hechos, 'guardado', 'guardados', 'ok'], [espera, 'en espera', 'en espera', 'warn'], [perdidos, 'sin guardar', 'sin guardar', 'warn'], [dudas, 'sin confirmar', 'sin confirmar', 'warn'], [n.listo, 'listo', 'listos', 'ok'], [n.elegir + n.no_entendi, 'por elegir', 'por elegir', 'warn'], [n.ya_esta, 'ya está', 'ya están', ''], [n.no_disponible, 'no se puede aquí', 'no se pueden aquí', '']].filter(x => x[0]);
@@ -380,7 +385,7 @@ export function crea(deps) {
       if (q === 'duda' && !(r.envio?.i > 0)) { frenado = ' Se detuvo ahí: lo que falta sigue listo.'; break; }           // sin red: no se sigue a ciegas
     }
     if (cta.hecho || cta.parcial || cta.rechazado) { try { await deps.recarga?.(); } catch { /* lo guardado ya está; el libro se actualiza al volver */ } await leeBanco(); await leePendientes(); }
-    const partes = [cta.parcial && `${plural(cta.parcial, 'pago anotado', 'pagos anotados')} sin cerrar sus recibos`, cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.en_espera && `${cta.en_espera} en espera: todavía no ${cta.en_espera === 1 ? 'llegó' : 'llegaron'} al servidor`, cta.ensayo && (c.demo ? `${cta.ensayo} en demostración (sin guardar)` : `${cta.ensayo} en ensayo: no se ${cta.ensayo === 1 ? 'guardó' : 'guardaron'}`), cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
+    const partes = [cta.parcial && `${plural(cta.parcial, 'pago anotado', 'pagos anotados')} sin cerrar sus recibos`, cta.hecho && plural(cta.hecho, 'cambio guardado', 'cambios guardados'), cta.en_espera && `${cta.en_espera} en espera: todavía sin enviar`, cta.ensayo && (c.demo ? `${cta.ensayo} en demostración (sin guardar)` : `${cta.ensayo} en ensayo: no se ${cta.ensayo === 1 ? 'guardó' : 'guardaron'}`), cta.rechazado && plural(cta.rechazado, 'rechazado', 'rechazados'), cta.duda && `${cta.duda} sin confirmar`, cambiaron > 0 && `${plural(cambiaron, 'renglón cambió', 'renglones cambiaron')} al leer de nuevo: revíselo antes de aplicar`].filter(Boolean);
     di((partes.length ? partes.join(' · ') + '.' : 'No había nada listo para guardar.') + frenado, cta.rechazado || cta.duda || cta.en_espera || cta.parcial || (cta.ensayo && !c.demo) || cambiaron > 0 ? 'warning' : cta.hecho ? 'ok' : '');
   }
   async function deshace(r) {
@@ -393,7 +398,7 @@ export function crea(deps) {
       // Un pago repartido se deshace entero; si se corta, repetirlo no anula dos veces.
       for (const [i, y] of [info, ...(info.mas || [])].entries()) { const x = await deps.deshace(y, r.envio.rid + '-d' + (i || '')); if (x?.ok !== true) throw new Error('No se pudo confirmar.'); if (x.enEspera) espera = true; }
       r.estado = 'deshecho'; r.fallo = null; r.resultado = { texto: 'Se deshizo. Queda anotado en el historial del libro.', deshacer: null };
-      if (info.tipo === 'recurrente') r.resultado.texto = espera ? 'Se deshizo en este teléfono. Falta que llegue al servidor: véalo en Pagos recurrentes.' : 'Se deshizo.';
+      if (info.tipo === 'recurrente') r.resultado.texto = espera ? 'Se deshizo en este teléfono. Falta enviarlo: véalo en Pagos recurrentes.' : 'Se deshizo.';
       if (info.tipo === 'cierre') r.resultado.texto = 'Los recibos volvieron a quedar abiertos. El pago sigue en el libro.';   // el pago es dinero real: no se olvida
       else { E.aplicados = E.aplicados.filter(a => a.id !== r.envio.apunte?.id); guardaAplicados(); }
       guarda(); di(espera ? EN_ESPERA : info.tipo === 'cierre' ? 'Se soltaron los recibos.' : 'Se deshizo.', espera ? 'warning' : 'ok');
@@ -482,7 +487,7 @@ export function crea(deps) {
   }
   return { estado: E, accion, evalua, contexto: ctx, leeBanco, leePendientes, escribeTexto: t => { E.texto = String(t || '').slice(0, 4000); guarda(); }, html: () => { const c = ctx(); return htmlPantalla(E, evalua(c), c, { ultimaCuenta: deps.ultimaCuenta?.() }); } };
 }
-const ENSAYO = { cierre: 'Ensayo: se cerrarían esos recibos con un solo pago.', historial: 'Ensayo: se anotaría como historial, sin mover el saldo.', traslado: 'Ensayo: se anotaría el pase entre sus cuentas, sin gasto.', pago: 'Ensayo: se anotaría este pago.', banco: 'Ensayo: se confirmaría el cargo del banco.', pendiente: 'Ensayo: quedaría en Compromisos.', recurrente: 'Ensayo: se cambiaría en Pagos recurrentes.', compromiso_quitar: 'Ensayo: se quitaría de Compromisos.', cuadre: 'Ensayo: se cuadraría la cuenta.' };
+const ENSAYO = { cierre: 'Ensayo: se cerrarían esos recibos con un solo pago.', historial: 'Ensayo: se anotaría como historial, sin mover el saldo.', traslado: 'Ensayo: se anotaría el pase entre sus cuentas, sin gasto.', pago: 'Ensayo: se anotaría este pago.', banco: 'Ensayo: se confirmaría el cargo del banco.', pendiente: 'Ensayo: quedaría en Pagos.', recurrente: 'Ensayo: se cambiaría en Pagos recurrentes.', compromiso_quitar: 'Ensayo: se quitaría de Pagos.', cuadre: 'Ensayo: se cuadraría la cuenta.' };
 
 // ============================================================ montaje
 export function monta(host, deps) {

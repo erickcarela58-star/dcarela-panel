@@ -188,7 +188,7 @@ function adapter() {
   const api = window.DcarelaFirebase;
   if (!api?.isAvailable || !api.waitForAuthState || !api.getMembershipsForUser ||
       !api.getBusinessesByIds || !api.getFinanceJournal) {
-    throw new Error('El adaptador Firebase del CRM no está disponible.');
+    throw new Error('No se pudo conectar con el CRM.');
   }
   return api;
 }
@@ -230,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.15');
+    const {fixture} = await import('./demo-data.js?v=36.17');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -359,7 +359,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.15');
+    const {fixture} = await import('./demo-data.js?v=36.17');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -418,7 +418,7 @@ export async function loadFiscalBookDownload(businessId, book, api = adapter()) 
   }
   const result = await api.assistantRequest({ action: 'pwaFiscalBookDownload', book, sucursal_de_trabajo: businessId });
   if (api.getCurrentUser()?.uid !== user.uid) throw new Error('La sesión cambió durante la descarga. Vuelve a iniciar sesión.');
-  if (!result || result.ok !== true) throw new Error('Firebase no entregó el libro fiscal.');
+  if (!result || result.ok !== true) throw new Error('No se pudo descargar el libro fiscal.');
   return result;
 }
 
@@ -523,7 +523,7 @@ async function postToServer(api, body) {
 export async function pendientesServidor(operacion, campos = {}, businessId = 'dcarela') {
   if (!canUsePendientes() || businessId !== 'dcarela') throw Object.assign(new Error('Esto todavía no está disponible desde el teléfono.'), {definitivo:true, code:'apagado'});
   const api = adapter(), escribe = operacion !== 'estado';
-  const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar el servidor.');
+  const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar. Intente de nuevo.');
   let r;
   try {
     r = await api.assistantRequest({action:'pwaFinancePendientes', operacion, sucursal_de_trabajo:businessId, ...campos});
@@ -542,7 +542,7 @@ export async function pendientesServidor(operacion, campos = {}, businessId = 'd
 // `pwaFinanzasAuto` (auto.js): un 4xx asegura que no se guardó; cualquier otro fallo en una escritura no se sabe.
 export async function autoServidor(body) {
   const api = adapter(), escribe = !['estado', 'preguntas', 'reglas', 'llaves', 'descuadre'].includes(body.operacion);
-  const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar el servidor.');
+  const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar. Intente de nuevo.');
   let r;
   try { r = await api.assistantRequest(body); } catch (error) {
     if (error?.status >= 400 && error.status < 500 && ![408, 425, 429].includes(error.status)) throw error;
@@ -612,7 +612,7 @@ export async function getTerminalReceipt(businessId, movement) {
     return {status:'unavailable'};
   }
   const api = adapter();
-  if (typeof api.getSyncEvents !== 'function') throw new Error('No se puede consultar el acuse de Caja.');
+  if (typeof api.getSyncEvents !== 'function') throw new Error('No se puede saber si llegó a la Caja.');
   const {user, allowed} = await sessionBusinesses(api);
   if (!allowed.some(branch => branch.id === businessId) || movement.business_id !== businessId) {
     throw new Error('Movimiento fuera de la sucursal autorizada.');
@@ -644,7 +644,7 @@ export async function getTerminalReceipt(businessId, movement) {
     from, eventTypes:['EventoNubeAplicado'], includeArchives:false, limit
   });
   if (!Array.isArray(events) || api.getCurrentUser()?.uid !== user.uid) {
-    throw new Error('No se pudo verificar la lectura del acuse con tu sesión.');
+    throw new Error('No se pudo comprobar en la Caja con su sesión.');
   }
   const receipt = events.find(event => event?.business_id === businessId
     && event.event_type === 'EventoNubeAplicado'

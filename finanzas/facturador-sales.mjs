@@ -81,28 +81,3 @@ export function summarizeFacturadorSales(rows,{month='',businessId}={}){
  return {rows:selected,groups:[...groups.values()].sort((a,b)=>a.currency==='DOP'?-1:b.currency==='DOP'?1:a.currency.localeCompare(b.currency)),
   totalRecords:allRows.length,selectedRecords:selected.length,duplicates,withoutDate:allRows.filter(r=>!/^\d{4}-\d{2}-\d{2}/.test(String(r.fecha||''))).length};
 }
-
-// Resumen del mes para la pantalla de inicio: reutiliza summarizeFacturadorSales (mismas reglas que el Facturador) y solo reordena el resultado.
-// Neto = ventas − notas de crédito; anulados, rechazados y descartados no suman. «Por confirmar» son los comprobantes que ya entran en el neto
-// pero siguen sin cotejo (Hermes pendiente o datos por confirmar). Cada moneda va aparte: nunca se suman entre sí.
-export function facturadoDelMes(rows,{month,businessId}={}){
- if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||'')))throw new Error('Elige un mes válido.');
- const s=summarizeFacturadorSales(rows,{month,businessId});
- const groups=s.groups.map(g=>({currency:g.currency,net:g.total,itbis:g.itbis,subtotal:g.subtotal,receipts:g.salesCount+g.creditCount,salesCount:g.salesCount,creditCount:g.creditCount,
-  credits:g.credits,excludedCount:g.excludedCount,pendingCount:g.pendingVerificationCount,pendingTotal:g.pendingVerificationTotal,pendingItbis:g.pendingVerificationItbis,pendingSubtotal:g.pendingVerificationTotal-g.pendingVerificationItbis}));
- // Sin comprobantes que cuenten: ni ventas, ni notas, ni anulados en el mes.
- const empty=!groups.some(g=>g.receipts>0||g.excludedCount>0);
- // Comprobantes sin fecha legible: no pertenecen a ningún mes, así que no entran en el neto; se cuentan aparte para avisarlo.
- const withoutDate=summarizeFacturadorSales(rows,{businessId}).rows.filter(r=>!/^\d{4}-(0[1-9]|1[0-2])$/.test(facturadorSaleMonth(r.fecha))).length;
- return {month,empty,groups:empty?[]:groups,monthRecords:s.selectedRecords,withoutDate};
-}
-// Modelo de la tarjeta del Resumen a partir del estado de lectura del Facturador (view). Puro y probado.
-// Un fallo de relectura con datos ya verificados no los borra: queda «refreshError» y las cifras del último dato bueno.
-export function facturadoHomeModel(view,{month,businessId}={}){
- if(view.error)return {status:'error',message:view.error};
- if(!view.loadedAt)return {status:'loading'};
- try{
-  const vm=facturadoDelMes(view.rows,{month,businessId}),extra={withoutDate:vm.withoutDate,refreshError:view.refreshError||''};
-  return vm.empty?{status:'empty',...extra}:{status:'ready',groups:vm.groups,...extra};
- }catch(error){return {status:'error',message:error?.message||'No se pudieron sumar los comprobantes.'};}
-}

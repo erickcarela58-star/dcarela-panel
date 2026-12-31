@@ -1,8 +1,8 @@
-import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.15';
-import { loadFacturadorSales } from './data-source.js?v=36.15';
-import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.15';
-import { cutAttachments } from './cut-attachments.js?v=36.15';
-import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.15';
+import { assessCut, cutCentavos, totalCountedDop, effectiveCutTransferCentavos } from './cut-review.js?v=36.17';
+import { loadFacturadorSales } from './data-source.js?v=36.17';
+import { financeTotalsHtml, pendingReviewCuts, readInvoiceCaptures, renderPendingCutsHtml, renderReviewQueueHtml, reviewCardText } from './review-queue.js?v=36.17';
+import { cutAttachments } from './cut-attachments.js?v=36.17';
+import { monta as montaFactura, nuevoEstado as nuevaFactura } from './subir-factura.js?v=36.17';
 import {
   reducedMotion as motionReduced,
   stop as motionStop,
@@ -11,7 +11,7 @@ import {
   pop as motionPop,
   glassExpand as motionGlassExpand,
   revealText as motionRevealText
-} from './apple-motion.mjs?v=36.15';
+} from './apple-motion.mjs?v=36.17';
 
 /* ==========================================================================
    v35.26 Unified Inbox, Mail/Cash-Codes, Theme Palettes, Web Push & Fiscal UI
@@ -815,7 +815,7 @@ function showSyncOutcome(okIcon) {
     showToast('No se pudo actualizar todo. Se muestra lo último consultado.', true, '⚠️');
     return;
   }
-  showToast('Base de datos, Caja y CRM actualizados.', false, okIcon);
+  showToast('Caja y CRM actualizados.', false, okIcon);
 }
 
 async function apiCall(payload) {
@@ -824,7 +824,7 @@ async function apiCall(payload) {
   }
   const fn = window.DcarelaFirebase?.assistantRequest;
   if (typeof fn !== 'function') {
-    throw new Error('Adaptador de Firebase no disponible.');
+    throw new Error('No se pudo conectar. Actualice la app.');
   }
   const biz = appSnapshot().business || appSnapshot().state?.business;
   const body = (payload && typeof payload === 'object' && !payload.sucursal_de_trabajo && biz)
@@ -883,7 +883,7 @@ async function loadInbox(forceRefreshRates = false, opts = {}) {
         if (ecoSettled.status === 'fulfilled' && ecoSettled.value?.ok) {
           uiState.ecosystem = ecoSettled.value;
         } else {
-          uiState.ecosystemError = ecoSettled.reason?.message || 'Estado en vivo pendiente de sincronizar.';
+          uiState.ecosystemError = ecoSettled.reason?.message || 'Todavía no llegan los datos en vivo.';
         }
         if (pushSettled.status === 'fulfilled') {
           uiState.pushConfig = pushSettled.value;
@@ -923,7 +923,8 @@ function getEcosystemSummary() {
 
 function updateLiveRibbonDOM() {
   const rightEl = document.getElementById('v3526LiveRibbonRight');
-  if (!rightEl || uiState.mode === 'demo') return;
+  // Con cola, el texto de la cinta lo pone app.js: aquí se borraría «pendientes» o «sin comprobar».
+  if (!rightEl || uiState.mode === 'demo' || appSnapshot().state?.queue) return;
   const s = getEcosystemSummary();
   if (s.onlineDevices > 0 && s.bridgeOnline) {
     rightEl.textContent = `Base + Caja (${s.onlineDevices} PC) + CRM`;
@@ -1136,7 +1137,7 @@ function renderReviewCard() {
     fromCopy: uiState.data?.inboxFromCopy || Boolean(appSnapshot().state?.copyAt) });
   let card = document.getElementById('v3569ReviewCard');
   const anchor = view === 'home'
-    ? document.querySelector('main.page .metric-grid')
+    ? document.querySelector('main.page #autoAviso')
     : (view === 'finance' ? topLevelFinanceBlock(document.querySelector('main.page .finance-view-body .section-head')) : null);
   if (!copy || !anchor) {
     card?.remove();
@@ -1183,7 +1184,7 @@ function renderInboxStrip() {
 
     const slot = view === 'finance' ? document.getElementById('v3526DayCutSlot') : null;
     // Va después del saldo: la deuda de la tarjeta y «Pagar tarjeta» tienen que verse al abrir.
-    const anchorHome = view === 'home' ? (document.querySelector('main.page .metric-grid') || document.querySelector('main.page .hero')) : null;
+    const anchorHome = view === 'home' ? (document.querySelector('main.page #autoAviso') || document.querySelector('main.page .hero')) : null;
     const anchorFin = view === 'finance' && !slot ? topLevelFinanceBlock(document.querySelector('main.page .finance-view-body .section-head')) : null;
     const hostReady = Boolean(slot || anchorHome || anchorFin);
 
@@ -1336,6 +1337,10 @@ function facturadorItems(row) {
   } catch { return []; }
 }
 
+// 36.17 · plegado del buzón
+const plegarBuzon = (id, titulo, html) => `<details class="plegado" data-plegado="${id}"${appSnapshot().state?.abiertos?.[id] ? ' open' : ''}><summary><span>${titulo}</span><span class="chev" aria-hidden="true">›</span></summary>${html}</details>`;
+// fin plegado del buzón
+
 function renderFiscalHost() {
   document.getElementById('v3526FinanceFiscalShortcut')?.remove();
   const host = document.getElementById('v3526FiscalHost');
@@ -1366,7 +1371,7 @@ function renderFiscalHost() {
         <h3>${ae('🖥️', 17)} Hermes Facturador DGII</h3>
         <span class="v3526-tag ${uiState.mode === 'live' && uiState.facturadorLoadedAt && !uiState.facturadorError ? 'ok' : 'warn'}">${uiState.mode === 'demo' ? 'Vista previa' : uiState.facturadorLoading ? 'Consultando' : uiState.facturadorError ? 'Lectura fallida' : uiState.facturadorLoadedAt ? 'Lectura confirmada' : 'Sin comprobar'}</span>
       </div>
-      <p class="soft-note" style="margin:0 0 8px">Las propuestas 607 pueden incluir ventas del POS pendientes de validar. Solo «Última corrida» confirma lo anotado en Excel. Los e-CF capturados por Hermes aparecen aparte en «Facturador» y no suman cobros ni inventario de Caja.</p>
+      <p class="soft-note" style="margin:0 0 8px">Las propuestas 607 pueden traer ventas sin validar. No suman cobros.</p>
       <div class="search-chips" style="margin:6px 0 10px">
         <button type="button" class="chip ${tab === 'revisar' ? 'is-active' : ''}" data-ftab="revisar">${ae('⚠️', 13)} Por revisar (${fiscal.revisar.length})</button>
         <button type="button" class="chip ${tab === 'compras' ? 'is-active' : ''}" data-ftab="compras">${ae('🛒', 13)} Compras 606 (${fiscal.compras.length})</button>
@@ -1406,8 +1411,8 @@ function renderFiscalHost() {
           <div class="v3526-list-row">
             <div style="min-width:0;flex:1">
               <div style="font-size:13px;font-weight:700">${ae(isSale ? '🧾' : '🛒', 15)} ${esc(isSale ? row.cliente : row.proveedor)}</div>
-              <div style="font-size:12px;opacity:.78">NCF: <b>${esc(row.ncf)}</b> · RNC: ${esc(isSale ? row.rncCliente : row.rnc)}</div>
-              <div style="font-size:11px;opacity:.68">${esc(row.fecha)} · ${esc(row.origen)}${row.motivo ? ` · ${esc(row.motivo)}` : ''}</div>
+              <div style="font-size:12px;opacity:.75">${esc(row.fecha)}${row.motivo ? ` · ${esc(row.motivo)}` : ''}</div>
+              <details class="fila-detalle"><summary>Detalle</summary>NCF: ${esc(row.ncf)} · RNC: ${esc(isSale ? row.rncCliente : row.rnc)} · ${esc(row.origen)}</details>
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:13px;font-weight:700">${fmtMoney(row.montoCentavos, 'DOP')}</div>
@@ -1484,13 +1489,12 @@ function renderMailHost() {
     return `${ae('💳', 14)} Consumo bancario`;
   };
 
-  host.innerHTML = `
+  const cuentas = `
     <div class="v3526-card">
       <div class="v3526-card-head">
         <h3>${ae('✉️', 17)} Correos Gmail conectados</h3>
-        <button type="button" class="primary-btn compact" id="v3526AddMailBtn" ${lockedAttr()}>+ Agregar correo</button>
+        <button type="button" class="secondary-btn compact" id="v3526AddMailBtn" ${lockedAttr()}>+ Agregar correo</button>
       </div>
-      ${lockedNote()}
       ${mail.accounts.length ? mail.accounts.map((a) => `
         <div class="v3526-list-row">
           <div style="min-width:0;flex:1">
@@ -1508,9 +1512,12 @@ function renderMailHost() {
           </div>
         </div>
       `).join('') : '<p class="soft-note">Agregue sus cuentas Gmail para leer transferencias y Códigos Cash.</p>'}
-      <p class="soft-note" style="margin-top:8px">Actualice el <b>Script .gs</b> en sus cuentas Gmail para buscar automáticamente recibos de <b>Antigravity</b>, <b>Google AI</b> y <b>Adobe</b> además de tus bancos.</p>
-    </div>
+      <p class="soft-note" style="margin-top:8px">Actualice el <b>Script .gs</b> en sus cuentas Gmail para buscar también recibos de <b>Antigravity</b>, <b>Google AI</b> y <b>Adobe</b>.</p>
+    </div>`;
 
+  host.innerHTML = `
+    ${lockedNote()}
+    ${mail.accounts.length ? '' : cuentas}
     <div class="v3526-card">
       <div class="v3526-card-head">
         <h3>${ae('🏧', 17)} Códigos Cash y Transferencias</h3>
@@ -1532,8 +1539,8 @@ function renderMailHost() {
           <div style="min-width:0;flex:1">
             <div style="font-size:12px;font-weight:700">${kindLabel(m)} · ${esc(m.bank)}</div>
             <div style="font-size:13px;font-weight:600;margin:2px 0">${esc(m.subject)}</div>
-            <div style="font-size:11px;opacity:.72">${esc(m.accountEmail)} · ${esc(verFecha(m.date))}${m.reference ? ` · Ref: ${esc(m.reference)}` : ''}</div>
-            ${linkedLabel ? `<div style="font-size:11px;opacity:.84;margin-top:2px">${ae('🏦', 11)} Cuenta vinculada: <b>${esc(linkedLabel)}</b></div>` : ''}
+            <div style="font-size:11px;opacity:.75">${esc(verFecha(m.date))}</div>
+            <details class="fila-detalle"><summary>Detalle</summary>${esc(m.accountEmail)}${m.reference ? ` · Ref: ${esc(m.reference)}` : ''}${linkedLabel ? ` · Cuenta vinculada: <b>${esc(linkedLabel)}</b>` : ''}</details>
           </div>
           <div style="text-align:right;flex-shrink:0">
             <div style="font-size:14px;font-weight:700">${fmtMoney(m.amountCentavos, m.currency)}</div>
@@ -1545,6 +1552,7 @@ function renderMailHost() {
         </div>
       `; }).join('') : '<p class="soft-note">No hay movimientos en este filtro.</p>'}
     </div>
+    ${mail.accounts.length ? plegarBuzon('correos', `Correos conectados · ${mail.accounts.length}`, cuentas) : ''}
   `;
 
   host.querySelector('#v3526AddMailBtn').onclick = () => openModal('mail-add');
@@ -1590,15 +1598,11 @@ function renderDebtsSubsHost() {
     return;
   }
 
-  host.innerHTML = `
-    <div class="section-head">
-      <h2>Suscripciones (tarjeta y correo)</h2>
-      <small>${subs.length} detectada${subs.length === 1 ? '' : 's'}</small>
-    </div>
-    <div class="card">
-      ${subs.map((s) => {
+  // 36.17: lo que pide decisión queda a la vista; lo demás, plegado con su número.
+  const pideDecision = (s) => ['pago_rechazado', 'requiere_atencion', 'pendiente_cobro'].includes(s.estado);
+  const fila = (s) => {
         const icon = ae(subProviderEmoji(s), 16);
-        const isWarn = ['pago_rechazado', 'requiere_atencion', 'pendiente_cobro'].includes(s.estado);
+        const isWarn = pideDecision(s);
         const noRenueva = s.estado === 'cancelada' || /no se renovar/i.test(s.ultimo_resumen || '');
         const amountHtml = s.importe_rd_centavos != null && s.importe_rd_centavos > 0
           ? fmtMoney(s.importe_rd_centavos, 'DOP')
@@ -1626,8 +1630,14 @@ function renderDebtsSubsHost() {
               ${s.proxima_fecha ? `<div style="font-size:10px;opacity:.7">Próx: ${esc(String(s.proxima_fecha).slice(0, 10))}</div>` : ''}
             </div>
           </div>`;
-      }).join('')}
-    </div>`;
+  };
+  const revisar = subs.filter(pideDecision);
+  const resto = subs.filter((s) => !pideDecision(s));
+  const abierto = appSnapshot().state?.abiertos?.subs ? ' open' : '';
+  host.innerHTML = (revisar.length ? `
+    <div class="section-head"><h2>Suscripciones por revisar</h2><small>${revisar.length}</small></div>
+    <div class="card">${revisar.map(fila).join('')}</div>` : '') + (resto.length ? `
+    <details class="plegado" data-plegado="subs"${abierto}><summary><span>Suscripciones · ${resto.length}</span><span class="chev" aria-hidden="true">›</span></summary><div class="card">${resto.map(fila).join('')}</div></details>` : '');
   window.DcarelaPintaCobros?.();
 }
 
@@ -1703,9 +1713,12 @@ function renderConnectionHost() {
   ].join('|');
   if (host.dataset.renderedSig === nextSig && host.children.length) return;
   host.dataset.renderedSig = nextSig;
+  // Con un fallo de conexión, «Más opciones» sale abierto.
+  const pliegue = host.closest?.('details');
+  if (pliegue && uiState.mode !== 'demo' && (uiState.ecosystemError || (eco?.database && !dbInfo.connected))) pliegue.open = true;
 
   host.innerHTML = `
-    <div class="section-head"><h2>Base de datos · Caja · CRM</h2></div>
+    <div class="section-head"><h2>Caja y CRM</h2></div>
     <div class="v3526-card">
       <div class="v3526-card-head">
         <h3>${ae('🔗', 17)} Ecosistema en vivo</h3>
@@ -1713,7 +1726,7 @@ function renderConnectionHost() {
       </div>
       <div class="v3526-list-row">
         <div>
-          <b>${ae('🗄️', 14)} Base de datos (${esc(dbInfo.projectId || 'erikccarela')})</b>
+          <b>${ae('🗄️', 14)} Datos del negocio</b>
           <div style="font-size:11px;opacity:.74">${esc(userEmail)} · ${Number(dbInfo.accountsCount || 0)} cuentas · ${Number(dbInfo.movementsCount || 0)}${dbInfo.movementsSampled ? '+' : ''} mov.</div>
         </div>
         <span class="v3526-tag ${dbInfo.connected ? 'ok' : 'warn'}">${dbInfo.syncedAt ? relTime(dbInfo.syncedAt) : (uiState.mode === 'demo' ? 'Demo' : 'Activa')}</span>
@@ -1723,7 +1736,7 @@ function renderConnectionHost() {
           <b>${ae('🖥️', 14)} Caja POS · Terminales y Turnos</b>
           <div style="font-size:11px;opacity:.74">${cajaInfo.activeShift ? `Turno abierto: ${esc(cajaInfo.activeShift.cajaNombre || 'Caja')}` : 'Sin turno abierto ahora'} · ${Number(cajaInfo.onlineDevices || 0)}/${Number(cajaInfo.totalDevices || 0)} PC activas</div>
         </div>
-        <span class="v3526-tag ${cajaInfo.onlineDevices > 0 || cajaInfo.activeShift ? 'ok' : ''}">${cajaInfo.lastAppliedEventAt ? `Acuse ${relEn(cajaInfo.lastAppliedEventAt)}` : (cajaInfo.onlineDevices > 0 ? 'En línea' : 'En espera')}</span>
+        <span class="v3526-tag ${cajaInfo.onlineDevices > 0 || cajaInfo.activeShift ? 'ok' : ''}">${cajaInfo.lastAppliedEventAt ? `Respondió ${relEn(cajaInfo.lastAppliedEventAt)}` : (cajaInfo.onlineDevices > 0 ? 'En línea' : 'En espera')}</span>
       </div>
       <div class="v3526-list-row">
         <div>
@@ -1733,7 +1746,7 @@ function renderConnectionHost() {
         <span class="v3526-tag ${bridge.online ? 'ok' : ''}">${bridge.online ? 'WA Online' : (eco?.crm ? 'CRM Activo' : 'Sincronizar')}</span>
       </div>
       <div class="v3526-btn-row">
-        <button type="button" class="primary-btn compact" id="v3526EcoSyncBtn" ${uiState.ecosystemLoading ? 'disabled' : ''}>${ae('🔄', 13)} ${uiState.ecosystemLoading ? 'Sincronizando…' : 'Probar y sincronizar'}</button>
+        <button type="button" class="primary-btn compact" id="v3526EcoSyncBtn" ${uiState.ecosystemLoading ? 'disabled' : ''}>${ae('🔄', 13)} ${uiState.ecosystemLoading ? 'Actualizando…' : 'Probar y actualizar'}</button>
         <button type="button" class="secondary-btn compact" id="v3526OpenCajaCrmBtn">${ae('🖥️', 13)} Abrir Caja y CRM</button>
       </div>
     </div>
@@ -1766,39 +1779,41 @@ function renderCajaCrmHost() {
 
   const subTabs = [
     ['overview', '📊', 'Resumen'],
-    ['caja', '🖥️', 'Caja POS'],
-    ['crm', '💬', 'CRM y Chats'],
-    ['clients', '👥', 'Clientes y Tareas']
+    ['caja', '🖥️', 'Caja'],
+    ['crm', '💬', 'Chats'],
+    ['clients', '👥', 'Clientes']
   ];
 
   let sectionHtml = '';
+  // Lo primero a la vista; el resto de la lista, a un toque.
+  const conResto = (id, lista, n, fila) => lista.slice(0, n).map(fila).join('') + (lista.length > n ? plegarBuzon(id, `Ver ${lista.length - n} más`, lista.slice(n).map(fila).join('')) : '');
 
   if (sub === 'overview') {
-    sectionHtml = `
+    const base = `
       <div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('🗄️', 17)} Base de datos</h3>
-          <span class="v3526-tag ${dbInfo.connected ? 'ok' : 'warn'}">${esc(dbInfo.projectId || 'erikccarela')}</span>
+          <h3>${ae('🗄️', 17)} Datos del negocio</h3>
+          <span class="v3526-tag ${dbInfo.connected ? 'ok' : 'warn'}">${dbInfo.connected ? 'En línea' : 'Sin conexión'}</span>
         </div>
         <div class="v3526-kpi-row">
-          <div class="v3526-kpi"><small>Sucursal aislada</small><strong>${esc(snap.branchDisplayName || (isPlaza ? 'Plaza Artesanal' : 'Central'))}</strong></div>
+          <div class="v3526-kpi"><small>Sucursal</small><strong>${esc(snap.branchDisplayName || (isPlaza ? 'Plaza Artesanal' : 'Central'))}</strong></div>
           <div class="v3526-kpi"><small>Cuentas activas</small><strong>${Number(dbInfo.accountsCount || 0)}</strong></div>
           <div class="v3526-kpi"><small>Obligaciones</small><strong>${Number(dbInfo.obligationsCount || 0)}</strong></div>
         </div>
         <div class="v3526-btn-row">
-          <button type="button" class="primary-btn compact" data-eco-action="refresh" ${uiState.ecosystemLoading ? 'disabled' : ''}>${ae('🔄', 13)} ${uiState.ecosystemLoading ? 'Sincronizando…' : 'Sincronizar ahora'}</button>
+          <button type="button" class="secondary-btn compact" data-eco-action="refresh" ${uiState.ecosystemLoading ? 'disabled' : ''}>${ae('🔄', 13)} ${uiState.ecosystemLoading ? 'Actualizando…' : 'Actualizar ahora'}</button>
           <a class="secondary-btn compact" href="${esc(crmHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px">${ae('🔗', 13)} Abrir CRM web</a>
         </div>
-      </div>
-
+      </div>`;
+    sectionHtml = `
       <div class="v3526-card">
         <div class="v3526-card-head">
           <h3>${ae('🖥️', 17)} Caja POS en tiempo real</h3>
           <span class="v3526-tag ${caja.onlineDevices > 0 || caja.activeShift ? 'ok' : ''}">${caja.onlineDevices > 0 ? `${caja.onlineDevices} PC en línea` : caja.activeShift ? 'Turno abierto' : 'En espera'}</span>
         </div>
-        <div class="v3526-kpi-row">
+        <div class="v3526-kpi-row is-montos">
           <div class="v3526-kpi"><small>Ventas de hoy</small><strong>${fmtMoney(ventaNetaHoy(caja), 'DOP')}</strong><span>${plural(Number(caja.salesTodayCount || 0), 'ticket', 'tickets')}${Number(caja.returnsTodayCentavos) > 0 ? ` · ya sin ${fmtMoney(caja.returnsTodayCentavos, 'DOP')} devueltos` : ''}</span></div>
-          <div class="v3526-kpi"><small>Cortes pendientes</small><strong>${Number(caja.pendingCutsCount || 0)}</strong><span>${caja.lastAppliedEventAt ? `Acuse ${relEn(caja.lastAppliedEventAt)}` : 'POS sincronizado'}</span></div>
+          <div class="v3526-kpi"><small>Cortes pendientes</small><strong>${Number(caja.pendingCutsCount || 0)}</strong><span>${caja.lastAppliedEventAt ? `Respondió ${relEn(caja.lastAppliedEventAt)}` : 'Caja al día'}</span></div>
         </div>
         ${caja.activeShift ? `
           <div class="v3526-list-row" style="margin-top:6px">
@@ -1818,7 +1833,7 @@ function renderCajaCrmHost() {
           <span class="v3526-tag ${bridge.online ? 'ok' : ''}">${bridge.online ? 'WhatsApp conectado' : 'Canal CRM'}</span>
         </div>
         ${crm ? `
-          <div class="v3526-kpi-row">
+          <div class="v3526-kpi-row is-montos">
             <div class="v3526-kpi"><small>Chats sin leer</small><strong>${Number(crm.unreadConversations || 0)}</strong><span>${Number(crm.handoffPending || 0)} atención humana</span></div>
             <div class="v3526-kpi"><small>Por cobrar POS</small><strong>${fmtMoney(crm.clientsReceivableCentavos || 0, 'DOP')}</strong><span>${Number(crm.clientsCount || 0)} clientes · ${Number(crm.quotesPending || 0)} cotiz.</span></div>
           </div>
@@ -1826,36 +1841,51 @@ function renderCajaCrmHost() {
             <button type="button" class="secondary-btn compact" data-eco-sub="crm">Ver chats y cotizaciones</button>
             <button type="button" class="secondary-btn compact" data-eco-sub="clients">Clientes (${Number(crm.clientsCount || 0)}) y Tareas (${Number(crm.tasksPending || 0)})</button>
           </div>
-        ` : `<div class="notice warning">${esc(uiState.ecosystemError || 'Pulsa Sincronizar ahora para consultar métricas del CRM.')}</div>`}
+        ` : `<div class="notice warning">${esc(uiState.ecosystemError || 'En «Más opciones», toque Actualizar ahora.')}</div>`}
       </div>
+      ${plegarBuzon('cajacrm', 'Más opciones', base)}
     `;
   } else if (sub === 'caja') {
     const devs = caja.devices || [];
-    const closings = caja.recentClosings || [];
+    const closings = (caja.recentClosings || []).slice(0, 4);
     const sales = caja.recentSales || [];
+    const equipos = `
+      ${devs.length ? devs.map((d) => `
+        <div class="v3526-list-row">
+          <div>
+            <b>${ae(d.online ? '🟢' : '⚪', 13)} ${esc(d.name)}</b>
+            <div style="font-size:11px;opacity:.75">Última señal: ${d.lastSeenAt ? esc(relEn(d.lastSeenAt)) : 'Sin señal reciente'}</div>
+          </div>
+          <span class="v3526-tag ${d.online ? 'ok' : ''}">${d.online ? 'En línea' : esc(d.status || 'Inactiva')}</span>
+        </div>
+      `).join('') : '<p class="soft-note">No hay cajas registradas en esta sucursal.</p>'}
+      ${caja.lastAppliedEventAt ? `<div class="soft-note" style="margin-top:8px">Lo último llegó a Caja <b>${esc(relEn(caja.lastAppliedEventAt))}</b></div>` : ''}`;
+    const cierre = (cl) => `
+      <div class="v3526-list-row">
+        <div>
+          <b>${esc(cl.cajaNombre || 'Cierre de Caja')}</b>
+          <div style="font-size:11px;opacity:.72">Cerrado ${esc(verFecha(relEn(cl.closedAt)))} · ${Number(cl.saleCount || 0)} ventas</div>
+        </div>
+        <div style="text-align:right">
+          <strong>${fmtMoney(cl.efectivoAEntregarCentavos || cl.grossSalesCentavos || 0, 'DOP')}</strong>
+          <div style="font-size:10px;opacity:.7">Efectivo cierre</div>
+        </div>
+      </div>`;
+    const venta = (s) => `
+      <div class="v3526-list-row">
+        <div style="min-width:0;flex:1">
+          <b>${esc(s.cliente || 'Consumidor Final')}</b>
+          <div style="font-size:11px;opacity:.74">${s.folio ? `#${esc(s.folio)} · ` : ''}${esc(s.metodo || 'Pago')} · ${s.at ? esc(relTime(s.at)) : esc(s.fecha || '')}</div>
+        </div>
+        <strong class="income-text">${fmtMoney(s.totalCentavos || 0, 'DOP')}</strong>
+      </div>`;
     sectionHtml = `
       <div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('🖥️', 17)} Terminales POS conectadas</h3>
-          <span class="v3526-tag ${caja.onlineDevices > 0 ? 'ok' : ''}">${Number(caja.onlineDevices || 0) === 1 ? '1 activa' : `${Number(caja.onlineDevices || 0)} activas`}</span>
-        </div>
-        ${devs.length ? devs.map((d) => `
-          <div class="v3526-list-row">
-            <div>
-              <b>${ae(d.online ? '🟢' : '⚪', 13)} ${esc(d.name)}</b>
-              <div style="font-size:11px;opacity:.75">${d.version ? `v${esc(d.version)} · ` : ''}Último latido: ${d.lastSeenAt ? esc(relEn(d.lastSeenAt)) : 'Sin señal reciente'}</div>
-            </div>
-            <span class="v3526-tag ${d.online ? 'ok' : ''}">${d.online ? 'Online <10m' : esc(d.status || 'Inactiva')}</span>
-          </div>
-        `).join('') : '<p class="soft-note">No hay terminales registradas aún para esta sucursal.</p>'}
-        ${caja.lastAppliedEventAt ? `<div class="soft-note" style="margin-top:8px">Último evento sincronizado hacia Caja POS: <b>${esc(relEn(caja.lastAppliedEventAt))}</b></div>` : ''}
-      </div>
-
-      <div class="v3526-card">
-        <div class="v3526-card-head">
-          <h3>${ae('🧾', 17)} Turno actual y últimos cierres</h3>
+          <h3>${ae('🖥️', 17)} Turno actual</h3>
           <span class="v3526-tag">${Number(caja.salesTodayCount || 0)} ventas hoy</span>
         </div>
+        <div class="info-line"><span>Ventas de hoy</span><strong>${fmtMoney(ventaNetaHoy(caja), 'DOP')}</strong></div>
         ${caja.activeShift ? `
           <div class="v3526-list-row">
             <div>
@@ -1865,150 +1895,142 @@ function renderCajaCrmHost() {
             <strong class="income-text">${fmtMoney(caja.activeShift.grossSalesCentavos || 0, 'DOP')}</strong>
           </div>
         ` : '<div class="soft-note">Ningún turno abierto ahora.</div>'}
-        ${closings.length ? closings.slice(0, 4).map((cl) => `
-          <div class="v3526-list-row">
-            <div>
-              <b>${esc(cl.cajaNombre || 'Cierre POS')}</b>
-              <div style="font-size:11px;opacity:.72">Cerrado ${esc(relEn(cl.closedAt))} · ${Number(cl.saleCount || 0)} ventas</div>
-            </div>
-            <div style="text-align:right">
-              <strong>${fmtMoney(cl.efectivoAEntregarCentavos || cl.grossSalesCentavos || 0, 'DOP')}</strong>
-              <div style="font-size:10px;opacity:.7">Efectivo cierre</div>
-            </div>
-          </div>
-        `).join('') : ''}
       </div>
-
-      <div class="v3526-card">
-        <div class="v3526-card-head">
-          <h3>${ae('🛍️', 17)} Ventas recientes de Caja</h3>
-          <strong>${fmtMoney(ventaNetaHoy(caja), 'DOP')} hoy</strong>
-        </div>
-        ${sales.length ? sales.map((s) => `
-          <div class="v3526-list-row">
-            <div style="min-width:0;flex:1">
-              <b>${esc(s.cliente || 'Consumidor Final')}</b>
-              <div style="font-size:11px;opacity:.74">${s.folio ? `#${esc(s.folio)} · ` : ''}${esc(s.origen || 'POS')} · ${esc(s.metodo || 'Pago')} · ${s.at ? esc(relTime(s.at)) : esc(s.fecha || '')}</div>
-            </div>
-            <strong class="income-text">${fmtMoney(s.totalCentavos || 0, 'DOP')}</strong>
-          </div>
-        `).join('') : '<p class="soft-note">Sin ventas recientes registradas en este corte.</p>'}
-      </div>
+      ${sales.length ? `<div class="v3526-card">
+        <div class="v3526-card-head"><h3>${ae('🛍️', 17)} Ventas recientes de Caja</h3></div>
+        ${conResto('caja-ventas', sales, 3, venta)}
+      </div>` : ''}
+      ${closings.length ? `<div class="v3526-card">
+        <div class="v3526-card-head"><h3>${ae('🧾', 17)} Últimos cierres</h3></div>
+        ${conResto('caja-cierres', closings, 1, cierre)}
+      </div>` : ''}
+      <div class="v3526-card">${plegarBuzon('caja-equipos', `Cajas conectadas · ${Number(caja.onlineDevices || 0)}`, equipos)}</div>
     `;
   } else if (sub === 'crm') {
     const convs = crm?.recentConversations || [];
     const quotes = crm?.recentQuotes || [];
+    const pideAtencion = (c) => c.unreadCount > 0 || c.handoff;
+    const chat = (c) => `
+      <div class="v3526-list-row">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <b>${esc(c.name)}</b>
+            ${c.unreadCount > 0 ? `<span class="v3526-tag warn">${c.unreadCount === 1 ? '1 nuevo' : `${c.unreadCount} nuevos`}</span>` : ''}
+            ${c.handoff ? `<span class="v3526-tag danger">Atender</span>` : ''}
+          </div>
+          <div style="font-size:12px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.preview || c.phone || 'Conversación')}</div>
+        </div>
+        <div style="font-size:11px;opacity:.7;flex-shrink:0">${esc(relTime(c.lastMessageAt))}</div>
+      </div>`;
+    const cotizacion = (q) => `
+      <div class="v3526-list-row">
+        <div style="min-width:0;flex:1">
+          <b>${esc(q.cliente || 'Cliente')} · ${esc(q.folio || 'COT')}</b>
+          <div style="font-size:11px;opacity:.74">${esc(q.titulo || 'Cotización')} · ${esc(q.creada ? verFecha(String(q.creada).slice(0, 10)) : '')}</div>
+          <span class="v3526-tag ${q.estado === 'aprobada' || q.estado === 'en_caja' ? 'ok' : ''}" style="margin-top:4px">${esc(q.estado)}</span>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-weight:750">${fmtMoney(q.totalCentavos || 0, 'DOP')}</div>
+          ${q.estado === 'enviada' ? `<div class="v3526-btn-row" style="margin-top:5px;justify-content:flex-end"><button type="button" class="secondary-btn compact" data-eco-quote-approve="${esc(q.id)}" ${lockedAttr()}>${ae('✅', 12)} Aprobar</button></div>` : ''}
+        </div>
+      </div>`;
+    // La lista con lo que espera respuesta a la vista; lo demás, plegado.
+    const lista = (id, titulo, filas, urge, fila) => {
+      const ya = filas.filter(urge), otras = filas.filter((x) => !urge(x));
+      return ya.map(fila).join('') + (otras.length ? plegarBuzon(id, `${titulo} · ${otras.length}`, otras.map(fila).join('')) : '');
+    };
     sectionHtml = `
       <div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('📱', 17)} Línea WhatsApp CRM (${esc(snap.branchDisplayName || 'Sucursal')})</h3>
+          <h3>${ae('📱', 17)} WhatsApp de ${esc(snap.branchDisplayName || 'la sucursal')}</h3>
           <span class="v3526-tag ${bridge.online ? 'ok' : 'warn'}">${bridge.online ? 'Conectada' : esc(bridge.status || 'En espera')}</span>
         </div>
-        <div class="info-line"><span>Número vinculado</span><strong>${esc(bridge.connectedPhone || 'No configurado')}</strong></div>
-        <div class="info-line"><span>Asistente automático</span><strong>${bridge.botEnabled ? 'Activo' : 'Manual'}</strong></div>
-        <div class="info-line"><span>Conversaciones activas / sin leer</span><strong>${Number(crm?.conversationsTotal || 0)} · ${Number(crm?.unreadConversations || 0)} sin leer</strong></div>
         <div class="v3526-btn-row">
-          <a class="primary-btn compact" href="${esc(crmHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ae('💬', 13)} Responder en CRM completo</a>
+          <a class="primary-btn compact" href="${esc(crmHref)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ae('💬', 13)} Responder en el CRM</a>
         </div>
+        ${plegarBuzon('crm-linea', 'Datos de la línea', `
+          <div class="info-line"><span>Número vinculado</span><strong>${esc(bridge.connectedPhone || 'No configurado')}</strong></div>
+          <div class="info-line"><span>Asistente automático</span><strong>${bridge.botEnabled ? 'Activo' : 'Manual'}</strong></div>
+          <div class="info-line"><span>Conversaciones activas / sin leer</span><strong>${Number(crm?.conversationsTotal || 0)} · ${Number(crm?.unreadConversations || 0)} sin leer</strong></div>`)}
       </div>
-
-      <div class="v3526-card">
+      ${lockedNote()}
+      ${convs.length ? `<div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('🧾', 17)} Cotizaciones recientes</h3>
-          <span class="v3526-tag">${Number(crm?.quotesPending || 0)} pendientes</span>
-        </div>
-        ${lockedNote()}
-        ${quotes.length ? quotes.map((q) => `
-          <div class="v3526-list-row">
-            <div style="min-width:0;flex:1">
-              <b>${esc(q.cliente || 'Cliente')} · ${esc(q.folio || 'COT')}</b>
-              <div style="font-size:11px;opacity:.74">${esc(q.titulo || 'Cotización')} · ${esc(q.creada ? String(q.creada).slice(0, 10) : '')}</div>
-              <span class="v3526-tag ${q.estado === 'aprobada' || q.estado === 'en_caja' ? 'ok' : ''}" style="margin-top:4px">${esc(q.estado)}</span>
-            </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-weight:750">${fmtMoney(q.totalCentavos || 0, 'DOP')}</div>
-              ${q.estado === 'enviada' ? `<div class="v3526-btn-row" style="margin-top:5px;justify-content:flex-end"><button type="button" class="primary-btn compact" data-eco-quote-approve="${esc(q.id)}" ${lockedAttr()}>${ae('✅', 12)} Aprobar</button></div>` : ''}
-            </div>
-          </div>
-        `).join('') : '<p class="soft-note">No hay cotizaciones registradas en esta sucursal.</p>'}
-      </div>
-
-      <div class="v3526-card">
-        <div class="v3526-card-head">
-          <h3>${ae('💬', 17)} Últimos chats del CRM</h3>
+          <h3>${ae('💬', 17)} Chats</h3>
           <span class="v3526-tag ${Number(crm?.handoffPending || 0) > 0 ? 'warn' : ''}">${Number(crm?.handoffPending || 0)} atención</span>
         </div>
-        ${convs.length ? convs.map((c) => `
-          <div class="v3526-list-row">
-            <div style="min-width:0;flex:1">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <b>${esc(c.name)}</b>
-                ${c.unreadCount > 0 ? `<span class="v3526-tag warn">${c.unreadCount === 1 ? '1 nuevo' : `${c.unreadCount} nuevos`}</span>` : ''}
-                ${c.handoff ? `<span class="v3526-tag danger">Atender</span>` : ''}
-              </div>
-              <div style="font-size:12px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.preview || c.phone || 'Conversación')}</div>
-            </div>
-            <div style="font-size:11px;opacity:.7;flex-shrink:0">${esc(relTime(c.lastMessageAt))}</div>
-          </div>
-        `).join('') : '<p class="soft-note">Sin conversaciones recientes para esta sucursal.</p>'}
-      </div>
+        ${lista('crm-chats', 'Otros chats', convs, pideAtencion, chat)}
+      </div>` : ''}
+      ${quotes.length ? `<div class="v3526-card">
+        <div class="v3526-card-head">
+          <h3>${ae('🧾', 17)} Cotizaciones</h3>
+          <span class="v3526-tag">${Number(crm?.quotesPending || 0)} pendientes</span>
+        </div>
+        ${lista('crm-cotizaciones', 'Otras cotizaciones', quotes, (q) => q.estado === 'enviada', cotizacion)}
+      </div>` : ''}
     `;
   } else {
     const q = String(uiState.clientSearch || '').trim().toLocaleLowerCase('es');
     const clients = (crm?.recentClients || []).filter((c) => !q || `${c.nombre} ${c.telefono}`.toLocaleLowerCase('es').includes(q));
-    const tasks = crm?.pendingTasks || [];
+    const tasks = [...(crm?.pendingTasks || [])].sort((a, b) => Number(Boolean(b.vencida)) - Number(Boolean(a.vencida)));
     const todayStr = new Date().toISOString().slice(0, 10);
+    const cliente = (cl) => `
+      <div class="v3526-list-row">
+        <div style="min-width:0;flex:1">
+          <b>${esc(cl.nombre)}</b>
+          <div style="font-size:11px;opacity:.74">${esc(cl.telefono || 'Sin teléfono')}${cl.diasCredito ? ` · Crédito ${cl.diasCredito}d` : ''}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div class="${cl.saldoCentavos > 0 ? 'expense-text' : ''}" style="font-weight:750">${cl.saldoCentavos > 0 ? `Debe ${fmtMoney(cl.saldoCentavos, 'DOP')}` : 'Al día'}</div>
+          <button type="button" class="secondary-btn compact" style="margin-top:4px" data-eco-client="${esc(cl.id)}" data-eco-client-name="${esc(cl.nombre)}" ${lockedAttr()}>Ver compras</button>
+        </div>
+      </div>`;
+    const tarea = (t) => `
+      <div class="v3526-list-row">
+        <div style="min-width:0;flex:1">
+          <b>${esc(t.titulo)}</b>
+          <div style="font-size:11px;opacity:.74">${esc(t.empleadoNombre || 'Equipo')} · ${esc(t.fechaLimite ? verFecha(t.fechaLimite) : 'Sin fecha')}${t.horaLimite ? ` ${esc(t.horaLimite)}` : ''}${t.vencida ? ' · Vencida' : ''}</div>
+        </div>
+        <button type="button" class="secondary-btn compact" data-eco-task-done="${esc(t.id)}" ${lockedAttr()}>${ae('✔️', 12)} Listo</button>
+      </div>`;
+    const deben = q ? clients : clients.filter((c) => c.saldoCentavos > 0);
+    const alDia = q ? [] : clients.filter((c) => !(c.saldoCentavos > 0));
+    const vencidas = tasks.filter((t) => t.vencida).length;
     sectionHtml = `
+      ${lockedNote()}
       <div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('👥', 17)} Clientes de Caja y Saldos</h3>
+          <h3>${ae('👥', 17)} Clientes de Caja</h3>
           <span class="v3526-tag">${Number(crm?.clientsCount || 0)} total</span>
         </div>
-        ${lockedNote()}
         <input type="search" class="field-control" id="v3526ClientSearchInput" value="${esc(uiState.clientSearch || '')}" placeholder="Buscar cliente o teléfono..." autocomplete="off" style="margin-bottom:8px">
-        ${clients.length ? clients.map((cl) => `
-          <div class="v3526-list-row">
-            <div style="min-width:0;flex:1">
-              <b>${esc(cl.nombre)}</b>
-              <div style="font-size:11px;opacity:.74">${esc(cl.telefono || 'Sin teléfono')}${cl.diasCredito ? ` · Crédito ${cl.diasCredito}d` : ''}</div>
-            </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div class="${cl.saldoCentavos > 0 ? 'expense-text' : ''}" style="font-weight:750">${cl.saldoCentavos > 0 ? `Debe ${fmtMoney(cl.saldoCentavos, 'DOP')}` : 'Al día'}</div>
-              <button type="button" class="secondary-btn compact" style="margin-top:4px" data-eco-client="${esc(cl.id)}" data-eco-client-name="${esc(cl.nombre)}" ${lockedAttr()}>Ver compras</button>
-            </div>
-          </div>
-        `).join('') : '<p class="soft-note">Sin coincidencias en clientes recientes de esta sucursal.</p>'}
+        ${deben.map(cliente).join('')}
+        ${alDia.length ? plegarBuzon('cli-aldia', `Al día · ${alDia.length}`, alDia.map(cliente).join('')) : ''}
+        ${clients.length ? '' : '<p class="soft-note">Sin coincidencias en los clientes recientes.</p>'}
       </div>
-
       <div class="v3526-card">
         <div class="v3526-card-head">
-          <h3>${ae('✅', 17)} Tareas del equipo (${esc(snap.branchDisplayName || 'Sucursal')})</h3>
+          <h3>${ae('✅', 17)} Tareas del equipo</h3>
           <span class="v3526-tag ${Number(crm?.tasksOverdue || 0) > 0 ? 'warn' : ''}">${Number(crm?.tasksPending || 0)} pend.</span>
         </div>
-        <form id="v3526NewTaskForm" style="display:grid;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
-          <input type="text" class="field-control" name="task-title" placeholder="Nueva tarea rápida para el equipo..." maxlength="140" required>
-          <div class="filter-grid filter-grid-dates">
-            <input type="date" class="field-control" name="task-date" value="${esc(todayStr)}" aria-label="Fecha límite">
-            <button type="submit" class="primary-btn compact" ${lockedAttr()}>${ae('➕', 13)} Crear tarea</button>
-          </div>
-        </form>
-        ${tasks.length ? tasks.map((t) => `
-          <div class="v3526-list-row">
-            <div style="min-width:0;flex:1">
-              <b>${esc(t.titulo)}</b>
-              <div style="font-size:11px;opacity:.74">${esc(t.empleadoNombre || 'Equipo')} · ${esc(t.fechaLimite || 'Sin fecha')}${t.horaLimite ? ` ${esc(t.horaLimite)}` : ''}${t.vencida ? ' · Vencida' : ''}</div>
+        ${tasks.length ? conResto('cli-tareas', tasks, Math.max(3, vencidas), tarea) : '<p class="soft-note">No hay tareas pendientes.</p>'}
+        ${plegarBuzon('cli-nueva', 'Nueva tarea', `
+          <form id="v3526NewTaskForm" style="display:grid;gap:8px">
+            <input type="text" class="field-control" name="task-title" placeholder="Qué hay que hacer" maxlength="140" required>
+            <div class="filter-grid filter-grid-dates">
+              <input type="date" class="field-control" name="task-date" value="${esc(todayStr)}" aria-label="Fecha límite">
+              <button type="submit" class="primary-btn compact" ${lockedAttr()}>${ae('➕', 13)} Crear tarea</button>
             </div>
-            <button type="button" class="secondary-btn compact" data-eco-task-done="${esc(t.id)}" ${lockedAttr()}>${ae('✔️', 12)} Listo</button>
-          </div>
-        `).join('') : '<p class="soft-note">No hay tareas pendientes en esta sucursal.</p>'}
+          </form>`)}
       </div>
     `;
   }
 
   host.innerHTML = `
-    <div class="v3526-seg-tabs v3526-eco-tabs" role="tablist" aria-label="Vistas de Base de datos, Caja y CRM">
+    <div class="v3526-seg-tabs v3526-eco-tabs" role="tablist" aria-label="Vistas de Caja y CRM">
       ${subTabs.map(([id, em, label]) => `<button type="button" class="chip ${sub === id ? 'is-active' : ''}" data-eco-tab="${id}">${ae(em, 13)} ${label}</button>`).join('')}
     </div>
+    ${!dbInfo.connected || uiState.ecosystemError ? `<div class="notice warning" role="status">Sin conexión. Los datos pueden estar atrasados.<button type="button" class="secondary-btn full" data-eco-action="refresh">Actualizar ahora</button></div>` : ''}
     ${sectionHtml}
   `;
 
@@ -2049,7 +2071,7 @@ function renderCajaCrmHost() {
         const qItem = uiState.ecosystem?.crm?.recentQuotes?.find((x) => x.id === id);
         if (qItem) qItem.estado = 'aprobada';
         renderCajaCrmHost();
-        showToast('Cotización aprobada en simulación Demo.', false, '✅');
+        showToast('Cotización aprobada en la demostración.', false, '✅');
         return;
       }
       try {
@@ -2069,7 +2091,7 @@ function renderCajaCrmHost() {
           uiState.ecosystem.crm.tasksPending = uiState.ecosystem.crm.pendingTasks.length;
         }
         renderCajaCrmHost();
-        showToast('Tarea completada en simulación Demo.', false, '✔️');
+        showToast('Tarea completada en la demostración.', false, '✔️');
         return;
       }
       try {
@@ -2096,7 +2118,7 @@ function renderCajaCrmHost() {
       });
       if (uiState.ecosystem?.crm) uiState.ecosystem.crm.tasksPending = uiState.ecosystem.crm.pendingTasks.length;
       renderCajaCrmHost();
-      showToast('Tarea creada en simulación Demo.', false, '✅');
+      showToast('Tarea creada en la demostración.', false, '✅');
       return;
     }
     try {
@@ -2136,7 +2158,6 @@ function renderSettingsHost() {
   if (!host) return;
 
   const snap = appSnapshot();
-  const isDark = snap.state?.theme === 'dark';
   const isDemoFx = uiState.mode === 'demo';
   const banks = uiState.data?.fx?.banks || (isDemoFx ? DEFAULT_BANKS : []);
   const fxConfirmedToday = Boolean(uiState.data?.fx?.confirmedToday ?? banks.some((b) => b.confirmedToday));
@@ -2144,55 +2165,46 @@ function renderSettingsHost() {
   const cardLinks = Object.values(uiState.data?.cardLinks || {});
   const isIosBrowser = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone;
 
+  const botonAlertas = `<button type="button" class="${uiState.pushSubscribed ? 'secondary-btn' : 'primary-btn'} compact" id="v3526PushEnableBtn" ${uiState.pushBusy ? 'disabled' : ''} ${lockedAttr()}>${ae(uiState.pushSubscribed ? '🔄' : '🔔', 14)} ${uiState.pushSubscribed ? 'Renovar alertas' : 'Activar alertas'}</button>`;
+  const botonProbar = `<button type="button" class="secondary-btn compact" id="v3526PushTestBtn" ${uiState.pushBusy ? 'disabled' : ''} ${lockedAttr()}>${ae('🧪', 14)} Probar alerta</button>`;
+  // La tasa que usa la app cuando la cuenta no es de un banco (la misma de getActiveBankRate).
+  const enUso = getActiveBankRate('');
+
   host.innerHTML = `
     <div class="v3526-card">
+      ${uiState.pushSubscribed ? `${lockedNote()}${plegarBuzon('aj-push', 'Alertas en iPhone: activas', `<div class="v3526-btn-row">${botonAlertas}${botonProbar}</div>`)}` : `
       <div class="v3526-card-head">
-        <h3>Apariencia</h3>
-        <button type="button" class="secondary-btn compact" id="v3526ThemeQuickBtn">${isDark ? 'Cambiar a claro' : 'Cambiar a oscuro'}</button>
+        <h3>${ae('🔔', 17)} Alertas en iPhone</h3>
+        <span class="v3526-tag warn">Sin activar</span>
       </div>
-      <p class="soft-note">Oscuro por defecto; claro en crema. La identidad visual es una sola.</p>
-    </div>
-
-    <div class="v3526-card">
-      <div class="v3526-card-head">
-        <h3>${ae('🔔', 17)} Alertas Push en iPhone</h3>
-        <span class="v3526-tag ${uiState.pushSubscribed ? 'ok' : 'warn'}">${uiState.pushSubscribed ? 'Activas' : 'Pendiente'}</span>
-      </div>
-      ${isIosBrowser ? '<div class="notice warning" style="margin-bottom:8px">En iPhone, toca <b>Compartir → Añadir a pantalla de inicio</b> y abre la app desde el ícono para activar avisos nativos.</div>' : ''}
-      <p class="soft-note" style="margin:0 0 8px">Reciba avisos de cortes TPV, consumos en USD, Códigos Cash y transferencias sin WhatsApp.</p>
+      ${isIosBrowser ? '<div class="notice warning" style="margin-bottom:8px">En iPhone, toque <b>Compartir → Añadir a pantalla de inicio</b> y abra la app desde el ícono.</div>' : ''}
+      <p class="soft-note" style="margin:0 0 8px">Avisos en su teléfono, sin WhatsApp.</p>
       ${lockedNote()}
-      <div class="v3526-btn-row">
-        <button type="button" class="primary-btn compact" id="v3526PushEnableBtn" ${uiState.pushBusy ? 'disabled' : ''} ${lockedAttr()}>${ae(uiState.pushSubscribed ? '🔄' : '🔔', 14)} ${uiState.pushSubscribed ? 'Renovar Push' : 'Activar alertas'}</button>
-        <button type="button" class="secondary-btn compact" id="v3526PushTestBtn" ${uiState.pushBusy ? 'disabled' : ''} ${lockedAttr()}>${ae('🧪', 14)} Probar alerta</button>
-      </div>
+      <div class="v3526-btn-row">${botonAlertas}</div>
+      ${plegarBuzon('aj-push', 'Más opciones', botonProbar)}`}
     </div>
 
     <div class="v3526-card">
       <div class="v3526-card-head">
-        <h3>${ae('💱', 17)} Tasas USD del Día</h3>
+        <h3>${ae('💱', 17)} Tasa del dólar</h3>
         <span class="v3526-tag ${banks.length && fxConfirmedToday ? 'ok' : 'warn'}">${!banks.length ? 'Sin tasas guardadas' : (fxConfirmedToday ? `Confirmado ${esc(verFecha(fxDate))}` : 'Sin confirmar hoy')}</span>
       </div>
-      <p class="soft-note" style="margin:0 0 8px">${isDemoFx ? 'Tasas ficticias de demostración.' : 'Tasas guardadas en el servidor. Si falta una, no se calcula el equivalente en pesos: confírmala en la página del banco.'}</p>
-      <div>
-        ${banks.map((b) => `
+      ${enUso.rateSell > 0 ? `<div class="info-line"><span>${esc(enUso.label)}</span><strong>RD$${Number(enUso.rateSell).toFixed(2)}</strong></div>` : ''}
+      <p class="soft-note" style="margin:0 0 8px">${isDemoFx ? 'Tasas ficticias de demostración.' : banks.length ? 'Una cuenta de un banco usa la tasa de ese banco.' : 'Sin tasa no se calcula el equivalente en pesos. Confírmela en la página del banco.'}</p>
+      ${banks.length ? plegarBuzon('aj-tasas', 'Ver las demás', banks.map((b) => `
           <div class="v3526-list-row" style="padding:7px 0">
-            <div>
-              <div style="font-size:12px;font-weight:700">${ae('🏦', 14)} ${esc(b.label)}</div>
-              <div style="font-size:11px;opacity:.7">${esc(String(b.bankUrl || getBankUrl(b.key)).replace(/^https?:\/\//, '').replace(/\/$/, ''))}</div>
-            </div>
+            <div style="font-size:12px;font-weight:700">${ae('🏦', 14)} ${esc(b.label)}</div>
             <div style="text-align:right;font-variant-numeric:tabular-nums">
               <div style="font-size:13px;font-weight:750">Venta RD$${Number(b.rateSell).toFixed(2)}</div>
               ${b.usdCompra ? `<div style="font-size:11px;opacity:.7">Compra RD$${Number(b.usdCompra).toFixed(2)}</div>` : ''}
             </div>
           </div>
-        `).join('')}
-      </div>
+        `).join('')) : ''}
       <div class="v3526-btn-row">
         <button type="button" class="secondary-btn compact" id="v3526FxRefreshBtn">${ae('🔄', 13)} Volver a consultar tasas</button>
       </div>
-      ${cardLinks.length ? `
-        <div style="margin-top:12px">
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px">${ae('⚡', 14)} Auto-débito digital por tarjeta vinculada</div>
+      ${cardLinks.length ? plegarBuzon('aj-debito', 'Débito automático por tarjeta', `
+        <div>
           ${lockedNote()}
           ${cardLinks.map((cl) => `
             <div class="v3526-list-row" style="align-items:center">
@@ -2204,18 +2216,15 @@ function renderSettingsHost() {
             </div>
           `).join('')}
         </div>
-      ` : ''}
+      `) : ''}
     </div>
   `;
 
-  host.querySelector('#v3526ThemeQuickBtn').onclick = () => {
-    window.DcarelaFinanzasActions?.setTheme?.(isDark ? 'light' : 'dark');
-  };
   host.querySelector('#v3526FxRefreshBtn').onclick = async () => {
     await loadInbox(true);
     if (uiState.error) showToast('No se pudieron consultar las tasas.', true, '⚠️');
-    else if (!uiState.data?.fx?.banks?.length) showToast('El servidor no tiene tasas guardadas.', true, '⚠️');
-    else showToast(uiState.mode === 'demo' ? 'Tasas de ejemplo recargadas.' : 'Tasas consultadas en el servidor.', false, '💱');
+    else if (!uiState.data?.fx?.banks?.length) showToast('No hay tasas guardadas.', true, '⚠️');
+    else showToast(uiState.mode === 'demo' ? 'Tasas de ejemplo recargadas.' : 'Tasas consultadas.', false, '💱');
     renderSettingsHost();
   };
   host.querySelector('#v3526PushEnableBtn').onclick = () => handleEnablePush();
@@ -2262,10 +2271,10 @@ function recentCutsHtml(data) {
   if (!recentCuts.length) return '';
   return `
       <h3 style="margin:22px 0 8px">Cierres registrados por Caja</h3>
-      <p class="soft-note" style="margin:0 0 12px">Historial sincronizado. Estos cierres no se vuelven a confirmar ni a sumar desde aquí.</p>
+      <p class="soft-note" style="margin:0 0 12px">Historial. Estos cierres no se vuelven a confirmar ni a sumar desde aquí.</p>
       ${recentCuts.map((cut) => `<div class="v3526-list-row">
         <div><b>${esc(verFecha(formatCutDate(cut.closed_at || '')))} · ${esc(cut.branch_name || 'Caja')}</b>
-          <div style="font-size:12px;opacity:.75">${esc(verHora(formatCutTime12h(cut.closed_at || '')))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin acuse de nube'}</div></div>
+          <div style="font-size:12px;opacity:.75">${esc(verHora(formatCutTime12h(cut.closed_at || '')))} · ${cut.received_at_cloud ? 'Recibido del POS' : 'Sin confirmar en la nube'}</div></div>
         <div style="text-align:right"><strong>${fmtMoney(cut.counted_centavos, 'DOP')}</strong>
           <div class="${cut.difference_centavos ? 'expense-text' : 'income-text'}" style="font-size:12px">Dif. ${fmtMoney(cut.difference_centavos, 'DOP')}</div></div>
       </div>`).join('')}`;
@@ -2357,17 +2366,27 @@ function renderModalRoot() {
   const showCutFiles = uiState.mode==='live' && snap.state?.cutFiles===true;
 
   if (type === 'alerts-hub') {
-    titleText = 'Centro de avisos financieros';
-    titleHtml = `${ae('🔔', 18)} <span>Centro de avisos financieros</span>`;
+    titleText = 'Avisos';
+    titleHtml = `${ae('🔔', 18)} <span>Avisos</span>`;
     const c = data.counts || {};
     bodyHtml = `${uiState.error ? `<div class="notice" role="alert">No se pudieron actualizar los avisos: ${esc(uiState.error)}</div>` : ''}
-      <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Cortes TPV y Caja</b><div style="font-size:12px;opacity:.75">${inboxFromCopy ? 'Datos de la copia' : `${c.cuts || 0} pendientes`} · ${data.recentCuts?.length || 0} cierres sincronizados</div></div><button type="button" class="primary-btn" data-jump-modal="cuts">Ver cortes</button></div>
-      <div class="v3526-list-row"><div><b>${ae('📑', 14)} Por revisar: facturas y cortes</b><div style="font-size:12px;opacity:.75">Lista de solo lectura; no registra nada</div></div><button type="button" class="secondary-btn" data-jump-modal="review">Ver lista</button></div>
-      <div class="v3526-list-row"><div><b>${ae('🧾', 14)} Subir factura</b><div style="font-size:12px;opacity:.75">Foto o PDF, a la carpeta del mes</div></div><button type="button" class="secondary-btn" data-jump-modal="subir-factura">Subir</button></div>
-      <div class="v3526-list-row"><div><b>${ae('💳', 14)} Consumos y compras USD</b><div style="font-size:12px;opacity:.75">Tasa web del banco vinculado + auto-débito</div></div><button type="button" class="primary-btn" data-jump-modal="consumptions">${c.consumptions || 0} revisar</button></div>
-      <div class="v3526-list-row"><div><b>${ae('⏰', 14)} Alertas de pagos</b><div style="font-size:12px;opacity:.75">Vencimientos de hoy y próximos</div></div><button type="button" class="primary-btn" data-jump-modal="alerts">${c.paymentAlerts || 0} ver</button></div>
-      <div class="v3526-list-row"><div><b>${ae('✉️', 14)} Correos y Códigos Cash</b><div style="font-size:12px;opacity:.75">Transferencias y retiros detectados</div></div><button type="button" class="secondary-btn" data-jump-route="mail">${c.mailAttention || 0} abrir</button></div>
-      <div class="v3526-list-row"><div><b>${ae('📑', 14)} Libros Fiscales y Hermes</b><div style="font-size:12px;opacity:.75">Compras 606 y Ventas 607</div></div><button type="button" class="secondary-btn" data-jump-route="books">${c.fiscalReview || 0} abrir</button></div>
+${(() => {
+      // Solo lo que tiene algo pendiente queda a la vista; el resto sigue a un toque.
+      const fila = (hay, icono, titulo, detalle, destino, n, verbo = 'Ver') => [hay, `<div class="v3526-list-row"><div><b>${ae(icono, 14)} ${titulo}</b>${detalle ? `<div style="font-size:12px;opacity:.75">${detalle}</div>` : ''}</div><button type="button" class="secondary-btn" ${destino}>${n > 0 ? `Ver · ${n}` : verbo}</button></div>`];
+      const filas = [
+        fila(c.cuts > 0 || inboxFromCopy, '🧾', 'Cortes de Caja', inboxFromCopy ? 'Datos de la copia' : '', 'data-jump-modal="cuts"', inboxFromCopy ? 0 : c.cuts),
+        fila(Boolean(reviewCardText(data, { fromCopy: inboxFromCopy })), '📑', 'Por revisar: facturas y cortes', 'Solo lectura; no registra nada', 'data-jump-modal="review"', data.invoiceCapturesTotal ?? data.invoiceCaptures?.length ?? 0),
+        fila(false, '🧾', 'Subir factura', 'Foto o PDF, a la carpeta del mes', 'data-jump-modal="subir-factura"', 0, 'Subir'),
+        fila(c.consumptions > 0, '💳', 'Consumos y compras USD', '', 'data-jump-modal="consumptions"', c.consumptions),
+        fila(c.paymentAlerts > 0, '⏰', 'Alertas de pagos', 'Vencimientos de hoy y próximos', 'data-jump-modal="alerts"', c.paymentAlerts),
+        fila(c.mailAttention > 0, '✉️', 'Correos y Códigos Cash', 'Transferencias y retiros', 'data-jump-route="mail"', c.mailAttention),
+        fila(c.fiscalReview > 0, '📑', 'Libros fiscales', 'Compras 606 y ventas 607', 'data-jump-route="books"', c.fiscalReview),
+      ];
+      const pendientes = filas.filter(([hay]) => hay).map(([, h], i) => i ? h : h.replace('secondary-btn', 'primary-btn')).join('');
+      const quietas = filas.filter(([hay]) => !hay).map(([, h]) => h).join('');
+      const nada = pendientes || uiState.error || inboxFromCopy ? '' : `<p class="soft-note">${uiState.data || uiState.mode === 'demo' ? 'No tiene avisos pendientes.' : 'Todavía no se han cargado los avisos.'}</p>`;
+      return nada + pendientes + (quietas ? plegarBuzon('campana', 'Más opciones', quietas) : '');
+    })()}
     `;
   } else if (type === 'review') {
     titleText = 'Por revisar';
@@ -2396,8 +2415,8 @@ function renderModalRoot() {
       ${renderPendingCutsHtml(uiState.data, { esc, money: fmtMoney, fromCopy: inboxFromCopy, allowPosReview: canReviewPos, showCutFiles, ...(snap.enCola && inboxFromCopy ? { enEspera: snap.cortesEnEspera } : {}) })}
       ${financeTotalsHtml(data.financeTotals,snap.business,{esc,money:fmtMoney})}${reviewedCutsHtml(data,showCutFiles)}${recentCutsHtml(data)}`;
   } else if (type === 'cuts') {
-    titleText = 'Confirmación de Cortes';
-    titleHtml = `${ae('🧾', 18)} <span>Confirmación de Cortes</span>`;
+    titleText = 'Confirmar cortes';
+    titleHtml = `${ae('🧾', 18)} <span>Confirmar cortes</span>`;
     const pendingCuts = pendingReviewCuts(data);
     const confirmableCuts = pendingCuts.filter((cut) => canConfirmCutInUi(cut, assessCut(cut, snap.business)));
     const totalReported = totalCountedDop(pendingCuts);
@@ -2445,7 +2464,7 @@ function renderModalRoot() {
           </div>
         ` : ''}
         <div class="v3526-btn-row">
-          ${canConfirmCard ? `<button type="button" class="primary-btn" data-quick-confirm-cut="${esc(cut.id)}" data-cut-confirm-btn="${esc(cut.id)}">${esc(confirmLabel)}</button>` : ''}
+          ${canConfirmCard ? `<button type="button" class="${confirmableCuts.length > 1 ? 'secondary-btn' : 'primary-btn'}" data-quick-confirm-cut="${esc(cut.id)}" data-cut-confirm-btn="${esc(cut.id)}">${esc(confirmLabel)}</button>` : ''}
           ${review.canConfirmCustom ? `<button type="button" class="secondary-btn" data-toggle-custom-cut="${esc(cut.id)}">${custom.enabled ? 'Usar monto caja' : 'Otra cantidad'}</button>` : ''}
           <button type="button" class="secondary-btn" data-review-cut="${esc(cut.id)}">${canConfirmCard ? 'Ver detalle' : 'Revisar corte'}</button>
         </div>
@@ -2469,11 +2488,11 @@ function renderModalRoot() {
         <div class="info-line"><span>Esperado por Caja</span><strong>${formatCutAmount(cut.systemCentavos, cut.currency)}</strong></div>
         <div class="info-line"><span>${cut.kind === 'cash_cut' ? 'Efectivo contado' : 'Reportado por terminal'}</span><strong>${formatCutAmount(cut.reportedCentavos, cut.currency)}</strong></div>
         <div class="info-line"><span>Diferencia</span><strong class="${review.difference ? 'expense-text' : ''}">${review.consistent ? fmtMoney(review.difference, cut.currency) : 'Datos inconsistentes'}</strong></div>
-        ${cut.kind === 'cash_cut' ? `
+        ${cut.kind === 'cash_cut' ? plegarBuzon('corte-detalle', 'Más opciones', `
           <div class="info-line"><span>Ventas en efectivo</span><strong>${fmtMoney(cut.salesCashCentavos, cut.currency)}</strong></div>
           <div class="info-line"><span>Abonos en efectivo</span><strong>${fmtMoney(cut.depositsCashCentavos, cut.currency)}</strong></div>
           <div class="info-line"><span>Entradas / Salidas</span><strong>${fmtMoney(cut.entriesCentavos, cut.currency)} / ${fmtMoney(cut.exitsCentavos, cut.currency)}</strong></div>
-          <div class="info-line"><span>Fondo que queda en Caja Chica</span><strong>${fmtMoney(cut.pettyCashRemainingCentavos, cut.currency)}</strong></div>` : ''}
+          <div class="info-line"><span>Fondo que queda en Caja Chica</span><strong>${fmtMoney(cut.pettyCashRemainingCentavos, cut.currency)}</strong></div>`) : ''}
         ${cut.kind === 'cash_cut' ? `<div class="info-line"><span>${review.transferSupported ? 'Se suma a Efectivo al confirmar' : 'Transferencia interna'}</span><strong data-review-effective="${esc(cut.id)}" class="${review.transferSupported && effective > 0 ? 'income-text' : ''}">${review.transferSupported ? (custom.enabled && !custom.validCustom ? 'Ingresa RD$' : `${effective > 0 ? '+' : ''}${fmtMoney(effective, cut.currency)}${custom.enabled ? ' (otra cantidad)' : ''}`) : 'No configurada en esta sucursal'}</strong></div>` : ''}
         ${review.canConfirmCustom ? `
           <div class="v3526-cut-custom-box" data-review-custom-box="${esc(cut.id)}" ${custom.enabled ? '' : 'hidden'}>
@@ -2880,7 +2899,7 @@ function bindModalEvents(root, payload) {
         const res=await (enCola?snap.anotaEnCola:apiCall)({action:'pwaReviewPosCut',...(enCola?{sucursal_de_trabajo:snap.business}:{}),id:cut.id,observed_updated_at:cut.updatedAt,
           observed_expected_centavos:cut.systemCentavos,observed_counted_centavos:cut.reportedCentavos,
           acknowledge_difference:cut.differenceCentavos!==0});
-        if(!res?.ok)throw new Error('El servidor no confirmó la revisión.');
+        if(!res?.ok)throw new Error('No se confirmó la revisión.');
         if(res.queued){showToast('Revisión anotada. Queda pendiente de confirmar.');renderModalRoot();return;}
         cut.status=res.status;
         uiState.resolvedCuts.set(cut.id, {status:res.status, at:Date.now()});
@@ -3589,11 +3608,11 @@ async function handleEnablePush() {
   if (uiState.mode === 'demo') {
     uiState.pushSubscribed = true;
     renderSettingsHost();
-    showToast('Simulación: Alertas Push iPhone activadas en Demo.', false, '🔔');
+    showToast('Demostración: alertas activadas.', false, '🔔');
     return;
   }
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    showToast('Su navegador no soporta Web Push. Use Safari en iPhone instalado en Pantalla de Inicio.', true);
+    showToast('Este navegador no permite alertas. Use Safari en iPhone instalado en Pantalla de Inicio.', true);
     return;
   }
   uiState.pushBusy = true;
@@ -3615,9 +3634,9 @@ async function handleEnablePush() {
       platform: /iphone|ipad/i.test(navigator.userAgent) ? 'ios_pwa' : 'web_pwa'
     });
     uiState.pushSubscribed = true;
-    showToast('¡Alertas Push activadas para este iPhone!', false, '🔔');
+    showToast('¡Alertas activadas en este iPhone!', false, '🔔');
   } catch (err) {
-    showToast(err.message || 'No se pudo suscribir a Web Push.', true);
+    showToast(err.message || 'No se pudieron activar las alertas.', true);
   } finally {
     uiState.pushBusy = false;
     renderSettingsHost();
@@ -3627,12 +3646,12 @@ async function handleEnablePush() {
 async function handleTestPush() {
   if (blockedFromPhone()) return;
   if (uiState.mode === 'demo') {
-    showToast('Alerta Push simulada recibida.', false, '🧪');
+    showToast('Alerta de demostración recibida.', false, '🧪');
     return;
   }
   try {
     const r = await apiCall({ action: 'pwaPushTest' });
-    showToast(r?.sent > 0 ? `Push enviado a ${plural(r.sent, 'dispositivo', 'dispositivos')}.` : 'Sin suscripciones Push activas aún.', false, '🧪');
+    showToast(r?.sent > 0 ? `Alerta enviada a ${plural(r.sent, 'dispositivo', 'dispositivos')}.` : 'Todavía no hay teléfonos con alertas activas.', false, '🧪');
   } catch (err) { showToast(err.message, true); }
 }
 
@@ -3683,7 +3702,7 @@ async function ensureCategoryLinker() {
   if (window.DcarelaCategoryLinker) return;
   await new Promise((resolve) => {
     const sc = document.createElement('script');
-    sc.src = './v35-26-category-emojis.js?v=36.15';
+    sc.src = './v35-26-category-emojis.js?v=36.17';
     sc.onload = resolve;
     sc.onerror = resolve;
     document.head.appendChild(sc);

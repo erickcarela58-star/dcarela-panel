@@ -64,7 +64,7 @@ export function htmlCuadre({ nombre, moneda, saldo, limite, aFavor }, { esc, din
 <label class="field-label" for="cuadre-modo">Qué enseña el banco</label><select class="field-select" id="cuadre-modo" name="cuadre-modo">${limite > 0 ? '<option value="disponible">Disponible</option>' : ''}<option value="deuda">Deuda</option><option value="saldo_a_favor">Saldo a favor (el banco me debe)</option></select>
 <label class="option-line"><input type="checkbox" name="cuadre-afavor"><span>Solo para «Saldo a favor»: confirmo que el banco me debe ese dinero; no es una deuda</span></label>
 <label class="field-label" for="reconcile-amount">Cifra del banco (${esc(moneda)})</label><input class="field-control" id="reconcile-amount" name="reconcile-amount" placeholder="Ej. 12500.00" inputmode="decimal" autocomplete="off">
-${limite > 0 ? `<p class="soft-note">Límite ${dinero(limite, moneda)}.</p>` : '<p class="soft-note">Configure el límite en Gestión → Tarjetas para poder escribir el disponible.</p>'}
+${limite > 0 ? `<p class="soft-note">Límite ${dinero(limite, moneda)}.</p>` : '<p class="soft-note">Configure el límite en Más → Otras opciones → Tarjetas para poder escribir el disponible.</p>'}
 <div class="notice" id="cuadre-previa" role="status">Escriba la cifra para ver cómo queda la deuda.</div>
 ${s.sinCuadrar ? '<p class="soft-note">El saldo positivo se corrige sin contarlo como gasto.</p>' : `<fieldset style="border:0;margin:0;padding:0;min-width:0"><legend class="field-label">Si la deuda sube, ¿qué es la diferencia?</legend>
 ${radio('saldo', 'Solo corregir la deuda; no cuenta como gasto')}${radio('compras', 'Son compras que todavía no anoté')}</fieldset>`}
