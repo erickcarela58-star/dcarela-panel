@@ -3,7 +3,7 @@
 
 const CAMPOS = {
   estado: [], preguntas: [], reglas: [], llaves: [], descuadre: [], regla_baja: ['id'], llave_crea: ['nombre'], llave_revoca: ['id'],
-  completa_monto: ['id', 'montoCentavos', 'comercio'],
+  completa_monto: ['id', 'montoCentavos', 'comercio'], anula: ['asientoId', 'motivo'],
   responde_origen: ['id', 'respuesta', 'cuentaOrigenId', 'categoriaId', 'confirmaQueNoEsVenta', 'confirmaQueEsOtro', 'recordar'],
   tarjeta_estado: ['cuentaId', 'fechaCorte', 'fechaLimite', 'balanceCorteCentavos', 'minimoCentavos', 'disponibleCentavos'],
 };
@@ -17,6 +17,26 @@ export function cuerpo(operacion, datos = {}) {
 export function interruptor(estado, nombre) {
   const i = estado?.interruptores?.[nombre];
   return i?.encendido !== true ? 'no' : i.ensayo === true ? 'ensayo' : 'si';
+}
+// Lo que el servidor deja eliminar (finanzas-anula.cjs); si no, por qué y qué hacer.
+const VIAS_ANULABLES = ['pwaFinanceRegister', 'pwaFinancePendientes'];
+export function anulable(estado, m) {
+  const no = razon => ({ ok: false, razon });
+  if (m.estado === 'anulado') return no('Ya está anulado.');
+  if (m.origen === 'conciliacion_propietario' || String(m.tipo).startsWith('ajuste')) return no('Es un cuadre de la cuenta: no se elimina. Si el saldo está mal, haga otro cuadre.');
+  if (m.historial === true) return no('Es historial de antes de un cuadre y no movió el saldo: no se elimina desde aquí.');
+  if (/^(pos|caja)/.test(m.origen || '') || m.venta_id) return no('Lo creó la Caja: anúlelo en la Caja.');
+  if (/-(tax|fee)$/.test(m.id)) return no('Es el impuesto o la comisión de otro movimiento: elimine el movimiento principal y se quita junto con él.');
+  if (!VIAS_ANULABLES.includes(m.registrado_via)) return no('Este movimiento se anotó por otra vía y todavía no se puede eliminar desde aquí.');
+  if (!estado && m.business_id === 'plaza-artesanal') return no('En Plaza no se puede eliminar: solo se elimina en Central.');
+  if (!estado) return no('No se pudo comprobar si se puede eliminar desde el teléfono. Toque actualizar.');
+  if (interruptor(estado, 'anulaAsientos') === 'no') return no('El servidor todavía no permite eliminar desde el teléfono.');
+  return { ok: true, razon: '' };
+}
+// Avisos del banco que esperan confirmación; los que ya salen como pregunta o sin monto no se cuentan dos veces.
+export function porConfirmar(lista, preguntas = []) {
+  const ya = new Set(preguntas.map(p => p.id));
+  return (lista?.pendientes || []).filter(m => !m.falta && !ya.has(m.id)).length;
 }
 export const PROMESA = 'Se marcan pagados solos cuando llega el movimiento del banco';
 export const SIN_PROMESA = 'Vea cuáles están pagados y cuáles faltan';
@@ -148,7 +168,7 @@ export function demo(cuentas = [], hoy) {
   const banco = cuentas.find(c => c.tipo === 'banco'), tarjeta = cuentas.find(c => c.tipo === 'tarjeta_credito');
   const si = { encendido: true, ensayo: false };
   return {
-    estado: { interruptores: Object.fromEntries(['impuestoTransferencias', 'preguntaOrigen', 'iosAtajos', 'estadoTarjetaAuto', 'recurrentesAuto'].map(k => [k, si])),
+    estado: { interruptores: Object.fromEntries(['impuestoTransferencias', 'preguntaOrigen', 'iosAtajos', 'estadoTarjetaAuto', 'recurrentesAuto', 'anulaAsientos'].map(k => [k, si])),
       recurrentes: { ensayo: false, creadas: ['a', 'b'], pagadas: ['c'], canceladas: ['d'], retenidas: [{ id: 'e', motivo: 'Hay un cargo parecido sin confirmar.' }] },
       tarjetas: tarjeta ? [{ cuenta_id: tarjeta.id, fecha_corte: '2026-12-08', fecha_limite: '2027-01-02', balance_corte_centavos: 643200, minimo_centavos: 64300, estado: 'pendiente' }] : [] },
     bancos: { 'banco-demo': banco?.id },

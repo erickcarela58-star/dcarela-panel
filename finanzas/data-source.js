@@ -230,7 +230,7 @@ function scopedRows(rows, businessId, label) {
 
 export async function loadFinance(requestedBusinessId, options = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.17');
+    const {fixture} = await import('./demo-data.js?v=36.18');
     const businessId = requestedBusinessId || 'sucursal-a';
     return {...fixture(businessId), authorizedBusinesses:[
       {id:'sucursal-a',name:'Sucursal A · Demo'}, {id:'sucursal-b',name:'Sucursal B · Demo'}
@@ -359,7 +359,7 @@ export async function loadFinance(requestedBusinessId, options = {}) {
 
 export async function loadFullFinanceHistory(requestedBusinessId, { accounts = [], preferences = null, historyFrom = '2018-01-01T00:00:00.000Z' } = {}) {
   if (!isLive) {
-    const {fixture} = await import('./demo-data.js?v=36.17');
+    const {fixture} = await import('./demo-data.js?v=36.18');
     const res = fixture(requestedBusinessId || 'sucursal-a');
     return { movements: res.movements || [], sales: res.sales || [], fullHistoryLoaded: true };
   }
@@ -543,12 +543,14 @@ export async function pendientesServidor(operacion, campos = {}, businessId = 'd
 export async function autoServidor(body) {
   const api = adapter(), escribe = !['estado', 'preguntas', 'reglas', 'llaves', 'descuadre'].includes(body.operacion);
   const sinConfirmar = () => new Error(escribe ? UNCONFIRMED : 'No se pudo consultar. Intente de nuevo.');
+  // Una escritura dudosa pudo guardarse: la próxima lectura no puede salir de la caché.
+  const dudosa = () => { if (escribe) api.invalidateReadCache?.(); return sinConfirmar(); };
   let r;
   try { r = await api.assistantRequest(body); } catch (error) {
     if (error?.status >= 400 && error.status < 500 && ![408, 425, 429].includes(error.status)) throw error;
-    throw sinConfirmar();
+    throw dudosa();
   }
-  if (r?.ok !== true) throw sinConfirmar();
+  if (r?.ok !== true) throw dudosa();
   if (escribe) api.invalidateReadCache?.();
   return r;
 }

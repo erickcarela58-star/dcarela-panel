@@ -26,7 +26,7 @@
     document.body?.classList.add("is-embedded");
   }
   const THEME_KEY = "dcarela.ui.theme";
-  const APP_BUILD = "1.0.127";
+  const APP_BUILD = "1.0.128";
   const financeCore = window.DcarelaFinanceCore;
   const moneyManagerCore = window.DcarelaMoneyManagerCore;
 
@@ -6228,7 +6228,7 @@
       deuda_prestamos_centavos: obligations ? obligations.loanDebt : remote.deuda_prestamos_centavos,
       capital_prestamos_centavos: obligations ? obligations.loanCapital : remote.capital_prestamos_centavos,
     };
-    $("finCompromisosResumen").innerHTML = metric("Por pagar ahora", money(summary.compromisos_centavos || 0), `${money(obligations?.overdueDue || 0)} vencido`)
+    $("finCompromisosResumen").innerHTML = metric("Por pagar ahora", money(summary.compromisos_centavos || 0), `${money(obligations?.overdueDue || 0)} vencido${obligations ? notaTotal(obligations) : ""}`)
       + metric("Deuda de prestamos", summary.deuda_prestamos_centavos == null ? "--" : money(summary.deuda_prestamos_centavos), summary.deuda_prestamos_centavos == null ? "Saldo sin verificar" : "")
       + metric("Capital pendiente", summary.capital_prestamos_centavos == null ? "--" : money(summary.capital_prestamos_centavos), summary.capital_prestamos_centavos == null ? "Saldo sin verificar" : "")
       + metric("Tarjetas", financeCore.formatCurrencyTotals([...cardsByCurrency].map(([currency, centavos]) => ({ currency, centavos })), money), "Monedas separadas, sin conversión");
@@ -6239,6 +6239,16 @@
       }
       if (item.frecuencia === "personalizada") return `Cada ${item.intervalo_dias || "?"} dias`;
       return FIN_COMMITMENT_FREQUENCY[item.frecuencia] || item.frecuencia || "--";
+    };
+    // Mismo importe que el total de arriba; sin el núcleo queda lo que diga el servidor.
+    const celdaEsteMes = (item, due) => {
+      if (!obligations) return money(item.activo ? numero(due.monto_periodo_centavos, 0) : 0);
+      const row = obligations.rows.find(r => r.id === String(item.id) || (item.legacy_id && r.legacyId === item.legacy_id));
+      const repetido = !row && (obligations.rows || []).some(r => (r.duplicateRefs || []).some(d => d.nativeId === String(item.id) || d.id === String(item.id) || (item.legacy_id && d.legacyId === item.legacy_id)));
+      if (item.activo && repetido) return "Duplicado";
+      if (!item.activo || !row?.due || row.due > obligations.to) return money(0);
+      const importe = importePanel(row);
+      return `<span>${esc(importe.cifra)}</span>${importe.nota ? `<small>${esc(importe.nota)}</small>` : ""}`;
     };
     $("finCompromisosTabla").innerHTML = tabla(rows, item => {
       const due = dueMap.get(String(item.id)) || {};
@@ -6251,8 +6261,7 @@
       return [
         `<strong>${esc(item.nombre)}</strong><small>${esc(item.nota || "")}</small>${item.schedule_review_required ? '<small class="tag warn">Revisar proximo vencimiento tras cambiar un pago</small>' : ""}`,
         `<span>${esc(installments)}</span><small>${item.proximo_vencimiento ? `Proximo ${esc(dateOnly(item.proximo_vencimiento))}` : "Sin fecha fija"}</small>`,
-        money(item.activo ? numero(due.monto_periodo_centavos,
-          item.proximo_vencimiento && item.proximo_vencimiento <= (obligations?.to || "") ? item.monto_centavos : 0) : 0),
+        celdaEsteMes(item, due),
         item.saldo_pendiente_centavos == null ? "--" : money(item.saldo_pendiente_centavos),
         item.capital_pendiente_centavos == null ? "--" : money(item.capital_pendiente_centavos),
         `<span class="tag ${item.estado_legacy === "pago_por_verificar" ? "warn" : item.activo ? "ok" : "bad"}">${item.legacy ? esc(item.estado_legacy === "pago_por_verificar" ? "Pago por verificar" : item.estado_legacy) : item.activo ? "Activo" : "Inactivo"}</span>`,
@@ -6721,7 +6730,7 @@
     });
     const obligations = planning ? [...planning.dueNow].sort((a, b) => a.due.localeCompare(b.due)).slice(0, 4).map(item => ({
       tone: item.due < planning.from ? "danger" : "warn", title: item.name,
-      detail: `${money(item.periodAmount)} &middot; ${item.source === "planificado" ? "previsto" : "vence"} ${esc(dateOnly(item.due))}`,
+      detail: `${esc(importePanel(item).cifra)} &middot; ${item.source === "planificado" ? "previsto" : "vence"} ${esc(dateOnly(item.due))}${importePanel(item).nota ? ` &middot; ${esc(importePanel(item).nota)}` : ""}`,
     })) : (costStateCache?.obligations || []).filter(item => ["pendiente", "parcial", "vencida"].includes(item.estado)).slice(0, 4).map(item => ({
       tone: item.estado === "vencida" ? "danger" : "warn", title: item.concepto || item.acreedor || "Factura pendiente", detail: `${money(item.saldoCentavos)} &middot; vence ${esc(dateOnly(item.venceEn))}`,
     }));
@@ -7719,8 +7728,25 @@
     mount.querySelectorAll("[data-mm-card-pay]").forEach(button => button.addEventListener("click", () => abrirPagoTarjetaFin(button.dataset.mmCardPay)));
   }
 
+  // El mismo importe que la app: la cuota que toca; la deuda total va aparte.
+  function importePanel(item) {
+    const d = moneyManagerCore.obligationDueAmount(item);
+    const cifra = d.amount == null ? (d.kind === "sin_cuota" ? "Sin cuota" : "Sin verificar") : money(d.amount);
+    const nota = [d.total > 0 && d.total !== d.amount ? `Debe en total ${money(d.total)}` : "",
+      d.atrasada ? `Venció el ${dateOnly(item.due)}: puede deber más de una cuota` : ""].filter(Boolean).join(" · ");
+    return { cifra, nota };
+  }
+
+  // Lo que acompaña al total: cuántos no suman y cuáles pueden deber más de una cuota.
+  function notaTotal(obligations) {
+    const n = obligations.sinDato;
+    return [n ? `${n} ${n === 1 ? "sin cuota, no suma" : "sin cuota, no suman"}` : "",
+      ...(obligations.atrasadas || []).map(item => `${item.name}: venció el ${dateOnly(item.due)}: puede deber más de una cuota`)]
+      .filter(Boolean).map(texto => ` · ${texto}`).join("");
+  }
+
   function renderMoneyManagerObligations(obligations) {
-    $("mmObligationKpis").innerHTML = mmMetric("Por pagar ahora", money(obligations.payableNow), "Vencido + mes actual", obligations.payableNow ? "expense" : "")
+    $("mmObligationKpis").innerHTML = mmMetric("Por pagar ahora", money(obligations.payableNow), `Vencido + mes actual${notaTotal(obligations)}`, obligations.payableNow ? "expense" : "")
       + mmMetric("Vencido", money(obligations.overdueDue), `${obligations.overdue.length} pendiente(s)`, obligations.overdueDue ? "bad" : "")
       + mmMetric("Deuda de préstamos", obligations.loanDebt == null ? "--" : money(obligations.loanDebt), obligations.loanDebt == null ? "Falta verificar el saldo contractual de uno o más préstamos" : "Saldo contractual vivo")
       + mmMetric("Capital pendiente", obligations.loanCapital == null ? "--" : money(obligations.loanCapital), obligations.loanCapital == null ? "Falta verificar el capital pendiente" : "Sin ocultarse al cambiar de mes");
@@ -7731,7 +7757,8 @@
         ? `<button type="button" class="mini" data-mm-pay-commitment="${esc(item.id)}">Registrar pago</button>`
         : item.source === "factura" ? `<button type="button" class="mini" data-mm-pay-obligation="${esc(item.legacyId)}">Registrar pago</button>`
           : `<button type="button" class="mini" data-mm-generate-plan>Generar factura</button>`;
-      return [`<strong>${esc(item.name)}</strong><small>${esc(item.type || "obligación")}</small>`, esc(dateOnly(item.due) || "Sin fecha"), `<span class="tag ${overdue ? "bad" : item.source === "planificado" ? "warn" : "ok"}">${overdue ? "Vencido" : item.source === "planificado" ? "Previsto" : "Pendiente"}</span>`, money(item.periodAmount), item.outstanding == null ? "Sin verificar" : money(item.outstanding), canEdit ? action : "Solo lectura"];
+      const importe = importePanel(item);
+      return [`<strong>${esc(item.name)}</strong><small>${esc(item.type || "obligación")}${importe.nota ? ` · ${esc(importe.nota)}` : ""}</small>`, esc(dateOnly(item.due) || "Sin fecha"), `<span class="tag ${overdue ? "bad" : item.source === "planificado" ? "warn" : "ok"}">${overdue ? "Vencido" : item.source === "planificado" ? "Previsto" : "Pendiente"}</span>`, esc(importe.cifra), item.outstanding == null ? "Sin verificar" : money(item.outstanding), canEdit ? action : "Solo lectura"];
     }, ["Compromiso", "Vence", "Estado", "Cuota", "Saldo", "Acción"]);
     $("mmObligations").querySelectorAll("[data-mm-pay-commitment]").forEach(button => button.addEventListener("click", () => abrirPagoCompromisoFin(finStateCache.commitments.find(item => item.id === button.dataset.mmPayCommitment))));
     $("mmObligations").querySelectorAll("[data-mm-pay-obligation]").forEach(button => button.addEventListener("click", () => pagarObligacion((costStateCache?.obligations || []).find(item => item.id === button.dataset.mmPayObligation))));
@@ -7755,7 +7782,7 @@
       + mmMetric("Efectivo a entregar", state.shiftClosings == null ? "No verificado" : money(cashExpected), `${shiftClosings.length} cierre(s) del mes`, "transfer")
       + mmMetric("Efectivo contado", state.shiftClosings == null ? "No verificado" : money(cashCounted), "Cierres sin fondo de apertura")
       + mmMetric("Salidas", money(movementSummary.expenses), "Gastos confirmados", "expense")
-      + mmMetric("Por pagar ahora", money(obligations.payableNow), `${money(obligations.overdueDue)} vencido`, obligations.payableNow ? "bad" : "");
+      + mmMetric("Por pagar ahora", money(obligations.payableNow), `${money(obligations.overdueDue)} vencido${notaTotal(obligations)}`, obligations.payableNow ? "bad" : "");
     $("mmAccountStrip").innerHTML = accountState.rows.map(item => `<button type="button" data-mm-strip-account="${esc(item.id)}"><span>${esc(item.nombre)}</span><strong>${financeCore.formatAccountMoney(item, item.tipo === "tarjeta_credito" ? Math.max(0, -item.effective_balance_cents) : item.effective_balance_cents, money)}</strong><small>${item.tipo === "tarjeta_credito" ? "Deuda" : FIN_TIPO_LABEL[item.tipo] || item.tipo}</small></button>`).join("");
     $("mmAccountStrip").querySelectorAll("[data-mm-strip-account]").forEach(button => button.addEventListener("click", () => { setMoneyManagerTab("movimientos"); $("mmAccount").value = button.dataset.mmStripAccount; renderMoneyManagerMovements(); }));
     const reconciliationCount = movementSummary.movements.filter(item => moneyManagerCore.sourceOf(item) === "conciliacion").length;
@@ -7768,7 +7795,7 @@
     ].map(([tone, label, value, detail, count]) => `<article><i class="${tone}"></i><span><strong>${esc(label)}</strong><small>${esc(detail)}</small></span><b>${count ? Number(value).toLocaleString("es-DO") : money(value)}</b></article>`).join("");
     const recent = moneyManagerCore.activeMovements(state.movements).slice(0, 10);
     $("mmRecent").innerHTML = recent.length ? recent.map(item => `<article><i class="${esc(item.tipo)}"></i><span><strong>${esc(item.descripcion || item.payee || "Movimiento")}</strong><small>${esc(MM_SOURCE_LABEL[moneyManagerCore.sourceOf(item)] || moneyManagerCore.sourceOf(item))} · ${esc(dateOnly(item.fecha))}</small></span><b class="${esc(item.tipo)}">${item.tipo === "gasto" ? "−" : item.tipo === "ingreso" ? "+" : ""}${money(item.monto_centavos)}</b></article>`).join("") : '<div class="empty-state"><p>Sin movimientos cargados.</p></div>';
-    $("mmDueNow").innerHTML = obligations.dueNow.length ? obligations.dueNow.slice(0, 8).map(item => `<article class="${item.due < obligations.from ? "overdue" : ""}"><em>${item.due < obligations.from ? "Vencido" : item.source === "planificado" ? "Previsto" : "Este mes"}</em><span><strong>${esc(item.name)}</strong><small>${esc(dateOnly(item.due))} · ${esc(item.type || "obligación")}</small></span><b>${money(item.periodAmount || item.outstanding || 0)}</b></article>`).join("") : '<div class="empty-state"><strong>Sin vencimientos visibles</strong><p>Los planes sin factura también aparecerán aquí.</p></div>';
+    $("mmDueNow").innerHTML = obligations.dueNow.length ? obligations.dueNow.slice(0, 8).map(item => `<article class="${item.due < obligations.from ? "overdue" : ""}"><em>${item.due < obligations.from ? "Vencido" : item.source === "planificado" ? "Previsto" : "Este mes"}</em><span><strong>${esc(item.name)}</strong><small>${esc(dateOnly(item.due))} · ${esc(item.type || "obligación")}${importePanel(item).nota ? ` · ${esc(importePanel(item).nota)}` : ""}</small></span><b>${esc(importePanel(item).cifra)}</b></article>`).join("") : '<div class="empty-state"><strong>Sin vencimientos visibles</strong><p>Los planes sin factura también aparecerán aquí.</p></div>';
     renderMoneyManagerMovements();
     renderMoneyManagerCalendar();
     renderMoneyManagerAccounts(accountState);

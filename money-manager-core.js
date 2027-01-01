@@ -636,6 +636,8 @@
     costPayments = [],
     commitmentPayments = [],
     excludeCoveredByMovements = false,
+    // Estados de cuenta vigentes de las tarjetas (los trae el servidor). Sin ellos la tarjeta no entra en los totales.
+    estadosTarjeta = [],
   } = {}) {
     const range = monthBounds(month);
     const native = commitments.map(nativeCommitment);
@@ -758,8 +760,11 @@
     rows = rows.filter(item => !cardAccountIds.has(linkedCard(item.raw)));
     rows.push(...schedule.filter(c => c.currency === 'DOP' && c.debt > 0).map(c => {
       const nativeLink = commitments.find(item => linkedCard(item) === c.accountId && item.activo !== false && activeState(item.estado));
+      // Con un estado de cuenta por pagar manda su fecha límite, no el día configurado.
+      const e = (estadosTarjeta || []).find(t => t?.cuenta_id === c.accountId);
+      const limite = e?.estado === 'pendiente' && /^\d{4}-\d{2}-\d{2}$/.test(e.fecha_limite || '') ? e.fecha_limite : '';
       return {id:'card:'+c.accountId,source:'tarjeta',name:'Pago '+c.account.nombre,type:'tarjeta_credito',
-        due:c.due,periodAmount:c.debt,outstanding:c.debt,active:true,state:c.due?'Saldo de tarjeta · fecha configurada':'Configurar fecha de pago',
+        due:limite||c.due,...(limite?{fechaDeEstado:true}:{}),periodAmount:c.debt,outstanding:c.debt,active:true,state:limite?'Saldo de tarjeta · fecha del estado de cuenta':c.due?'Saldo de tarjeta · fecha configurada':'Configurar fecha de pago',
         raw:{...c.card,cuenta_tarjeta_id:c.accountId,compromiso_id:nativeLink?.id || null}};
     }));
     // Un pago declarado pero sin conciliación no equivale a una deuda saldada.
@@ -779,6 +784,9 @@
     // deuda, ni se agrega de nuevo el plan recurrente que las genero.
     const legacyLoanDebt = legacyLoans.reduce((sum, item) => sum + Math.max(0, item.outstanding || 0), 0);
     const loanCapital = nativeLoans.reduce((sum, item) => sum + Math.max(0, item.capital || 0), 0);
+    // Los totales suman lo que toca pagar, nunca la deuda entera.
+    const toca = item => obligationDueAmount(item, estadosTarjeta, asOf).amount;
+    const suma = lista => lista.reduce((sum, item) => sum + Math.max(0, toca(item) || 0), 0);
     return {
       ...range,
       rows,
@@ -786,9 +794,12 @@
       current,
       overdue,
       dueNow,
-      currentDue: current.reduce((sum, item) => sum + Math.max(0, item.periodAmount || item.outstanding || 0), 0),
-      overdueDue: overdue.reduce((sum, item) => sum + Math.max(0, item.periodAmount || item.outstanding || 0), 0),
-      payableNow: dueNow.reduce((sum, item) => sum + Math.max(0, item.periodAmount || item.outstanding || 0), 0),
+      currentDue: suma(current),
+      overdueDue: suma(overdue),
+      payableNow: suma(dueNow),
+      // Una tarjeta sin estado de cuenta queda fuera del total venza cuando venza, con fecha o sin ella.
+      sinDato: rows.filter(item => (item.source === "tarjeta" || dueNow.includes(item)) && toca(item) === null).length,
+      atrasadas: dueNow.filter(item => obligationDueAmount(item, estadosTarjeta, asOf).atrasada),
       loanDebt: unknownLoanBalances ? null : loanDebt + legacyLoanDebt,
       loanCapital: unknownLoanCapitals || legacyLoans.length ? null : loanCapital,
       unknownLoanBalances,
@@ -853,6 +864,59 @@
     return { amount: null, verified: false, kind: "unverified" };
   }
 
+  // Un estado ya cubierto vale hasta el corte siguiente; después falta el nuevo.
+  const DIAS_ENTRE_CORTES = 35;
+
+  // Lo que toca pagar ahora (`amount`) y, aparte, todo lo que se debe (`total`). La deuda entera no es una cuota.
+  function obligationDueAmount(item, estadosTarjeta = [], asOf = financeCore.businessDay(new Date())) {
+    const total = Number.isSafeInteger(item?.outstanding) ? Math.max(0, item.outstanding) : null;
+    const res = (amount, kind) => ({ amount, verified: amount !== null, kind, total });
+    const raw = item?.raw || {};
+    if (item?.source === "tarjeta") {
+      const e = (estadosTarjeta || []).find(t => t?.cuenta_id === raw.cuenta_tarjeta_id);
+      if (!e) return res(null, "sin_estado");
+      if (e.estado === "pagado" || e.estado === "minimo_cubierto") {
+        const dias = (Date.parse(`${String(asOf).slice(0, 10)}T12:00:00Z`) - Date.parse(`${e.fecha_corte}T12:00:00Z`)) / 86400000;
+        return dias > DIAS_ENTRE_CORTES ? res(null, "sin_estado") : res(0, "cubierto");
+      }
+      const pedido = Number.isSafeInteger(e.minimo_centavos) ? e.minimo_centavos : e.balance_corte_centavos;
+      if (!Number.isSafeInteger(pedido)) return res(null, "sin_estado");
+      const falta = Math.max(0, pedido - (Number(e.pagado_centavos) || 0));
+      return res(total === null ? falta : Math.min(falta, total), "estado_cuenta");
+    }
+    if (item?.source === "compromiso") {
+      const cuota = raw.monto_centavos;
+      const loan = isLoanType(item.type);
+      if (Number.isSafeInteger(cuota) && cuota > 0) {
+        // La misma cuenta que `cuotaDe` (finanzas/cuotas.js): lo abonado a este vencimiento se resta una vez.
+        const vence = String(raw.proximo_vencimiento || raw.fecha_vencimiento || raw.due_date || raw.fecha_inicio || "").slice(0, 10);
+        const abonado = raw.pago_periodo_vencimiento === vence ? Number(raw.pago_periodo_centavos) || 0 : 0;
+        const falta = cuota - abonado;
+        const tope = total > 0 || (loan && total === 0) ? Math.min(falta, total) : falta;
+        const r = res(Math.max(0, tope), "cuota");
+        // Vencida desde un mes anterior, o un periodo entero si es de menos de un mes: no se inventa cuántas debe, se suma una y se avisa.
+        const frecuencia = lower(raw.frecuencia || raw.frequency);
+        const unica = ["unica", "unico", "una vez", "única", "único", "one_time", "once"].includes(frecuencia);
+        const periodo = { semanal: 7, quincenal: 15, personalizada: Number(raw.intervalo_dias) }[frecuencia];
+        const vencidos = (Date.parse(`${String(asOf).slice(0, 10)}T12:00:00Z`) - Date.parse(`${vence}T12:00:00Z`)) / 86400000;
+        const atrasada = r.amount > 0 && !unica && /^\d{4}-\d{2}/.test(vence) && (vence.slice(0, 7) < String(asOf).slice(0, 7) || (periodo > 0 && vencidos >= periodo)) && !(total > 0 && total <= r.amount);
+        return atrasada ? { ...r, atrasada: true } : r;
+      }
+      if (loan) return res(null, "sin_cuota");
+    }
+    const { amount, verified, kind } = obligationDisplayAmount(item);
+    return { amount, verified, kind, total };
+  }
+
+  // Buscar por monto: «1500» encuentra RD$1,500.xx; «1,500.00» solo esa cifra exacta.
+  function matchesAmount(query, centavos) {
+    const q = String(query ?? "").trim().replace(/^(rd\$|us\$|\$)\s*/i, "");
+    if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{0,2})?$/.test(q)) return false;
+    const [entero, decimales = ""] = q.replace(/,/g, "").split(".");
+    const n = Math.abs(Number(centavos));
+    return decimales ? n === Number(entero) * 100 + Number(decimales.padEnd(2, "0")) : Math.floor(n / 100) === Number(entero);
+  }
+
   return {
     monthBounds,
     sourceOf,
@@ -862,6 +926,8 @@
     creditCardSchedule,
     obligationSummary,
     obligationDisplayAmount,
+    obligationDueAmount,
+    matchesAmount,
     isLoanType,
     normalizeKeywordText,
     parseExplicitKeywords,

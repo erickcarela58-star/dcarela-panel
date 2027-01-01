@@ -1,26 +1,26 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses,canQueue,readQueue,readSales,dismissQueued,queueAction,canUsePendientes,pendientesServidor,autoServidor} from './data-source.js?v=36.17';
-import * as cuotas from './cuotas.js?v=36.17';
-import * as auto from './auto.js?v=36.17';
-import * as yaPague from './ya-pague.js?v=36.17';
-import * as quitarAviso from './quitar-aviso.js?v=36.17';
-import {resumenCola,textoCinta,tarjetaCola,sinRepetirBanco,enEspera} from './cola-nube.js?v=36.17';
-import {newVentasView,ventasHtml,leeBusqueda,mesesDe,mesesEnVista} from './ventas-caja.js?v=36.17';
-import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.17';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.17';
-import {situacion as situacionTarjeta,htmlBloque as htmlTarjetas,htmlCuadre,saldoDesdeBanco,revisaDiferencia,aFavorConfirmado,motivoAFavor} from './tarjetas.js?v=36.17';
-import {fixture as demoFixture} from './demo-data.js?v=36.17';
-import {monta as montaBancos,cuerpo as cuerpoBanco,aCentavos} from './bancos.js?v=36.17';
-import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.17';
-import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.17';
-import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.17';
-import * as recurUi from './recurrentes-ui.js?v=36.17';
-import * as recurNube from './recurrentes-nube.js?v=36.17';
-import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.17';
-import * as conDatos from './conciliar-datos.js?v=36.17';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.17';
-import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.17';
-const APP_VERSION='36.17';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses,canQueue,readQueue,readSales,dismissQueued,queueAction,canUsePendientes,pendientesServidor,autoServidor} from './data-source.js?v=36.18';
+import * as cuotas from './cuotas.js?v=36.18';
+import * as auto from './auto.js?v=36.18';
+import * as yaPague from './ya-pague.js?v=36.18';
+import * as quitarAviso from './quitar-aviso.js?v=36.18';
+import {resumenCola,textoCinta,tarjetaCola,sinRepetirBanco,enEspera} from './cola-nube.js?v=36.18';
+import {newVentasView,ventasHtml,leeBusqueda,mesesDe,mesesEnVista} from './ventas-caja.js?v=36.18';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.18';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.18';
+import {situacion as situacionTarjeta,htmlBloque as htmlTarjetas,htmlCuadre,saldoDesdeBanco,revisaDiferencia,aFavorConfirmado,motivoAFavor} from './tarjetas.js?v=36.18';
+import {fixture as demoFixture} from './demo-data.js?v=36.18';
+import {monta as montaBancos,cuerpo as cuerpoBanco,aCentavos} from './bancos.js?v=36.18';
+import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.18';
+import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.18';
+import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.18';
+import * as recurUi from './recurrentes-ui.js?v=36.18';
+import * as recurNube from './recurrentes-nube.js?v=36.18';
+import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.18';
+import * as conDatos from './conciliar-datos.js?v=36.18';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.18';
+import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.18';
+const APP_VERSION='36.18';
 const OFFICIAL_PWA=new URL('https://panel.dcarelacompufoto.com/finanzas/');
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
@@ -204,7 +204,7 @@ function isEditingField(){
 async function ensureFullHistory(opts={}){
  if(!isLive||!state.data||state.historyLoaded||state.historyLoading)return false;
  const reqBusiness=state.business,reqSerial=loadSerial;
- state.historyLoading=true;
+ state.historyLoading=true;state.historyError=false;
  let updated=false;
  try{
   const full=await loadFullFinanceHistory(reqBusiness,{accounts:state.data.accounts,preferences:state.data.preferences});
@@ -212,7 +212,7 @@ async function ensureFullHistory(opts={}){
   state.data={...state.data,movements:full.movements,sales:full.sales,fullHistoryLoaded:true};
   state.historyLoaded=true;
   updated=true;
- }catch{ /* Mantiene los movimientos ya leídos si falla la carga histórica en segundo plano */ }
+ }catch{state.historyError=true /* Mantiene los movimientos ya leídos si falla la carga histórica en segundo plano */ }
  finally{
   if(reqSerial===loadSerial){
    state.historyLoading=false;
@@ -221,6 +221,7 @@ async function ensureFullHistory(opts={}){
    const viewingHistory=state.route==='search'||(state.tab==='finance'&&(['ano','personalizado'].includes(state.financeView)||state.month<initialMonth));
    const canSoftRender=opts.silentRender!==false&&(opts.forceRender||(updated&&viewingHistory&&!state.modal&&!isEditingField()));
    if(canSoftRender)render({quiet:true,mainOnly:true});
+   else if(state.route==='search')pintaResultados();
   }
  }
  return updated;
@@ -294,6 +295,8 @@ async function load(opts={}){
   acceptSource();
   if(!hadData||opts.reset)state.currency='DOP';
   state.historyLoaded=!isLive||Boolean(data.fullHistoryLoaded);
+  // Una lectura que quedó atrás no deja la marca puesta; en la búsqueda se vuelve a pedir el historial.
+  if(!state.historyLoaded){state.historyLoading=false;if(state.route==='search')setTimeout(ensureFullHistory,0)}
   if(!hadData||!state.search.accountIds.length)state.search.accountIds=data.accounts.map(a=>a.id);
   if(!hadData||!data.accounts.some(a=>a.id===state.entryAccount)){
    state.entryAccount=data.accounts.find(a=>a.moneda==='DOP'&&a.tipo!=='tarjeta_credito')?.id||data.accounts[0]?.id||'';
@@ -467,13 +470,13 @@ function avisoCajaSinLeer(){return state.data?.obligacionesCajaSinLeer?'<div cla
 function upcomingPayments(){
  // 36.17: lo que vence en 7 días desde hoy entra aunque sea de otro mes u otro año.
  const end=`${state.month}-31`,pronto=new Date(Date.parse(`${today}T12:00:00Z`)+7*864e5).toISOString().slice(0,10);
- const debidos=debtCatalog().allRows.filter(x=>{const a=debtDisplayInfo(x).amount;return x.source!=='tarjeta'&&x.due&&(x.due<=end||x.due<=pronto)&&(a==null||a>0)});
+ const debidos=debtCatalog().allRows.filter(x=>{const a=debtDueInfo(x).amount;return x.source!=='tarjeta'&&x.due&&(x.due<=end||x.due<=pronto)&&(a==null||a>0)});
  const list=debidos.filter(x=>!sinAviso(x)).sort((a,b)=>String(a.due).localeCompare(String(b.due))).slice(0,3);
  const ocultos=debidos.filter(x=>qaOcultos().tiene(qaHuella(x))).length;
  if(!list.length&&!ocultos)return avisoCajaSinLeer();
  const can=canWriteBranch();
- return `${avisoCajaSinLeer()}<div class="section-head"><h2>Por pagar</h2><button class="text-link" type="button" data-do="route" data-route="debts">${ocultos?`${ocultos} ${ocultos===1?'aviso oculto':'avisos ocultos'} · `:''}Ver todos</button></div>${list.length?`<div class="card">${list.map(x=>{const late=Boolean(x.due&&x.due<today),disp=debtDisplayInfo(x);
-  return `<div class="pay-row ${late?'late':''}">${dateBlock(x.due,late)}<button class="pay-copy" type="button" data-do="debt" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><small>${late?'Vencido · ':''}${x.due?esc(new Intl.DateTimeFormat('es-DO',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${x.due}T12:00:00Z`))):'Configurar fecha de pago'}</small></button><span class="pay-amount${x.source==='tarjeta'&&disp.amount>0?' expense-text':''}">${disp.amount==null?'—':animMoney(x.source==='tarjeta'?-disp.amount:disp.amount,'DOP')}</span>${can||(x.source==='tarjeta'&&canWriteMovement())?`<button class="pay-btn" type="button" data-do="debt-pay" data-id="${esc(x.id)}">Pagar</button>`:''}${botonQuitar(x)}</div>`}).join('')}</div>`:''}`}
+ return `${avisoCajaSinLeer()}<div class="section-head"><h2>Por pagar</h2><button class="text-link" type="button" data-do="route" data-route="debts">${ocultos?`${ocultos} ${ocultos===1?'aviso oculto':'avisos ocultos'} · `:''}Ver todos</button></div>${list.length?`<div class="card">${list.map(x=>{const late=Boolean(x.due&&x.due<today),disp=debtDueInfo(x),nota=[disp.kind==='sin_cuota'?'Sin cuota definida':'',disp.atrasada?avisoAtraso(x.due):'',debeEnTotal(disp)].filter(Boolean).join(' · ');
+  return `<div class="pay-row ${late?'late':''}">${dateBlock(x.due,late)}<button class="pay-copy" type="button" data-do="debt" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><small>${late?'Vencido · ':''}${x.due?esc(new Intl.DateTimeFormat('es-DO',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${x.due}T12:00:00Z`))):'Configurar fecha de pago'}${nota?' · '+esc(nota):''}</small></button><span class="pay-amount">${disp.amount==null?'—':animMoney(disp.amount,'DOP')}</span>${can||(x.source==='tarjeta'&&canWriteMovement())?`<button class="pay-btn" type="button" data-do="debt-pay" data-id="${esc(x.id)}">Pagar</button>`:''}${botonQuitar(x)}</div>`}).join('')}</div>`:''}`}
 // Los gastos de antes de un cuadre suman en su mes sin haber movido el saldo: se dice cuánto es, para que las cifras se expliquen.
 const gastosDeHistorial=currency=>getMonthRows(currency).filter(m=>m.historial===true&&m.tipo==='gasto'&&m.afecta_resultado!==false&&core.isActiveMovement(m));
 function historialNote(currency=state.currency){const l=gastosDeHistorial(currency);
@@ -481,7 +484,7 @@ function historialNote(currency=state.currency){const l=gastosDeHistorial(curren
 // 36.17: en el Resumen, la tarjeta solo si se debe o falta cuadrarla.
 const tarjetaPendiente=t=>{const s=situacionTarjeta(t.saldo,t.limite,t.aFavor);return s.sinCuadrar||s.deuda<0};
 function renderHome(){const acct=accounts().filter(a=>a.estado!=='eliminada');
- return `<main class="page" id="main" data-v3526-page="home"><section class="screen-intro"><h1 class="page-title">Resumen</h1><div class="subline">${esc(branches[state.business]||state.business)} · ${esc(longMonth(state.month))}</div></section>
+ return `<main class="page" id="main" data-v3526-page="home"><section class="screen-intro" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h1 class="page-title">Resumen</h1><div class="subline">${esc(branches[state.business]||state.business)} · ${esc(longMonth(state.month))}</div></div>${botonBuscar()}</section>
  ${summaryCard()}${quickActions()}${tarjetasHtml(tarjetasVista().filter(tarjetaPendiente),true)}${ypTarjeta()}${colaHtml()}<div id="autoAviso"></div>
  ${inventarioHomeHtml()}
  ${upcomingPayments()}
@@ -602,16 +605,40 @@ function renderCustomRange(){
 }
 function financeContentHtml(){switch(state.financeView){case 'calendario':return renderCalendar();case 'semana':return `${flowChart()}<div class="section-head"><h2>Semanas del mes</h2></div>${periodGroups('week')}`;case 'mes':return `${flowChart()}${historialNote()}${categoryChart()}<div class="section-head"><h2>Día por día</h2></div>${groupedByDate(active().filter(r=>matchingMonth(r)&&curr(r)===state.currency))}`;case 'ano':return renderYear();case 'personalizado':return renderCustomRange();case 'resumen':return renderFinSummary();case 'estadisticas':return renderStats();default:return renderDay()}}
 function renderFinance(){const content=financeContentHtml();
- return `<main id="main" class="page"><section class="screen-intro finance-intro"><h1 class="page-title">Finanzas</h1><span class="screen-kicker">${state.currency}</span></section>${periodPicker()}${financeNavigation()}${totalsUI()}${colaHtml()}<section class="finance-view-body" data-swipe="view" aria-label="${nombreVista(state.financeView)}. Deslice para cambiar de vista">${content}</section></main>`}
+ return `<main id="main" class="page"><section class="screen-intro finance-intro" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1 class="page-title">Finanzas</h1><span class="screen-kicker" style="margin-left:auto">${state.currency}</span>${botonBuscar()}</section>${periodPicker()}${financeNavigation()}${totalsUI()}${colaHtml()}<section class="finance-view-body" data-swipe="view" aria-label="${nombreVista(state.financeView)}. Deslice para cambiar de vista">${content}</section></main>`}
+const botonBuscar=()=>`<button class="chip" type="button" data-do="open-search" aria-label="Buscar movimientos" style="min-height:44px;flex:none">${ico('search','sm')} Buscar</button>`;
+// Se abre con todo el historial; desde una cuenta o tarjeta, ya filtrada.
+function abreBusqueda(cuentaId){
+ if(state.route!=='search')state.searchVuelve={tab:state.tab,route:state.route};
+ state.search={query:'',type:'',category:'',from:'2018-01-01',to:initialMonthEnd,accountIds:cuentaId?[cuentaId]:accounts().map(a=>a.id)};
+ state.searched=true;state.modal=null;state.tab='more';state.route='search';ensureFullHistory();render();window.scrollTo(0,0);
+}
+// La cantidad va junto al campo: con el teclado abierto la lista queda fuera de la vista.
+const cuantosDe=html=>/<h2>Resultados<\/h2><small>([^<]*)<\/small>/.exec(html)?.[1]||'';
+function pintaCuenta(slot){const el=document.getElementById('search-count');if(el)el.textContent=cuantosDe(slot.innerHTML)}
+function pintaCuentaElegida(){
+ const sel=document.getElementById('search-account');if(!sel)return;
+ const ids=state.search.accountIds,varias=ids.length!==1&&ids.length!==accounts().length;
+ if(varias&&!sel.querySelector('option[value="varias"]'))sel.add(new Option('Varias','varias'));
+ sel.value=varias?'varias':ids.length===1?ids[0]:'';
+}
+// Solo la lista: el campo que se está escribiendo no se toca y el teclado no se cierra.
+function pintaResultados(){
+ const slot=document.getElementById('search-results-slot');if(!slot)return;
+ state.searched=true;slot.innerHTML=searchResults();
+ pintaCuenta(slot);
+ window.dispatchEvent(new CustomEvent('dcarela:finanzas-rendered',{detail:{tab:state.tab,route:state.route,theme:state.theme,modal:state.modal,business:state.business,financeView:state.financeView,searchResultsOnly:true}}));
+}
 function searchResults(){if(!state.searched)return `<div class="card"><div class="empty">Seleccione los filtros y pulse Buscar movimientos.</div></div>`;
  const q=state.search.query.trim().toLocaleLowerCase('es');const found=rows().filter(m=>{
   const d=m.fecha||'';if(d<state.search.from||d>state.search.to)return false;
   if(state.search.type&&m.tipo!==state.search.type)return false;
   if(state.search.category&&m.categoria_id!==state.search.category)return false;
   if(state.search.accountIds.length===0||(!state.search.accountIds.includes(m.cuenta_id)&&!state.search.accountIds.includes(m.cuenta_destino_id)))return false;
-  return [m.descripcion,m.nota,cat(m.categoria_id)?.nombre,account(m.cuenta_id)?.nombre].some(v=>String(v||'').toLocaleLowerCase('es').includes(q));
+  return money.matchesAmount(q,m.monto_centavos)||[m.descripcion,m.nota,m.payee,cat(m.categoria_id)?.nombre,account(m.cuenta_id)?.nombre,account(m.cuenta_destino_id)?.nombre].some(v=>String(v||'').toLocaleLowerCase('es').includes(q));
  }).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
- return `<div class="section-head"><h2>Resultados</h2><small>${found.length} movimientos</small></div>${found.length?groupedByDate(found):'<div class="card"><div class="empty">No se encontraron movimientos con esos filtros.</div></div>'}`}
+ const aviso=state.historyLoading?'<p class="soft-note" role="status">Cargando movimientos anteriores…</p>':state.historyError?'<p class="soft-note" role="status">No se pudieron cargar los movimientos anteriores: el resultado puede estar incompleto.</p>':'';
+ return `${aviso}<div class="section-head"><h2>Resultados</h2><small>${found.length} ${found.length===1?'movimiento':'movimientos'}</small></div>${found.length>100?'<p class="soft-note">Se muestran los 100 más recientes. Escriba más para encontrar el que busca.</p>':''}${found.length?groupedByDate(found.slice(0,100)):'<div class="card"><div class="empty">No se encontraron movimientos con esos filtros.</div></div>'}`}
 function searchChips(){
  const prevMonth=nMonth(initialMonth,-1),prevEnd=monthEndOf(prevMonth),d30=nDay(today,-29);
  const chips=[
@@ -629,14 +656,17 @@ function searchChips(){
 }
 function renderSearch(fromTools=false){
  const q=state.search,prev=nMonth(initialMonth,-1),deChip=(q.from===`${initialMonth}-01`&&q.to===initialMonthEnd)||(q.from===`${prev}-01`&&q.to===monthEndOf(prev))||(q.from===nDay(today,-29)&&q.to===today)||q.from<='2020-01-01';
- const conFiltro=!deChip||Boolean(q.type||q.category)||q.accountIds.length!==accounts().length;
- const [chipsFecha,chipsTipo]=searchChips();
- return `<main id="main" class="page" data-v3526-page="search">${fromTools?routeHead('Buscar','Filtre el historial de su sucursal'):`<section class="screen-intro"><h1 class="page-title">Buscar</h1></section>`}${chipsFecha}<form id="search-form" class="card search-form-card"><label class="field-label" for="query" style="margin-top:0">Concepto, nota o categoría</label><div class="search-input-wrapper">${ico('search')}<input class="field-control" id="query" name="search-query" value="${esc(state.search.query)}" placeholder="Buscar movimientos..." autocomplete="off"></div>
+ const varias=q.accountIds.length>1&&q.accountIds.length<accounts().length;
+ const conFiltro=Boolean(q.category)||varias;
+ const [chipsFecha,chipsTipo]=searchChips(),lista=searchResults();
+ return `<main id="main" class="page" data-v3526-page="buscar">${fromTools?routeHead('Buscar','Filtre el historial de su sucursal'):`<section class="screen-intro"><h1 class="page-title">Buscar</h1></section>`}${chipsFecha}<form id="search-form" class="card search-form-card"><label class="field-label" for="query" style="margin-top:0">Texto o monto</label><div class="search-input-wrapper">${ico('search')}<input class="field-control" id="query" name="search-query" value="${esc(state.search.query)}" placeholder="Ej. papel o 1500" autocomplete="off"></div><p class="soft-note" id="search-count" role="status">${cuantosDe(lista)}</p>
+  <label class="field-label" for="search-account" style="margin-top:14px">Cuenta o tarjeta</label><select class="field-select" id="search-account" name="search-account"><option value="">Todas</option>${varias?'<option value="varias" selected>Varias</option>':''}${accounts().map(a=>`<option value="${esc(a.id)}" ${q.accountIds.length===1&&q.accountIds[0]===a.id?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select>
+  <label class="field-label" for="search-type" style="margin-top:14px">Tipo</label><select class="field-select" id="search-type" name="search-type"><option value="">Todos</option><option value="ingreso" ${state.search.type==='ingreso'?'selected':''}>Ingreso</option><option value="gasto" ${state.search.type==='gasto'?'selected':''}>Gasto</option><option value="transferencia" ${state.search.type==='transferencia'?'selected':''}>Transferencia</option></select>
+  <div class="filter-grid filter-grid-dates" style="margin-top:14px"><div><label class="field-label" for="date-from">Desde</label><input class="field-control" type="date" name="from" id="date-from" value="${state.search.from}"></div><div><label class="field-label" for="date-to">Hasta</label><input class="field-control" type="date" name="to" id="date-to" value="${state.search.to}"></div></div>
  ${masOpciones('buscar',`${chipsTipo}<div class="search-advanced-fields" id="search-advanced-fields">
-  <div class="filter-grid filter-grid-dates"><div><label class="field-label" for="date-from">Desde</label><input class="field-control" type="date" name="from" id="date-from" value="${state.search.from}"></div><div><label class="field-label" for="date-to">Hasta</label><input class="field-control" type="date" name="to" id="date-to" value="${state.search.to}"></div></div>
   <div class="search-accounts"><label class="field-label">Cuentas</label><button type="button" class="filter-trigger" data-do="accounts-filter"><span>${state.search.accountIds.length===accounts().length?'Todas las cuentas':`${state.search.accountIds.length} cuentas seleccionadas`}</span>${ico('chevron','sm')}</button></div>
-  <div class="filter-grid"><div><label class="field-label" for="search-type">Tipo</label><select class="field-select" id="search-type" name="search-type"><option value="">Todos</option><option value="ingreso" ${state.search.type==='ingreso'?'selected':''}>Ingreso</option><option value="gasto" ${state.search.type==='gasto'?'selected':''}>Gasto</option><option value="transferencia" ${state.search.type==='transferencia'?'selected':''}>Transferencia</option></select></div><div><label class="field-label" for="search-cat">Categoría</label><select class="field-select" id="search-cat" name="search-category"><option value="">Todas</option>${cats().map(c=>`<option value="${esc(c.id)}" ${state.search.category===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div></div>
- </div>`,'Más opciones',conFiltro)}<button type="submit" class="primary-btn full" style="margin-top:16px">${ico('search','sm')} Buscar movimientos</button></form><p class="search-summary">Los anulados también aparecen.</p><div id="search-results-slot">${searchResults()}</div></main>`}
+  <label class="field-label" for="search-cat">Categoría</label><select class="field-select" id="search-cat" name="search-category"><option value="">Todas</option>${cats().map(c=>`<option value="${esc(c.id)}" ${state.search.category===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>
+ </div>`,'Más opciones',conFiltro)}<button type="submit" class="primary-btn full" style="margin-top:16px">${ico('search','sm')} Buscar movimientos</button></form><p class="search-summary">Los anulados también aparecen.</p><div id="search-results-slot">${lista}</div></main>`}
 // 36.17: lo principal arriba sin grupos; el resto, plegado en «Otras opciones». «Preguntas y reglas» sube si algo espera respuesta.
 const moreGroups=()=>{const estado=autoDe().estado,hay=auto.cuantas(autoDe())>0,preguntas=['responder','check','Preguntas y reglas','Lo que espera su respuesta y lo que se hace solo'];return [
  ['',[...(canUseBancos()?[['bancos','bank','Bancos','Cuentas vinculadas, avisos y conciliación']]:[]),['conciliar','edit','Conciliar con una lista','Diga qué pagó y qué falta; usted revisa y aplica'],['recurrentes','repeat','Pagos recurrentes',auto.textoRecurrentes(estado)],...(estado&&hay?[preguntas]:[]),
@@ -666,7 +696,7 @@ function bancosContexto(){return {puedeRegistrar:canWriteOnServer(),cuentasFinan
 function renderInventario(){return `<main class="page" id="main" data-inventario-page>${routeHead('Inventario','Qué queda y registro desde el teléfono; la Caja registra, usted confirma')}<div id="inventarioHost" class="inv-host"></div></main>`}
 // Servidor ficticio del modo demostración: uno por carga de la página, así la tarjeta del Resumen y la pantalla ven lo mismo.
 let inventarioDemo=null;
-const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.17')).creaServidorDemo());
+const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.18')).creaServidorDemo());
 const inventarioUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 const inventarioPedir=body=>isLive?window.DcarelaFirebase.assistantRequest(body):inventarioDemoSrv().then(x=>x.pedir(body));
 function inventarioDeps(){
@@ -716,7 +746,7 @@ async function leeAuto(forzar,poco){
  // La lectura pequeña (cada minuto) lleva su propia hora: no puede tapar la completa que sigue a una carga.
  if(!state.data||!autoVisible()||!forzar&&Date.now()-(poco?Math.max(a.at,a.atPoco):a.at)<55000)return;
  if(poco)a.atPoco=Date.now();else a.at=Date.now();a.negocio=state.business;
- if(!isLive){if(!a.estado)Object.assign(a,auto.demo(accounts(),today));pintaAuto();return}
+ if(!isLive){if(!a.estado)Object.assign(a,auto.demo(accounts(),today));pintaAuto();repintaPorEstado();return}
  const pide=(operacion,campos)=>autoServidor(auto.cuerpo(operacion,campos));
  // Sin `estado` (servidor o entrada anteriores) no se ofrece ni se promete nada.
  // Si el servidor o la entrada todavía no lo conocen, se vuelve a preguntar en diez minutos y no en cada lectura.
@@ -725,12 +755,20 @@ async function leeAuto(forzar,poco){
  // Las reglas cambian solo al guardar o quitar una: se leen una vez. Las llaves, al abrir su hoja.
  await Promise.all([lee('preguntas','preguntas'),lee('descuadre','descuadres'),...(a.conReglas||poco?[]:[lee('reglas','reglas').then(()=>{a.conReglas=true})]),
   (async()=>{if(poco||!canUseBancos())return;try{const r=await window.DcarelaFirebase.assistantRequest(cuerpoBanco.lista());
-   a.bancos=Object.fromEntries((r.cuentas||[]).map(c=>[c.id,c.cuenta_finanzas_id]));a.faltan=auto.avisosSinDato(r)}catch{a.faltan=[]}})()]);
- pintaAuto(true);
+   a.bancos=Object.fromEntries((r.cuentas||[]).map(c=>[c.id,c.cuenta_finanzas_id]));a.faltan=auto.avisosSinDato(r);a.lista=r}catch{a.faltan=[];a.lista=null}})()]);
+ pintaAuto(true);repintaPorEstado();
  // Si ahora no se puede leer (hoja abierta, algo escrito), se guarda la firma de antes: el próximo minuto vuelve a ver el cambio.
  const firma=auto.firma(a),cambio=Boolean(a.firma)&&firma!==a.firma;
  if(!poco||!cambio||puedeLeer())a.firma=firma;
  if(poco&&cambio)refrescaDatos(true);
+}
+// La cuota de la tarjeta y el botón «Eliminar» dependen de lo que acaba de llegar: si cambió, se vuelve a pintar lo que está a la vista.
+function repintaPorEstado(){
+ const a=autoDe(),vista=JSON.stringify([a.estado?.tarjetas,a.estado?.interruptores?.anulaAsientos,a.estado?.interruptores?.estadoTarjetaAuto]);
+ if(vista===a.vista)return;
+ a.vista=vista;
+ if(['movement','debt'].includes(state.modal))render({modalOnly:true});
+ else if(!state.modal&&!isEditingField()&&(state.route==='debts'||!state.route&&['home','debts'].includes(state.tab)))render({quiet:true,mainOnly:true});
 }
 const autoCtx=()=>({cuentas:accounts(),categorias:entryCats().filter(c=>c.tipo==='ingreso'),bancos:autoDe().bancos,esc,dinero:v=>moneyText(v,'DOP'),dia:niceDayShort});
 // `solo`: repintado que nadie pidió; no interrumpe a quien está escribiendo.
@@ -738,7 +776,8 @@ function pintaAuto(solo){
  const a=autoDe(),home=document.getElementById('autoHost');
  pintaMas();
  const aviso=document.getElementById('autoAviso'),n=auto.cuantas(a);
- if(aviso)aviso.innerHTML=n?`<button class="setting-row card" type="button" data-do="au-lista" style="margin-top:12px"><span class="row-copy"><b>Tiene ${n} ${n===1?'cosa':'cosas'} por responder</b></span>${ico('chevron','sm chev')}</button>`:'';
+ if(aviso){const banco=canUseBancos()?auto.porConfirmar(a.lista,a.preguntas):0,fila=(attrs,texto)=>`<button class="setting-row card" type="button" ${attrs} style="margin-top:12px"><span class="row-copy"><b>${texto}</b></span>${ico('chevron','sm chev')}</button>`;
+  aviso.innerHTML=(n?fila('data-do="au-lista"',`Tiene ${n} ${n===1?'cosa':'cosas'} por responder`):'')+(banco?fila('data-do="route" data-route="bancos"',`Banco: ${banco} por confirmar`):'')}
  if(home&&!(solo===true&&home.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName)))home.innerHTML=htmlPorResponder();
  for(const z of document.querySelectorAll('[data-estado-tarjeta]'))z.innerHTML=auto.htmlEstadoTarjeta(a.estado?.tarjetas?.find(t=>t.cuenta_id===z.dataset.estadoTarjeta),autoCtx());
  for(const z of document.querySelectorAll('[data-au-boton-estado]'))z.innerHTML=auto.interruptor(a.estado,'estadoTarjetaAuto')!=='no'?'<button class="secondary-btn full" type="button" data-do="au-estado" style="margin-top:12px">Poner estado de cuenta</button>':'';
@@ -756,17 +795,19 @@ function htmlPorResponder(){const a=autoDe();return(a.error&&!a.forma?.error?`<d
 function modalPorResponder(){return modalFrame('Por responder',`<div id="autoHost">${htmlPorResponder()}</div>`)}
 function modalEstadoTarjeta(){const a=autoDe(),f=a.tarjeta||{};return modalFrame('Estado de cuenta',auto.htmlFormEstado(f,{tarjetas:accounts().filter(c=>c.tipo==='tarjeta_credito'),esc,error:a.error,ocupado:a.ocupado}))}
 function modalIphone(){const a=autoDe();return modalFrame('Atajo del iPhone',auto.htmlIphone({llaves:a.llaves,nueva:a.nueva,url:`${window.DCARELA_NUBE_URL||'https://servidor'}/functions/iosAtajo`,ensayo:auto.interruptor(a.estado,'iosAtajos')==='ensayo',error:a.error,ocupado:a.ocupado,esc,dia:niceDayShort}))}
-async function autoEnvia(operacion,campos,hecho,alLlegar){
+async function autoEnvia(operacion,campos,hecho,alLlegar,alFallar){
  const a=autoDe();
  if(a.ocupado)return null;
  if(!isLive){note('Vista previa: ningún dato fue guardado.');return null}
  a.ocupado=true;a.error='';
  try{const r=await autoServidor(auto.cuerpo(operacion,campos));a.ocupado=false;alLlegar?.(r);note(r.ensayo?'Solo fue una prueba: todavía no se guarda esto.':hecho);
   if(operacion==='regla_baja'||campos.recordar)a.conReglas=false;if(operacion.startsWith('llave_'))await leeLlaves();else await leeAuto(true);return r}
- catch(e){a.ocupado=false;a.error=e?.message||'No se pudo guardar.';
+ catch(e){a.ocupado=false;a.error=e?.message||'No se pudo guardar.';alFallar?.(e);
   if(operacion==='llave_crea'){a.error+=' Revise la lista de llaves antes de crear otra.';await leeLlaves()}
   if(operacion==='responde_origen'&&a.forma){a.forma.error=a.error;if(/asiento igual/i.test(a.error))a.forma.duplicado=true;pintaAuto()}
   else if(state.modal==='por-responder'){pintaAuto();document.querySelector('[data-au-error]')?.scrollIntoView({block:'nearest'})}
+  // La hoja de eliminar la pinta `accionAnular`: la respuesta puede llegar con la de otro movimiento abierta.
+  else if(operacion==='anula'){}
   else if(state.modal)render({modalOnly:true});
   else note(a.error);
   return null}
@@ -787,7 +828,7 @@ async function accionAuto(action,btn){
  if(action==='au-regla-baja'){await autoEnvia('regla_baja',{id},'Regla quitada.');return}
  if(action==='au-monto-guarda'){const c=aCentavos(document.querySelector(`[data-au-monto="${CSS.escape(id)}"]`)?.value);if(!(c>0)){a.error='Escriba el monto en pesos.';pintaAuto();document.querySelector('[data-au-error]')?.scrollIntoView({block:'nearest'});return}
   await autoEnvia('completa_monto',{id,montoCentavos:c},'Monto guardado: confírmelo en Bancos.');return}
- if(action==='au-estado'){a.error='';a.tarjeta={cuentaId:accounts().find(c=>c.tipo==='tarjeta_credito')?.id||''};openModal('estado-tarjeta');return}
+ if(action==='au-estado'){a.error='';a.tarjeta={cuentaId:id||accounts().find(c=>c.tipo==='tarjeta_credito')?.id||''};openModal('estado-tarjeta');return}
  if(action==='au-estado-guarda'){const f={};for(const k of ['cuentaId','fechaCorte','fechaLimite','balance','minimo','disponible'])f[k]=autoCampo('au-e-'+k)?.value||'';a.tarjeta=f;
   let datos;try{datos=auto.datosEstado(f,v=>{const c=aCentavos(v);if(c===null)throw new Error('Revise las cifras.');return c})}catch(e){a.error=e.message;render({modalOnly:true});return}
   const r=await autoEnvia('tarjeta_estado',datos,'Estado de cuenta guardado.');if(r){closeModal();if(!r.ensayo)await load({silent:true})}return}
@@ -798,7 +839,22 @@ async function accionAuto(action,btn){
 
 function routeHead(title,_desc,actionHtml=''){const intro=`<section class="screen-intro"><button class="round-button" data-do="back-more" aria-label="Regresar a Más">${ico('back')}</button><h1 class="page-title">${title}</h1></section>`;return actionHtml?`<div class="route-head-row">${intro}${actionHtml}</div>`:intro}
 const sinLineaApagada=lista=>(lista||[]).filter(x=>!auto.esLineaApagada(x));
-function obligationRows(){return money.obligationSummary({accounts:accounts(),cards:state.data.cards||[],asOf:today,commitments:sinLineaApagada(state.data.commitments),costObligations:sinLineaApagada(state.data.costObligations),costRecurrents:sinLineaApagada(state.data.costRecurrents),month:state.month,movements:active(),costPayments:state.data.costPayments||[],commitmentPayments:state.data.commitmentPayments||[],excludeCoveredByMovements:true})}
+function obligationRows(){return money.obligationSummary({accounts:accounts(),cards:state.data.cards||[],asOf:today,commitments:sinLineaApagada(state.data.commitments),costObligations:sinLineaApagada(state.data.costObligations),costRecurrents:sinLineaApagada(state.data.costRecurrents),month:state.month,movements:active(),costPayments:state.data.costPayments||[],commitmentPayments:state.data.commitmentPayments||[],excludeCoveredByMovements:true,estadosTarjeta:estadosTarjeta()})}
+// 36.18 · Lo que toca pagar (cuota, mínimo de la tarjeta) va grande; todo lo que se debe, aparte y pequeño.
+// `debtDisplayInfo` se queda como estaba: de ella salen la huella de «Quitar aviso» y los datos de Conciliar.
+const estadosTarjeta=()=>autoDe().negocio===state.business?autoDe().estado?.tarjetas||[]:[];
+const debtDueInfo=item=>money.obligationDueAmount(item,estadosTarjeta(),today);
+const debeEnTotal=d=>d.total>0&&d.total!==d.amount?`Debe en total ${moneyText(d.total,'DOP')}`:'';
+const sinCifra=d=>d.kind==='sin_cuota'?'Sin cuota definida':'Saldo no verificado';
+const botonEstado=(cuentaId,clase='pay-btn')=>auto.interruptor(autoDe().estado,'estadoTarjetaAuto')!=='no'?`<button class="${clase}" type="button" data-do="au-estado" data-id="${esc(cuentaId)}">Poner estado de cuenta</button>`:'';
+const propuestaTarjeta=id=>{const d=debtDueInfo({source:'tarjeta',outstanding:Math.max(0,-accountBalance(account(id))),raw:{cuenta_tarjeta_id:id}});return d.amount>0?d.amount:''};
+// En la hoja de pago: lo que toca (lo de la fila) o todo lo que se debe, a un toque.
+const opcionesPagoTarjeta=id=>{
+ const toca=propuestaTarjeta(id),todo=Math.max(0,-accountBalance(account(id))),moneda=account(id)?.moneda||'DOP';
+ const boton=(monto,texto)=>`<button class="chip" type="button" data-do="card-monto" data-monto="${monto}" style="min-height:44px">${texto} ${moneyText(monto,moneda)}</button>`;
+ return `<div class="search-chips" role="group" aria-label="Cuánto pagar" style="flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none">${toca?boton(toca,'Lo que toca'):''}${todo?boton(todo,'Pagar todo'):''}</div>`;
+};
+const avisoAtraso=vence=>`Venció el ${niceDayShort(vence)}: puede deber más de una cuota`;
 function debtDisplayInfo(item){
  const info=typeof money.obligationDisplayAmount==='function'?money.obligationDisplayAmount(item):(item&&Number.isSafeInteger(item.outstanding)?{amount:item.outstanding,verified:true,kind:'balance'}:{amount:null,verified:false,kind:'unverified'});
  if(info.kind==='installment')return {...info,text:animMoney(info.amount,'DOP'),plain:moneyText(info.amount,'DOP'),tiny:'Cuota · Ver detalle'};
@@ -845,18 +901,22 @@ function renderDebts(){
  const en7=new Date(Date.parse(`${today}T12:00:00Z`)+7*864e5).toISOString().slice(0,10);
  const pronto=allRows.filter(x=>x.due>=today&&x.due<=en7&&!current.includes(x)).sort((a,b)=>a.due.localeCompare(b.due));
  const upcoming=allRows.filter(x=>!overdue.includes(x)&&!current.includes(x)&&!pronto.includes(x)).sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999')));
- const row=item=>{const raw=item.raw||{},disp=item.source==='tarjeta'?{...debtDisplayInfo(item),text:animMoney(-item.outstanding,'DOP')}:debtDisplayInfo(item);return `<button class="movement-row${item.due?' has-date':''}" data-do="debt" data-id="${esc(item.id)}">${dateBlock(item.due,Boolean(item.due&&item.due<today))}${catBadge({id:raw.categoriaId||raw.categoria_id||'',nombre:`${item.name} ${item.type||''} ${raw.acreedor||''}`},'gasto')}<span class="row-copy"><b>${esc(item.name)}</b><small>${esc(debtTypeText(item.type))} · ${esc(item.due?debtDueText(item.due):'Sin fecha verificada')}${item.state&&!/^activo$/i.test(item.state)?' · '+esc(debtStateText(item.state)):''}</small></span><span class="row-amount ${disp.amount==null?'warning-text':item.source==='tarjeta'?'expense-text':''}">${disp.text}<span class="tiny">${esc(disp.tiny)}</span></span></button>`};
+ const row=item=>{const raw=item.raw||{},d=debtDueInfo(item),tarjeta=item.source==='tarjeta';
+  const disp={amount:d.amount,text:tarjeta?animMoney(d.amount==null?-item.outstanding:d.amount?-d.amount:0,'DOP'):d.amount==null?sinCifra(d):animMoney(d.amount,'DOP'),tiny:d.kind==='cuota'?'Cuota':d.kind==='cubierto'?'Ya cubierto':'Ver detalle'};
+  const nota=[d.kind==='sin_estado'?'Ponga el estado de cuenta para saber cuánto toca':'',d.atrasada?avisoAtraso(item.due):'',debeEnTotal(d)].filter(Boolean).join(' · ');return `<button class="movement-row${item.due?' has-date':''}" data-do="debt" data-id="${esc(item.id)}">${dateBlock(item.due,Boolean(item.due&&item.due<today))}${catBadge({id:raw.categoriaId||raw.categoria_id||'',nombre:`${item.name} ${item.type||''} ${raw.acreedor||''}`},'gasto')}<span class="row-copy"><b>${esc(item.name)}</b><small>${esc(debtTypeText(item.type))} · ${esc(item.due?debtDueText(item.due):'Sin fecha verificada')}${item.state&&!/^activo$/i.test(item.state)?' · '+esc(debtStateText(item.state)):''}${nota?' · '+esc(nota):''}</small></span><span class="row-amount ${disp.amount==null?'warning-text':tarjeta?'expense-text':''}">${disp.text}<span class="tiny">${esc(disp.tiny)}</span></span></button>`};
  const can=canWriteBranch();
  // Un solo botón principal por fila; «Quitar aviso» va junto a él como enlace.
  // Sin «Ya lo pagué», lo que en el Resumen tiene «Pagar» trae aquí el mismo botón (misma hoja).
- const botonPagar=item=>{const a=debtDisplayInfo(item).amount;return can&&item.source!=='tarjeta'&&item.due&&item.due<=`${state.month}-31`&&(a==null||a>0)?`<button class="pay-btn" type="button" data-do="debt-pay" data-id="${esc(item.id)}">Pagar</button>`:''};
- const filaCon=item=>{const urge=overdue.includes(item)||current.includes(item)||pronto.includes(item),acciones=(urge?botonQuitar(item):botonQuitar(item,false))+(item.source==='tarjeta'&&canWriteMovement()?`<button class="pay-btn" type="button" data-do="card-pay" data-id="${esc(item.raw?.cuenta_tarjeta_id||'')}">Pagar tarjeta</button>`:(urge&&botonYaPague(item))||botonPagar(item));
+ const botonPagar=item=>{const a=debtDueInfo(item).amount;return can&&item.source!=='tarjeta'&&item.due&&item.due<=`${state.month}-31`&&(a==null||a>0)?`<button class="pay-btn" type="button" data-do="debt-pay" data-id="${esc(item.id)}">Pagar</button>`:''};
+ const filaCon=item=>{const urge=overdue.includes(item)||current.includes(item)||pronto.includes(item),acciones=(urge?botonQuitar(item):botonQuitar(item,false))+(item.source==='tarjeta'&&canWriteMovement()?`<button class="pay-btn" type="button" data-do="card-pay" data-id="${esc(item.raw?.cuenta_tarjeta_id||'')}">Pagar tarjeta</button>`:(urge&&botonYaPague(item))||botonPagar(item))+(item.source==='tarjeta'&&debtDueInfo(item).kind==='sin_estado'?botonEstado(item.raw?.cuenta_tarjeta_id||''):'');
   return row(item)+(acciones?`<div class="deuda-acciones">${acciones}</div>`:'')+(urge?`<div data-cobro="${esc(item.id)}"></div>`:'')};
  const seccion=(titulo,lista)=>lista.length?`<div class="section-head"><h2>${titulo}</h2><small>${lista.length}</small></div><div class="card">${lista.map(filaCon).join('')}</div>`:'';
  const sinFila=tarjetasVista().filter(t=>!allRows.some(x=>x.source==='tarjeta'&&x.raw?.cuenta_tarjeta_id===t.id));
- const rowAmt=item=>{const a=debtDisplayInfo(item).amount;return Number.isSafeInteger(a)&&a>0?a:0};
+ const sinDato=allRows.filter(x=>(x.source==='tarjeta'||overdue.includes(x)||current.includes(x))&&debtDueInfo(x).amount==null).length;
+ const atrasos=[...overdue,...current].filter(x=>debtDueInfo(x).atrasada);
+ const rowAmt=item=>{const a=debtDueInfo(item).amount;return Number.isSafeInteger(a)&&a>0?a:0};
  const sumVencido=overdue.reduce((t,x)=>t+rowAmt(x),0),sumResta=current.reduce((t,x)=>t+rowAmt(x),0),sumTotal=sumVencido+sumResta;
- const debtsHero=`<section class="debts-hero" aria-label="Por pagar este mes"><span class="bloom" aria-hidden="true"></span><div class="eyebrow">POR PAGAR ESTE MES</div>${animNumeral(sumTotal,'DOP',{max:64,min:44,cls:'md'})}${sumTotal>0?`<div class="stack-bar" role="img" aria-label="Vencido ${esc(moneyText(sumVencido))}, resta ${esc(moneyText(sumResta))}">${sumVencido?`<i class="a" style="flex:${sumVencido} 1 0"></i>`:''}${sumResta?`<i class="b" style="flex:${sumResta} 1 0"></i>`:''}</div><div class="legend"><span><i class="a" aria-hidden="true"></i>Vencido ${moneyText(sumVencido)}</span><span><i class="b" aria-hidden="true"></i>Resta ${moneyText(sumResta)}</span></div>`:'<p class="soft-note">No hay pagos pendientes con importe verificado este mes.</p>'}</section>`;
+ const debtsHero=`<section class="debts-hero" aria-label="Por pagar este mes"><span class="bloom" aria-hidden="true"></span><div class="eyebrow">POR PAGAR ESTE MES</div>${animNumeral(sumTotal,'DOP',{max:64,min:44,cls:'md'})}${sumTotal>0?`<div class="stack-bar" role="img" aria-label="Vencido ${esc(moneyText(sumVencido))}, resta ${esc(moneyText(sumResta))}">${sumVencido?`<i class="a" style="flex:${sumVencido} 1 0"></i>`:''}${sumResta?`<i class="b" style="flex:${sumResta} 1 0"></i>`:''}</div><div class="legend"><span><i class="a" aria-hidden="true"></i>Vencido ${moneyText(sumVencido)}</span><span><i class="b" aria-hidden="true"></i>Resta ${moneyText(sumResta)}</span></div>`:'<p class="soft-note">No hay pagos pendientes con importe verificado este mes.</p>'}${sinDato?`<p class="soft-note">${sinDato} sin cuota o sin estado de cuenta: no ${sinDato===1?'está':'están'} en este total.</p>`:''}${atrasos.map(x=>`<p class="soft-note">${esc(x.name)}: ${avisoAtraso(x.due)}.</p>`).join('')}</section>`;
  return `<main class="page" id="main" data-v3526-page="debts">${state.route==='debts'?routeHead('Pagos','',`<button class="route-add-btn" type="button" data-do="debt-new" ${!can?'disabled':''}>${ico('plus','sm')} Nuevo</button>`):`<div class="route-head-row"><section class="screen-intro"><h1 class="page-title">Pagos</h1></section><button class="route-add-btn" type="button" data-do="debt-new" ${!can?'disabled':''}>${ico('plus','sm')} Nuevo</button></div>`}
  ${avisoCajaSinLeer()}${debtsHero}${lockedDebtNote()||''}<button class="setting-row recur-link card" type="button" data-do="route" data-route="recurrentes"><span class="row-copy"><b>Pagos recurrentes</b><small>${auto.textoRecurrentes(autoDe().estado)}</small></span>${ico('chevron','sm chev')}</button>
  ${sinFila.length?`<div class="section-head"><h2>Tarjetas de crédito</h2><small>${sinFila.length}</small></div>${tarjetasHtml(sinFila)}`:''}
@@ -1148,7 +1208,7 @@ function accountMiniChart(a){
  return `<section class="account-chart-panel" aria-label="Mini gráfica de ${esc(a.nombre)}"><div class="account-chart-head"><h3>Movimiento de la cuenta</h3><small>${esc(periodLabel)} · ${plural(entries.length,'día','días')}</small></div><div class="account-chart-metrics"><div class="account-chart-stat"><small>Entradas</small><strong class="income-text">${animMoney(totalIn,a.moneda,{prefix:'+'})}</strong></div><div class="account-chart-stat"><small>Salidas</small><strong class="expense-text">${animMoney(totalOut,a.moneda,{prefix:'−'})}</strong></div></div>${entries.length>=2?`<svg class="mini-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Entradas y salidas por día"><line class="mini-axis" x1="${padL}" y1="${baseY}" x2="${w-padR}" y2="${baseY}"/>${entries.map((e,i)=>{const cx=padL+i*step+step/2;const hIn=barH(e.in),hOut=barH(e.out);return `${hIn?`<rect class="mini-bar-in" x="${(cx-barW-.5).toFixed(1)}" y="${baseY-hIn}" width="${barW.toFixed(1)}" height="${hIn}" rx="2"/>`:''}${hOut?`<rect class="mini-bar-out" x="${(cx+.5).toFixed(1)}" y="${baseY-hOut}" width="${barW.toFixed(1)}" height="${hOut}" rx="2"/>`:''}`}).join('')}${marks.map(i=>{const cx=padL+i*step+step/2;return `<text x="${cx.toFixed(1)}" y="81" text-anchor="${i===0?'start':i===entries.length-1?'end':'middle'}">${esc(entries[i].day.slice(8))}/${esc(entries[i].day.slice(5,7))}</text>`}).join('')}</svg>`:'<p class="soft-note" style="margin:2px 0 0">Aún no hay suficientes días con actividad para graficar la tendencia.</p>'}</section>`;
 }
 function modalAccount(){const a=account(state.accountId);if(!a)return modalFrame('Cuenta','<div class="empty">Cuenta no disponible.</div>');const history=activeByAccount(a);
- return modalFrame('Detalle de cuenta',`<div class="account-sheet-head">${accountBadge(a,true)}<div><div class="pill">${a.tipo==='banco'?'Banco':a.tipo==='tarjeta_credito'?'Tarjeta':'Efectivo'}</div><div class="account-large"><small>${esc(a.nombre)} · ${a.tipo==='tarjeta_credito'?'Deuda actual':'Saldo actual'}</small><strong class="${porCuadrar(a)?'warning-text':a.tipo==='tarjeta_credito'&&accountBalance(a)<0?'expense-text':''}">${porCuadrar(a)?'Falta cuadrar esta tarjeta':animMoney(accountBalance(a),a.moneda)}</strong></div></div></div>${porCuadrar(a)?`<div class="notice warning">El libro muestra ${moneyText(accountBalance(a),a.moneda)} a favor y no consta un saldo a favor. Cuádrela con lo que enseña el banco.</div>`:''}<div class="btn-pair"><button class="secondary-btn" data-do="reconcile">${ico('check','sm')} ${a.tipo==='tarjeta_credito'?'Cuadrar':'Conciliar'}</button><button class="${a.tipo==='tarjeta_credito'&&accountBalance(a)<0?'secondary-btn':'primary-btn'}" data-do="account-transfer">${ico('arrows','sm')} Transferir</button></div>${a.tipo==='tarjeta_credito'&&accountBalance(a)<0?`<button class="primary-btn full" type="button" data-do="card-pay" data-id="${esc(a.id)}" style="margin-top:10px" ${canWriteMovement()?'':'disabled'}>Pagar tarjeta</button>`:''}${masOpciones('cuenta',`<button class="secondary-btn full" data-do="account-edit">${ico('edit','sm')} Editar cuenta</button>${lockedEditNote()}${accountMiniChart(a)}`)}<h3>Historial de esta cuenta</h3><div>${movementsUI(history,9)}</div>`)}
+ return modalFrame('Detalle de cuenta',`<div class="account-sheet-head">${accountBadge(a,true)}<div><div class="pill">${a.tipo==='banco'?'Banco':a.tipo==='tarjeta_credito'?'Tarjeta':'Efectivo'}</div><div class="account-large"><small>${esc(a.nombre)} · ${a.tipo==='tarjeta_credito'?'Deuda actual':'Saldo actual'}</small><strong class="${porCuadrar(a)?'warning-text':a.tipo==='tarjeta_credito'&&accountBalance(a)<0?'expense-text':''}">${porCuadrar(a)?'Falta cuadrar esta tarjeta':animMoney(accountBalance(a),a.moneda)}</strong></div></div></div>${porCuadrar(a)?`<div class="notice warning">El libro muestra ${moneyText(accountBalance(a),a.moneda)} a favor y no consta un saldo a favor. Cuádrela con lo que enseña el banco.</div>`:''}<div class="btn-pair"><button class="secondary-btn" data-do="reconcile">${ico('check','sm')} ${a.tipo==='tarjeta_credito'?'Cuadrar':'Conciliar'}</button><button class="${a.tipo==='tarjeta_credito'&&accountBalance(a)<0?'secondary-btn':'primary-btn'}" data-do="account-transfer">${ico('arrows','sm')} Transferir</button></div>${a.tipo==='tarjeta_credito'&&accountBalance(a)<0?`<button class="primary-btn full" type="button" data-do="card-pay" data-id="${esc(a.id)}" style="margin-top:10px" ${canWriteMovement()?'':'disabled'}>Pagar tarjeta</button>`:''}<button class="secondary-btn full" type="button" data-do="search-account" data-id="${esc(a.id)}" style="margin-top:10px">Buscar en esta cuenta</button>${masOpciones('cuenta',`<button class="secondary-btn full" data-do="account-edit">${ico('edit','sm')} Editar cuenta</button>${lockedEditNote()}${accountMiniChart(a)}`)}<h3>Historial de esta cuenta</h3><div>${movementsUI(history,9)}</div>`)}
 function modalAccountsFilter(){return modalFrame('Elegir cuentas',`<p class="soft-note">Puedes seleccionar varias cuentas para la búsqueda. No se combinan monedas.</p><div>${accounts().map(a=>`<label class="option-line option-account"><input type="checkbox" name="account-toggle" value="${esc(a.id)}" ${state.search.accountIds.includes(a.id)?'checked':''}>${accountBadge(a)}<span>${esc(a.nombre)} <small style="color:var(--muted)">${a.moneda}</small></span></label>`).join('')}</div><button class="primary-btn full" data-do="close" style="margin-top:15px">Aplicar selección</button>`)}
 function saleDetailHtml(m){
  const event=saleForMovement(m);
@@ -1174,9 +1234,74 @@ function terminalReceiptUI(m){
   :'Registrado en CRM. Recepción de Caja sin comprobar.';
  return `<div class="notice" role="status">${message}</div><button class="secondary-btn full" data-do="check-terminal-receipt" ${state.receiptBusy?'disabled':''}>${state.receiptBusy?'Consultando Caja…':'Comprobar recepción en Caja'}</button>`;
 }
-function modalMovement(){const m=rows().find(x=>x.id===state.movementId);if(!m)return modalFrame('Movimiento','<div class="empty">No disponible</div>');const pfx=m.tipo==='gasto'?'−':m.tipo==='ingreso'?'+':'';return modalFrame('Detalle del movimiento',`<div class="pill">${esc(m.tipo.toUpperCase())} · ${esc(m.estado)}</div><div class="account-large"><small>${esc(movementTitle(m))}</small><strong class="${m.tipo==='gasto'?'expense-text':m.tipo==='ingreso'?'income-text':'warning-text'}">${animMoney(m.monto_centavos,curr(m),{prefix:pfx})}</strong></div><div class="card"><div class="info-line"><span>Fecha</span><strong>${niceDay(m.fecha)}</strong></div><div class="info-line"><span>Categoría</span><strong>${esc(cat(m.categoria_id)?.nombre||'Sin categoría')}</strong></div><div class="info-line"><span>Cuenta</span><strong>${esc(account(m.cuenta_id)?.nombre||'No verificada')}</strong></div>${m.tipo==='transferencia'?`<div class="info-line"><span>Destino</span><strong>${esc(account(m.cuenta_destino_id)?.nombre||'No verificado')}</strong></div>`:''}${m.origen==='conciliacion_propietario'&&m.nota?`<div class="info-line"><span>Motivo</span><strong>${esc(m.nota)}</strong></div>`:''}${m.historial===true?`<div class="info-line"><span>En los gastos del mes</span><strong>${m.afecta_resultado===false?'No cuenta':'Sí cuenta'}</strong></div>`:''}</div>${m.historial===true?`<div class="notice">Historial: es de antes del cuadre${m.cuadre_at?` del ${esc(niceDay(core.businessDay(m.cuadre_at)))}`:''}. No movió el saldo de la cuenta ni baja a la Caja.</div>`:''}${terminalReceiptUI(m)}${saleDetailHtml(m)}${['gasto','ingreso'].includes(m.tipo)&&m.estado!=='anulado'&&canWriteBranch()?`<button class="primary-btn full" data-do="movement-repeat" style="margin-top:14px">${ico('repeat','sm')} Repetir este ${m.tipo}</button>`:''}${masOpciones('movimiento',`<div class="btn-pair"><button class="secondary-btn" data-do="movement-edit">${ico('edit','sm')} Editar</button><button class="danger-btn" data-do="void-confirm" ${m.estado==='anulado'||!canCancelMovement(state.business)?'disabled':''}>Anular</button></div>${lockedEditNote()}${canCancelMovement(state.business)?'<p class="soft-note">Anular conserva el movimiento y su historial.</p>':''}`)}${canCancelMovement(state.business)?'':'<div class="notice warning">Anulación pausada hasta verificar la actualización de Caja.</div>'}`)}
+function modalMovement(){const m=rows().find(x=>x.id===state.movementId);if(!m)return modalFrame('Movimiento','<div class="empty">No disponible</div>');const pfx=m.tipo==='gasto'?'−':m.tipo==='ingreso'?'+':'';return modalFrame('Detalle del movimiento',`<div class="pill">${esc(m.tipo.toUpperCase())} · ${esc(m.estado)}</div><div class="account-large"><small>${esc(movementTitle(m))}</small><strong class="${m.tipo==='gasto'?'expense-text':m.tipo==='ingreso'?'income-text':'warning-text'}">${animMoney(m.monto_centavos,curr(m),{prefix:pfx})}</strong></div><div class="card"><div class="info-line"><span>Fecha</span><strong>${niceDay(m.fecha)}</strong></div><div class="info-line"><span>Categoría</span><strong>${esc(cat(m.categoria_id)?.nombre||'Sin categoría')}</strong></div><div class="info-line"><span>Cuenta</span><strong>${esc(account(m.cuenta_id)?.nombre||'No verificada')}</strong></div>${m.tipo==='transferencia'?`<div class="info-line"><span>Destino</span><strong>${esc(account(m.cuenta_destino_id)?.nombre||'No verificado')}</strong></div>`:''}${m.origen==='conciliacion_propietario'&&m.nota?`<div class="info-line"><span>Motivo</span><strong>${esc(m.nota)}</strong></div>`:''}${m.historial===true?`<div class="info-line"><span>En los gastos del mes</span><strong>${m.afecta_resultado===false?'No cuenta':'Sí cuenta'}</strong></div>`:''}</div>${m.historial===true?`<div class="notice">Historial: es de antes del cuadre${m.cuadre_at?` del ${esc(niceDay(core.businessDay(m.cuadre_at)))}`:''}. No movió el saldo de la cuenta ni baja a la Caja.</div>`:''}${terminalReceiptUI(m)}${saleDetailHtml(m)}${['gasto','ingreso'].includes(m.tipo)&&m.estado!=='anulado'&&canWriteBranch()?`<button class="primary-btn full" data-do="movement-repeat" style="margin-top:14px">${ico('repeat','sm')} Repetir este ${m.tipo}</button>`:''}${eliminarHtml(m)}`)}
+// ---------------- eliminar un movimiento (`pwaFinanzasAuto` anula) ----------------
+const MOTIVOS_ANULA=['Duplicado','Monto equivocado','No era mío','Otro'];
+// Sin respuesta no se reenvía; una lectura correcta posterior que lo enseñe vivo permite reintentar (el servidor no anula dos veces).
+function anulaEnDuda(id){
+ const desde=state.anulaDudosa?.[id];if(desde===undefined)return false;
+ return !(lastLoadedAt>desde&&!state.copyAt&&!state.financeChecking&&rows().some(x=>x.id===id&&x.estado!=='anulado'));
+}
+function eliminarHtml(m){
+ if(m.estado==='anulado')return '';
+ if(state.anulaDudosa?.[m.id]!==undefined&&anulaEnDuda(m.id))return '<div class="notice warning" role="status">No se supo si se eliminó. Toque actualizar y revise este movimiento antes de hacer nada.</div>';
+ const a=autoDe(),r=auto.anulable(a.negocio===state.business?a.estado:null,m);
+ if(r.ok&&canWriteMovement()&&!state.copyAt&&!state.financeChecking)return '<button class="danger-btn full" type="button" data-do="an-abrir" style="margin-top:10px">Eliminar</button>';
+ const porque=r.ok?'Para eliminar se necesita conexión completa y permiso de dueño o administrador.':r.razon;
+ // La anulación de antes solo se ofrece donde ya funciona.
+ return `<p class="soft-note">${esc(porque)}</p>${canCancelMovement(state.business)?masOpciones('movimiento','<button class="danger-btn full" data-do="void-confirm">Anular</button><p class="soft-note">Anular conserva el movimiento y su historial.</p>'):''}`;
+}
+function modalAnular(){
+ const q=state.anula;if(!q)return modalFrame('Eliminar movimiento','<div class="empty">Sin movimiento.</div>');
+ const m=q.m,resumen=`<div class="account-large"><small>${esc(movementTitle(m))} · ${esc(niceDay(m.fecha))}</small><strong>${moneyText(m.monto_centavos,curr(m))}</strong></div>`;
+ const cerrar='<button class="secondary-btn full" type="button" data-do="close" style="margin-top:12px">Cerrar</button>';
+ const hoja=html=>modalFrame('Eliminar movimiento',resumen+html);
+ const dudo=state.anulaDudosa?.[m.id]!==undefined;
+ if(dudo&&anulaEnDuda(m.id))return hoja(`<div class="notice warning" role="alert">No se supo si se eliminó. No lo mande otra vez: toque actualizar y revise el movimiento.</div>${cerrar}`);
+ if(q.fin==='ensayo')return hoja(`<div class="notice warning" role="status">Fue una prueba: no se guardó nada y el movimiento sigue igual.</div>${cerrar}`);
+ if(q.fin==='si'){const otra=canWriteMovement()&&['gasto','ingreso','transferencia'].includes(m.tipo);
+  return hoja(`<div class="notice" role="status">Eliminado. Se quitó de las cuentas y quedó guardado como anulado.${q.avisos?' El aviso del banco volvió a Bancos para confirmarlo.':''}</div>${otra?'<button class="primary-btn full" type="button" data-do="movement-repeat" data-from="anulado" style="margin-top:12px">Registrar de nuevo corregido</button>':''}${cerrar}`)}
+ const chips=MOTIVOS_ANULA.map(x=>`<button type="button" class="chip ${q.motivo===x?'is-active':''}" data-do="an-motivo" data-motivo="${x}" aria-pressed="${q.motivo===x}" style="min-height:44px">${x}</button>`).join('');
+ return hoja(`${dudo?'<div class="notice warning" role="status">No se supo si se eliminó, pero la lectura nueva muestra que sigue. Puede intentarlo otra vez.</div>':''}<p class="soft-note">Se quita de las cuentas y el saldo vuelve. Queda guardado como anulado.</p><p class="field-label">¿Por qué lo elimina?</p><div class="search-chips" role="group" aria-label="Motivo" style="flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none">${chips}</div>${q.motivo==='Otro'?`<label class="field-label" for="an-otro">Escriba el motivo</label><input class="field-control" id="an-otro" name="an-otro" maxlength="200" autocomplete="off" value="${esc(q.otro)}">`:''}${q.error?`<div class="notice warning" role="alert">${esc(q.error)}</div>`:''}<button class="danger-btn full" type="button" data-do="an-guardar"${autoDe().ocupado?' disabled':''} style="margin-top:14px">Eliminar</button>${cerrar}`);
+}
+async function accionAnular(action,btn){
+ if(action==='an-abrir'){const m=rows().find(x=>x.id===state.movementId);if(!m)return;state.anula={m:{...m},motivo:'',otro:'',error:'',fin:''};openModal('anular');return}
+ const q=state.anula;if(!q)return;
+ const id=q.m.id,m={...q.m},nombre=`«${movementTitle(m)}» de ${moneyText(m.monto_centavos,curr(m))}`;
+ // La respuesta es de ESTE envío: solo toca la hoja si sigue abierta y es la suya.
+ const suya=()=>state.modal==='anular'&&state.anula?.m.id===id;
+ const pon=cambios=>{if(!suya())return;state.anula={...state.anula,...cambios};render({modalOnly:true})};
+ if(action==='an-motivo'){pon({motivo:btn.dataset.motivo,error:''});return}
+ if(action!=='an-guardar'||q.fin||(state.anulaDudosa?.[id]!==undefined&&anulaEnDuda(id))||autoDe().ocupado)return;
+ const motivo=String(q.motivo==='Otro'?q.otro:q.motivo).trim().slice(0,200);
+ if(!motivo){pon({error:'Elija o escriba el motivo.'});return}
+ let fallo='',dudoso=false;
+ const r=await autoEnvia('anula',{asientoId:id,motivo},'Movimiento eliminado.',null,e=>{
+  // Solo un rechazo claro del servidor asegura que no se guardó.
+  const rechazo=e?.status>=400&&e.status<500&&![408,425,429].includes(e.status);
+  dudoso=!rechazo;fallo=rechazo?e.message:'';
+  if(dudoso)state.anulaDudosa={...state.anulaDudosa,[id]:lastLoadedAt};
+  if(suya())state.anula={...state.anula,error:fallo};
+ });
+ if(r)pon({fin:r.ensayo?'ensayo':'si',confirmado:r.ensayo?null:m,avisos:r.avisos_reabiertos?.length||0,error:''});
+ else pon({});
+ if(!suya()){
+  if(r)note(r.ensayo?`Fue una prueba: ${nombre} no se eliminó.`:`${nombre} quedó eliminado.`);
+  else if(fallo)note(`No se eliminó ${nombre}: ${fallo}`);
+  else if(dudoso)note(`No se supo si se eliminó ${nombre}. Revíselo antes de repetirlo.`);
+  // Otra hoja pudo abrirse esperando este envío: se sueltan sus botones sin repintarla.
+  globalThis.document?.querySelectorAll('[data-do="an-guardar"],[data-do="au-origen-guarda"],[data-do="au-estado-guarda"],[data-do="au-llave-crea"]').forEach(b=>b.removeAttribute('disabled'));
+ }
+ if((r&&!r.ensayo)||dudoso){
+  await load({silent:true});
+  if(dudoso&&rows().some(x=>x.id===id&&x.estado==='anulado')){
+   const {[id]:_,...otras}=state.anulaDudosa;state.anulaDudosa=otras;
+   if(suya())pon({fin:'si',confirmado:m,error:''});else note(`${nombre} quedó eliminado.`);
+  }else pon({});
+ }
+}
+// fin eliminar
 function modalVoid(){return modalFrame('Confirmar anulación',`<div class="notice warning">Esta acción preservará el movimiento original con estado «anulado». No crea otro gasto ni otra transferencia.</div><label class="field-label" for="void-reason">Motivo de anulación</label><textarea class="field-area" id="void-reason" name="void-reason" placeholder="Motivo obligatorio" rows="3"></textarea><div class="btn-pair" style="margin-top:14px"><button class="secondary-btn" data-do="movement" data-id="${esc(state.movementId)}">Volver</button><button class="danger-btn" data-do="void-save">Confirmar anulación</button></div>`)}
-function modalMovementEdit(){const m=rows().find(x=>x.id===state.movementId);if(!m)return modalFrame('Editar','<div class="empty">Sin movimiento.</div>');return modalFrame('Editar movimiento',`<div class="notice warning">Editar movimientos todavía no está disponible: puede revisar la corrección, pero no se guarda.</div><label class="field-label">Importe original</label><div class="account-large" style="margin:5px 0">${moneyText(m.monto_centavos,curr(m))}</div><label class="field-label" for="edit-desc">Descripción</label><input id="edit-desc" class="field-control" name="edit-desc" value="${esc(m.descripcion)}"><label class="field-label" for="edit-note">Nota de la corrección</label><textarea id="edit-note" class="field-area" name="edit-note" rows="3">${esc(m.nota||'')}</textarea><button data-do="edit-preview" class="secondary-btn full" style="margin-top:15px">Revisar cambios (sin guardar)</button>`)}
 function modalAccountEdit(){const a=account(state.accountId);if(!a)return '';
  return modalFrame('Editar cuenta',`<label class="field-label" for="account-name">Nombre</label><input class="field-control" id="account-name" value="${esc(a.nombre)}"><label class="field-label">Moneda</label><input class="field-control" value="${esc(a.moneda)}" disabled><div class="notice">Editar cuentas todavía no está disponible: puede revisar el cambio, pero no se guarda.</div><button class="secondary-btn full" data-do="account-edit-preview">Revisar cambios (sin guardar)</button>`)}
 const limiteDe=id=>Number((state.data?.cards||[]).find(c=>(c.cuenta_id||c.id)===id)?.limite_credito_centavos||0);
@@ -1192,13 +1317,14 @@ function modalDebt(){
  const item=[...allRows,...summary.review].find(x=>x.id===state.accountId);
  if(!item)return modalFrame('Compromiso','<div class="empty">Este compromiso ya no está activo en el periodo. Actualiza el libro.</div>');
  const payments=paymentRowsFor(item),raw=item.raw||{};
- if(item.source==='tarjeta')return modalFrame('Compromiso de tarjeta',`<div class="account-large"><small>${esc(item.name)}</small><strong class="expense-text">${animMoney(-item.outstanding,'DOP')}</strong></div><div class="notice">Saldo actual de la tarjeta. ${item.due?`Fecha según el día de pago configurado: ${esc(item.due)}.`:'Configura el día de pago para mostrar su vencimiento.'} El estado de cuenta del banco determina el importe exigible.</div><h3>Pagos vinculados</h3><div class="card">${payments.map(p=>`<div class="info-line"><span>${esc(p.fecha)} · ${esc(p.descripcion)}</span><strong>${moneyText(p.monto_centavos,'DOP')}</strong></div>`).join('')||'<div class="empty">No hay pagos vinculados en el historial cargado.</div>'}</div>${canWriteMovement()?`<button class="primary-btn full" data-do="card-pay" data-id="${esc(raw.cuenta_tarjeta_id)}">Pagar tarjeta</button>`:''}${canWriteBranch()?`<button class="secondary-btn full" data-do="card-config" data-id="${esc(raw.cuenta_tarjeta_id)}" style="margin-top:10px">Configurar fechas y límite</button>`:''}`);
+ const toca=debtDueInfo(item),total=debeEnTotal(toca);
+ if(item.source==='tarjeta')return modalFrame('Compromiso de tarjeta',`<div class="account-large"><small>${esc(item.name)} · ${toca.amount==null?'Deuda actual':'Toca pagar'}</small><strong class="expense-text">${animMoney(toca.amount==null?-item.outstanding:toca.amount?-toca.amount:0,'DOP')}</strong></div>${total?`<p class="soft-note">${total}</p>`:''}<div class="notice">${toca.kind==='sin_estado'?'Ponga el estado de cuenta para saber cuánto toca.':toca.kind==='cubierto'?'El estado de cuenta ya está cubierto.':'Según su estado de cuenta: el pago mínimo que falta (o el balance al corte si no hay mínimo).'} ${item.due?`${item.fechaDeEstado?'Fecha límite de su estado de cuenta':'Fecha según el día de pago configurado'}: ${esc(niceDayShort(item.due))}.`:'Configure el día de pago para mostrar su vencimiento.'}</div>${toca.kind==='sin_estado'?botonEstado(raw.cuenta_tarjeta_id,'secondary-btn full'):''}<h3>Pagos vinculados</h3><div class="card">${payments.map(p=>`<div class="info-line"><span>${esc(p.fecha)} · ${esc(p.descripcion)}</span><strong>${moneyText(p.monto_centavos,'DOP')}</strong></div>`).join('')||'<div class="empty">No hay pagos vinculados en el historial cargado.</div>'}</div>${canWriteMovement()?`<button class="primary-btn full" data-do="card-pay" data-id="${esc(raw.cuenta_tarjeta_id)}">Pagar tarjeta</button>`:''}${canWriteBranch()?`<button class="secondary-btn full" data-do="card-config" data-id="${esc(raw.cuenta_tarjeta_id)}" style="margin-top:10px">Configurar fechas y límite</button>`:''}`);
  const kwInfo=typeof money.extractCommitmentKeywords==='function'?money.extractCommitmentKeywords(item):null;
  const kwList=kwInfo?[...new Set([...(kwInfo.explicit||[]),...(kwInfo.phrases||[]),...(kwInfo.tokens||[])])].slice(0,8):[];
  const line=(label,value)=>value==null||value===''?'':`<div class="info-line"><span>${label}</span><strong>${esc(value)}</strong></div>`;
  const amount=(label,value)=>value!=null&&value!==''&&Number.isSafeInteger(Number(value))?`<div class="info-line"><span>${label}</span><strong>${animMoney(Number(value),'DOP')}</strong></div>`:'';
- const disp=debtDisplayInfo(item);
- return modalFrame('Detalle del pago',`<div class="account-large"><small>${esc(item.name)}${disp.kind==='installment'?' · Cuota periódica':''}</small><strong>${disp.text}</strong></div><div class="card">${line('Vencimiento',item.due?niceDayShort(item.due):'No verificado')}${line('Estado',item.state)}</div>${botonesCuota(item)}${canWriteBranch()?(disp.amount==null||disp.amount>0?`<button class="primary-btn full" type="button" data-do="debt-pay" data-id="${esc(item.id)}" style="margin-top:14px">${ico('card','sm')} Pagar este compromiso</button>`:''):lockedDebtNote()}${masOpciones('pago',`<div class="card">${line('Origen',item.source==='factura'?'Obligación de Caja':item.source==='planificado'?'Plan recurrente':'Compromiso financiero')}${line('Acreedor',raw.acreedor)}${line('Frecuencia',raw.frecuencia)}${amount('Cuota',item.periodAmount)}${amount('Capital pendiente',item.capital)}${raw.cuotas_totales?line('Cuotas',`${raw.cuotas_pagadas||0} de ${raw.cuotas_totales}`):''}${line('Referencia',raw.referencia||raw.numeroFactura)}${kwList.length?line('Palabras clave',kwList.join(', ')):''}${line('Nota',raw.nota)}</div><h3>Pagos vinculados</h3><div class="card">${payments.length?payments.map(p=>`<div class="budget-item"><div class="title-row"><b>${esc(p.descripcion||p.fecha||p.pagadoEn||p.created_at||'Fecha no verificada')}</b><strong>${animMoney(Number(p.monto_centavos??p.montoCentavos),'DOP')}</strong></div><div class="soft-note">${esc(p.fecha||p.pagadoEn||p.created_at||'Fecha no verificada')} · ${esc(p.estado||'Registrado')}${p.linkedBy==='keyword'&&p.matchedTerms?.length?' ('+esc(p.matchedTerms.slice(0,3).join(', '))+')':''}${p.referencia?' · '+esc(p.referencia):''}${p.metodoPago||p.metodo_pago?' · '+esc(p.metodoPago||p.metodo_pago):''}</div></div>`).join(''):'<div class="empty">No hay pagos vinculados en el libro.</div>'}</div><p class="soft-note">El saldo pendiente proviene del registro original. El historial no genera un nuevo débito y las coincidencias por palabras clave conservan intacto el nombre original de cada movimiento.</p>${canWriteBranch()?`<button class="danger-btn full" type="button" data-do="debt-delete-confirm" data-id="${esc(item.id)}" style="margin-top:10px" ${state.busy?'disabled':''}>Eliminar compromiso</button>`:''}`,'Más opciones',sinResolver(payments)&&`${item.id}:${sinResolver(payments)}`)}`);
+ const disp=toca;
+ return modalFrame('Detalle del pago',`<div class="account-large"><small>${esc(item.name)}${disp.kind==='installment'||disp.kind==='cuota'?' · Cuota':''}</small><strong>${disp.amount==null?sinCifra(disp):animMoney(disp.amount,'DOP')}</strong></div>${total?`<p class="soft-note">${total}</p>`:''}${disp.atrasada?`<div class="notice warning">${avisoAtraso(item.due)}.</div>`:''}<div class="card">${line('Vencimiento',item.due?niceDayShort(item.due):'No verificado')}${line('Estado',item.state)}</div>${botonesCuota(item)}${canWriteBranch()?(disp.amount==null||disp.amount>0?`<button class="primary-btn full" type="button" data-do="debt-pay" data-id="${esc(item.id)}" style="margin-top:14px">${ico('card','sm')} Pagar este compromiso</button>`:''):lockedDebtNote()}${masOpciones('pago',`<div class="card">${line('Origen',item.source==='factura'?'Obligación de Caja':item.source==='planificado'?'Plan recurrente':'Compromiso financiero')}${line('Acreedor',raw.acreedor)}${line('Frecuencia',raw.frecuencia)}${amount('Cuota',item.periodAmount)}${amount('Capital pendiente',item.capital)}${raw.cuotas_totales?line('Cuotas',`${raw.cuotas_pagadas||0} de ${raw.cuotas_totales}`):''}${line('Referencia',raw.referencia||raw.numeroFactura)}${kwList.length?line('Palabras clave',kwList.join(', ')):''}${line('Nota',raw.nota)}</div><h3>Pagos vinculados</h3><div class="card">${payments.length?payments.map(p=>`<div class="budget-item"><div class="title-row"><b>${esc(p.descripcion||p.fecha||p.pagadoEn||p.created_at||'Fecha no verificada')}</b><strong>${animMoney(Number(p.monto_centavos??p.montoCentavos),'DOP')}</strong></div><div class="soft-note">${esc(p.fecha||p.pagadoEn||p.created_at||'Fecha no verificada')} · ${esc(p.estado||'Registrado')}${p.linkedBy==='keyword'&&p.matchedTerms?.length?' ('+esc(p.matchedTerms.slice(0,3).join(', '))+')':''}${p.referencia?' · '+esc(p.referencia):''}${p.metodoPago||p.metodo_pago?' · '+esc(p.metodoPago||p.metodo_pago):''}</div></div>`).join(''):'<div class="empty">No hay pagos vinculados en el libro.</div>'}</div><p class="soft-note">El saldo pendiente proviene del registro original. El historial no genera un nuevo débito y las coincidencias por palabras clave conservan intacto el nombre original de cada movimiento.</p>${canWriteBranch()?`<button class="danger-btn full" type="button" data-do="debt-delete-confirm" data-id="${esc(item.id)}" style="margin-top:10px" ${state.busy?'disabled':''}>Eliminar compromiso</button>`:''}`,'Más opciones',sinResolver(payments)&&`${item.id}:${sinResolver(payments)}`)}`);
 }
 function modalDebtDelete(){
  const {summary,allRows}=debtCatalog();
@@ -1207,7 +1333,7 @@ function modalDebtDelete(){
  const disp=debtDisplayInfo(item);
  return modalFrame('Eliminar compromiso',`<div class="account-large"><small>${esc(item.name)}</small><strong>${esc(disp.plain)}</strong></div><div class="notice warning">Se retirará este compromiso de la lista de pendientes${item.duplicateRefs?.length?` junto con ${item.duplicateRefs.length} registro${item.duplicateRefs.length===1?'':'s'} duplicado${item.duplicateRefs.length===1?'':'s'}`:''}. Los pagos y movimientos históricos ya registrados se conservarán intactos.</div><label class="field-label" for="debt-delete-reason">Motivo (opcional)</label><textarea class="field-area" id="debt-delete-reason" name="debt-delete-reason" rows="2" maxlength="400" placeholder="Ej. Registro duplicado, cancelado, no aplica">${esc(state.debtDeleteReason||'')}</textarea><div class="btn-pair" style="margin-top:14px"><button class="secondary-btn" type="button" data-do="debt" data-id="${esc(item.id)}">Volver</button><button class="danger-btn" type="button" data-do="debt-delete-save" data-id="${esc(item.id)}" ${state.busy||!canWriteBranch()?'disabled':''}>Confirmar eliminación</button></div>`);
 }
-function prepareCardPayment(accountId,commitmentId=null){
+function prepareCardPayment(accountId,commitmentId=null,propuesta){
  if(!canWriteMovement()){note('Tu cuenta no puede registrar pagos en esta sucursal.');return}
  const target=account(accountId);if(!target||target.tipo!=='tarjeta_credito')return;
  const origins=accounts().filter(a=>a.id!==target.id&&a.tipo!=='tarjeta_credito'&&a.moneda===target.moneda&&a.estado!=='eliminada');
@@ -1218,7 +1344,8 @@ function prepareCardPayment(accountId,commitmentId=null){
  state.entryType='transferencia';state.entryDigits=String(Math.max(0,-accountBalance(target))||'');state.entryAccount=origin.id;
  state.entryDest=target.id;state.entryNote=`Pago ${target.nombre}`.slice(0,180);state.entryDate=core.businessDay(new Date());
  // SERVICIOS rechaza un pago con compromiso: allí va como transferencia a la tarjeta, sin marcarlo.
- state.entryLink={cardAccountId:target.id,compromisoId:canRegisterOnServer()?null:commitmentId||linked?.id||null};state.pendingRequestId=null;openModal('entry');
+ state.entryLink={cardAccountId:target.id,compromisoId:canRegisterOnServer()?null:commitmentId||linked?.id||null};state.pendingRequestId=null;if(propuesta!==undefined)state.entryDigits=String(propuesta);
+ openModal('entry');
 }
 function modalCardConfig(){
  const a=account(state.accountId);if(!a||a.tipo!=='tarjeta_credito')return '';
@@ -1349,8 +1476,8 @@ function updateEntryCategoryBadge(){
  badge.innerHTML=L.appleEmojiHtml(L.emojiForCategory(curCat.nombre),14);
 }
 function modalEntry(){const onServer=canRegisterOnServer();if(isLive&&!canRegister()&&!onServer)return modalFrame('Registrar movimiento',isOfficialFinance()?'<div class="notice warning">El registro todavía no está disponible desde el teléfono.</div>':`<div class="notice warning">El registro no está disponible desde este origen. Use la PWA oficial con una cuenta autorizada.</div><button class="primary-btn full" type="button" data-do="open-official-pwa" style="margin:16px 0">Abrir la PWA oficial de Finanzas</button>`);const type=state.entryType;const isTransfer=type==='transferencia';const isCardPayment=isTransfer&&account(state.entryDest)?.tipo==='tarjeta_credito';const a=account(state.entryAccount);const amt=state.entryDigits?Number(state.entryDigits):0;const currency=entryAmountCurrency(a);const backSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"><path d="M21 5H9l-6 7 6 7h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/><path d="m16 9-6 6"/><path d="m10 9 6 6"/></svg>';const selCatObj=cat(state.entryCategory)||entryCats().find(c=>c.tipo===type);const catBadgeHtml=selCatObj&&window.DcarelaCategoryLinker?.appleEmojiHtml?window.DcarelaCategoryLinker.appleEmojiHtml(window.DcarelaCategoryLinker.emojiForCategory(selCatObj.nombre),14):'';
- return modalFrame(isCardPayment?'Pagar tarjeta':state.entryLink&&type==='gasto'?'Pagar compromiso':'Registrar movimiento',`${isCardPayment?'<div class="notice"><b>Categoría: Pago de tarjeta.</b> El pago baja la cuenta de origen y la deuda de la tarjeta, sin registrar nuevamente las compras como gasto.</div>':''}${state.entryLink&&type==='gasto'?`<div class="notice">Pago vinculado a <b>${esc(state.entryLink.name)}</b>. Revisa el monto y la cuenta antes de guardar.</div>`:''}<div class="sheet-tabs" role="group" aria-label="Tipo de movimiento"><button class="${type==='gasto'?'active':''}" data-do="entry-type" data-type="gasto">Gasto</button><button class="${type==='ingreso'?'active':''}" data-do="entry-type" data-type="ingreso">Ingreso</button><button class="${isTransfer?'active':''}" data-do="entry-type" data-type="transferencia">Transferencia</button></div><div class="monto-fila"><div class="input-amount ${type==='gasto'?'expense-text':type==='ingreso'?'income-text':'warning-text'}" aria-label="Importe actual" role="status">${type==='gasto'?'−':type==='ingreso'?'+':''}${moneyText(amt,currency)}</div>${isTransfer||onServer?'':`<select class="moneda-mini" id="entry-currency" name="entry-currency" aria-label="Moneda del importe"><option value="DOP" ${state.entryCurrency==='DOP'?'selected':''}>${a?.moneda==='USD'?'US$':'RD$'}</option><option value="USD" ${state.entryCurrency==='USD'?'selected':''}>${a?.moneda==='USD'?'US$ + tasa':'US$'}</option></select>`}</div><div class="keypad" role="group" aria-label="Teclado para introducir el importe">${['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(v=>`<button data-do="digit" data-digit="${v}" aria-label="${v==='⌫'?'Borrar último dígito':`Agregar ${v}`}">${v==='⌫'?backSvg:v}</button>`).join('')}</div>${isTransfer||onServer?'':entryFxFieldsHtml()}<label class="field-label" for="entry-account">${isTransfer?'Cuenta de origen':'Cuenta'}</label><select class="field-select" id="entry-account" name="entry-account">${cashAccountOptions(state.entryAccount,'',type==='gasto')}</select>${isTransfer?`<label class="field-label" for="entry-dest">Cuenta de destino</label><select class="field-select" id="entry-dest" name="entry-dest">${cashAccountOptions(state.entryDest,state.entryAccount,true)}</select>`:`<label class="field-label" for="entry-category" style="display:flex;align-items:center;gap:6px"><span>Categoría</span><span id="entry-category-badge">${catBadgeHtml}</span></label><select class="field-select" id="entry-category" name="entry-category">${entryCats().filter(c=>c.tipo===type).map(c=>`<option value="${esc(c.id)}" ${state.entryCategory===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>`}${masOpciones('registro',`<label class="field-label" for="entry-date">Fecha</label><input class="field-control" id="entry-date" type="date" name="entry-date" value="${esc(state.entryDate)}"><label class="field-label" for="entry-note">Concepto</label><input class="field-control" id="entry-note" name="entry-note" value="${esc(state.entryNote)}" placeholder="Descripción" maxlength="180">${pideMedio()?`<label class="field-label" for="entry-medio">Forma de pago</label><select class="field-select" id="entry-medio" name="entry-medio"><option value="">Sin indicar</option>${auto.MEDIOS.map(([v,t])=>`<option value="${v}"${state.entryMedio===v?' selected':''}>${t}</option>`).join('')}</select>`:''}${isCardPayment||state.entryLink?'':tarjetasVista().filter(t=>t.saldo<0&&puedePagarTarjeta(t)).map(t=>`<button class="secondary-btn full" type="button" data-do="card-pay" data-id="${esc(t.id)}" style="margin-top:8px">${ico('card','sm')} Pagar tarjeta · ${esc(t.nombre)}</button>`).join('')}`,'Más opciones',Boolean(state.entryNote||state.entryMedio||(state.entryDate&&state.entryDate!==today)))}<div id="entry-cargo">${entryCargoHtml()}</div><div id="entry-commitment-hint">${entryCommitmentHintHtml()}</div><div class="notice">${!canWriteMovement()?'Su cuenta puede consultar, pero no registrar movimientos en esta sucursal.':onServer?`${conCola()?'Se guarda en pesos y queda pendiente de confirmar; el saldo cambia cuando se confirme.':state.queue?'Se guarda en pesos y la Caja de Central lo recibe cuando se conecte.':'Se guarda en SERVICIOS, en pesos, y la Caja de Central lo recibe cuando se conecte.'} ${isCardPayment?'Baja la deuda de la tarjeta; todavía no marca el compromiso como pagado.':'Todavía no marca compromisos ni deudas como pagados.'}`:isLive?'Se guarda en el libro y llega a la Caja y el CRM.':'Previsualización: el registro no cambia saldos ni historial.'}</div>${htmlEntryDuda()}<button class="primary-btn full" data-do="entry-save" ${state.busy||!canWriteMovement()?'disabled':''}>${isLive?'Guardar movimiento':'Revisar simulación'}</button>`)}
-function renderModal(){if(!state.modal)return '';switch(state.modal){case 'account':return modalAccount();case 'accounts-filter':return modalAccountsFilter();case 'movement':return modalMovement();case 'void':return modalVoid();case 'movement-edit':return modalMovementEdit();case 'account-edit':return modalAccountEdit();case 'card-config':return modalCardConfig();case 'reconcile':return modalReconcile();case 'debt':return modalDebt();case 'cuota':case 'vence':case 'cuota-hecha':return modalCuota();case 'ya-pague':return modalYaPague();case 'quitar-aviso':return modalQuitar();case 'estado-tarjeta':return modalEstadoTarjeta();case 'por-responder':return modalPorResponder();case 'iphone':return modalIphone();case 'debt-delete':return modalDebtDelete();case 'commitment':return modalCommitment();case 'entry':return modalEntry();case 'recur-form':return modalRecurForm();case 'recur-detail':return modalRecurDetail();case 'recur-delete':return modalRecurDelete();default:return ''}}
+ return modalFrame(isCardPayment?'Pagar tarjeta':state.entryLink&&type==='gasto'?'Pagar compromiso':'Registrar movimiento',`${isCardPayment?'<div class="notice"><b>Categoría: Pago de tarjeta.</b> El pago baja la cuenta de origen y la deuda de la tarjeta, sin registrar nuevamente las compras como gasto.</div>'+opcionesPagoTarjeta(state.entryDest):''}${state.entryLink&&type==='gasto'?`<div class="notice">Pago vinculado a <b>${esc(state.entryLink.name)}</b>. Revisa el monto y la cuenta antes de guardar.</div>`:''}<div class="sheet-tabs" role="group" aria-label="Tipo de movimiento"><button class="${type==='gasto'?'active':''}" data-do="entry-type" data-type="gasto">Gasto</button><button class="${type==='ingreso'?'active':''}" data-do="entry-type" data-type="ingreso">Ingreso</button><button class="${isTransfer?'active':''}" data-do="entry-type" data-type="transferencia">Transferencia</button></div><div class="monto-fila"><div class="input-amount ${type==='gasto'?'expense-text':type==='ingreso'?'income-text':'warning-text'}" aria-label="Importe actual" role="status">${type==='gasto'?'−':type==='ingreso'?'+':''}${moneyText(amt,currency)}</div>${isTransfer||onServer?'':`<select class="moneda-mini" id="entry-currency" name="entry-currency" aria-label="Moneda del importe"><option value="DOP" ${state.entryCurrency==='DOP'?'selected':''}>${a?.moneda==='USD'?'US$':'RD$'}</option><option value="USD" ${state.entryCurrency==='USD'?'selected':''}>${a?.moneda==='USD'?'US$ + tasa':'US$'}</option></select>`}</div><div class="keypad" role="group" aria-label="Teclado para introducir el importe">${['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(v=>`<button data-do="digit" data-digit="${v}" aria-label="${v==='⌫'?'Borrar último dígito':`Agregar ${v}`}">${v==='⌫'?backSvg:v}</button>`).join('')}</div>${isTransfer||onServer?'':entryFxFieldsHtml()}<label class="field-label" for="entry-account">${isTransfer?'Cuenta de origen':'Cuenta'}</label><select class="field-select" id="entry-account" name="entry-account">${cashAccountOptions(state.entryAccount,'',type==='gasto')}</select>${isTransfer?`<label class="field-label" for="entry-dest">Cuenta de destino</label><select class="field-select" id="entry-dest" name="entry-dest">${cashAccountOptions(state.entryDest,state.entryAccount,true)}</select>`:`<label class="field-label" for="entry-category" style="display:flex;align-items:center;gap:6px"><span>Categoría</span><span id="entry-category-badge">${catBadgeHtml}</span></label><select class="field-select" id="entry-category" name="entry-category">${entryCats().filter(c=>c.tipo===type).map(c=>`<option value="${esc(c.id)}" ${state.entryCategory===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select>`}${masOpciones('registro',`<label class="field-label" for="entry-date">Fecha</label><input class="field-control" id="entry-date" type="date" name="entry-date" value="${esc(state.entryDate)}"><label class="field-label" for="entry-note">Concepto</label><input class="field-control" id="entry-note" name="entry-note" value="${esc(state.entryNote)}" placeholder="Descripción" maxlength="180">${pideMedio()?`<label class="field-label" for="entry-medio">Forma de pago</label><select class="field-select" id="entry-medio" name="entry-medio"><option value="">Sin indicar</option>${auto.MEDIOS.map(([v,t])=>`<option value="${v}"${state.entryMedio===v?' selected':''}>${t}</option>`).join('')}</select>`:''}${isCardPayment||state.entryLink?'':tarjetasVista().filter(t=>t.saldo<0&&puedePagarTarjeta(t)).map(t=>`<button class="secondary-btn full" type="button" data-do="card-pay" data-id="${esc(t.id)}" style="margin-top:8px">${ico('card','sm')} Pagar tarjeta · ${esc(t.nombre)}</button>`).join('')}`,'Más opciones',Boolean(state.entryNote||state.entryMedio||(state.entryDate&&state.entryDate!==today)))}<div id="entry-cargo">${entryCargoHtml()}</div><div id="entry-commitment-hint">${entryCommitmentHintHtml()}</div><div class="notice">${!canWriteMovement()?'Su cuenta puede consultar, pero no registrar movimientos en esta sucursal.':onServer?`${conCola()?'Se guarda en pesos y queda pendiente de confirmar; el saldo cambia cuando se confirme.':state.queue?'Se guarda en pesos y la Caja de Central lo recibe cuando se conecte.':'Se guarda en SERVICIOS, en pesos, y la Caja de Central lo recibe cuando se conecte.'} ${isCardPayment?'Baja la deuda de la tarjeta; todavía no marca el compromiso como pagado.':'Todavía no marca compromisos ni deudas como pagados.'}`:isLive?'Se guarda en el libro y llega a la Caja y el CRM.':'Previsualización: el registro no cambia saldos ni historial.'}</div>${htmlEntryDuda()}<button class="primary-btn full" data-do="entry-save" ${state.busy||!canWriteMovement()?'disabled':''}>${isLive?'Guardar movimiento':'Revisar simulación'}</button>`)}
+function renderModal(){if(!state.modal)return '';switch(state.modal){case 'account':return modalAccount();case 'accounts-filter':return modalAccountsFilter();case 'movement':return modalMovement();case 'void':return modalVoid();case 'anular':return modalAnular();case 'account-edit':return modalAccountEdit();case 'card-config':return modalCardConfig();case 'reconcile':return modalReconcile();case 'debt':return modalDebt();case 'cuota':case 'vence':case 'cuota-hecha':return modalCuota();case 'ya-pague':return modalYaPague();case 'quitar-aviso':return modalQuitar();case 'estado-tarjeta':return modalEstadoTarjeta();case 'por-responder':return modalPorResponder();case 'iphone':return modalIphone();case 'debt-delete':return modalDebtDelete();case 'commitment':return modalCommitment();case 'entry':return modalEntry();case 'recur-form':return modalRecurForm();case 'recur-detail':return modalRecurDetail();case 'recur-delete':return modalRecurDelete();default:return ''}}
 let previousModal=null, previousViewKey='', previousRootKey='', popupSerial=0, navigationDirection=0, countRafId=0, swRegistration=null, appUpdateReloading=false, appRefreshing=false, appUpdateWaiting=false, appUpdateNotified=false, filterMenuSerial=0;
 const reducedMotion=()=>motionReduced();
 const INTERACTIVE_PRESS_SEL='button:not(.daily-day), .quick-action, .tab-button, .chip, .movement-row, .account-row, .pay-copy, .pay-btn, .setting-row, .filter-open, .filter-trigger, .finance-filter-menu button, .year-step-btn, .mini-switch button, .sheet-tabs button, .keypad button, .text-link, .card[data-do], .day-cell:not(.outside), .route-add-btn, .month-swipe, .v3526-cut-action-btn, .v3526-pill, .v3526-swatch';
@@ -1695,7 +1822,7 @@ async function checkAndApplyAppUpdate(){
   }
  }
 }
-function applyLiveWriteGuards(scope=document){if(!isLive||emulatorWritesAllowed())return;for(const button of scope.querySelectorAll('[data-do="account-transfer"],[data-do="reconcile"],[data-do="void-confirm"],[data-do="entry-save"],[data-do="reconcile-save"],[data-do="void-save"],[data-do="debt-delete-confirm"],[data-do="debt-delete-save"],[data-do="account-edit"],[data-do="movement-edit"]')){if(conCola()&&['reconcile','reconcile-save'].includes(button.dataset.do)){button.disabled=true;button.title='Para conciliar hace falta conexión completa.';continue;}if(['entry-save','account-transfer','reconcile','reconcile-save'].includes(button.dataset.do)&&canWriteOnServer())continue;if(canWriteBranch()&&['account-transfer','reconcile','void-confirm','entry-save','reconcile-save','void-save','debt-delete-confirm','debt-delete-save'].includes(button.dataset.do))continue;button.disabled=true;button.title='Todavía no disponible desde el teléfono.';}}
+function applyLiveWriteGuards(scope=document){if(!isLive||emulatorWritesAllowed())return;for(const button of scope.querySelectorAll('[data-do="account-transfer"],[data-do="reconcile"],[data-do="void-confirm"],[data-do="entry-save"],[data-do="reconcile-save"],[data-do="void-save"],[data-do="debt-delete-confirm"],[data-do="debt-delete-save"],[data-do="account-edit"]')){if(conCola()&&['reconcile','reconcile-save'].includes(button.dataset.do)){button.disabled=true;button.title='Para conciliar hace falta conexión completa.';continue;}if(['entry-save','account-transfer','reconcile','reconcile-save'].includes(button.dataset.do)&&canWriteOnServer())continue;if(canWriteBranch()&&['account-transfer','reconcile','void-confirm','entry-save','reconcile-save','void-save','debt-delete-confirm','debt-delete-save'].includes(button.dataset.do))continue;button.disabled=true;button.title='Todavía no disponible desde el teléfono.';}}
 function applyLoupeFrame(shell,posIdx){
  if(!shell?.isConnected)return;
  const track=shell.querySelector('.daily-loupe-track');
@@ -2173,9 +2300,9 @@ function updateFinancePeriodInPlace({subBodyOnly=false,animateSub=false,yearDyna
 }
 function updateSearchResultsInPlace(){
  const slot=document.getElementById('search-results-slot');
- const chipsEl=document.querySelector('main.page .search-chips');
+ const chipsEl=document.querySelectorAll('main.page .search-chips');
  if(!slot){render();return false;}
- if(chipsEl)chipsEl.outerHTML=searchChips();
+ searchChips().forEach((html,i)=>{if(chipsEl[i])chipsEl[i].outerHTML=html});
  applyApplePress(document.querySelector('main.page .search-chips'));
  const qIn=document.getElementById('query');
  const fIn=document.getElementById('date-from');
@@ -2187,10 +2314,12 @@ function updateSearchResultsInPlace(){
  if(fIn&&fIn.value!==state.search.from)fIn.value=state.search.from;
  if(tIn&&tIn.value!==state.search.to)tIn.value=state.search.to;
  if(tpSel&&tpSel.value!==state.search.type)tpSel.value=state.search.type;
+ pintaCuentaElegida();
  if(cSel&&cSel.value!==state.search.category)cSel.value=state.search.category;
  if(accSpan)accSpan.textContent=state.search.accountIds.length===accounts().length?'Todas las cuentas':`${state.search.accountIds.length} cuentas seleccionadas`;
  stopScopeAnimations(slot);
  slot.innerHTML=searchResults();
+ pintaCuenta(slot);
  choreographElements(slot);
  animateCountUps(slot);
  applyLiveWriteGuards(slot);
@@ -2926,7 +3055,7 @@ function cambiaCuota(name,target){
  state.cuota.form[name.slice(6)]=target.type==='checkbox'?target.checked:target.value;
  if(name==='cuota-modo'){state.cuota.error='';render({modalOnly:true})}
 }
-async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const btn=e.target.closest('[data-do]');if(!btn)return;const action=btn.dataset.do;if(action.startsWith('recur-')){handleRecur(action,btn);return}if(/^yp-/.test(action)){await accionYaPague(action,btn);return}if(/^qa-/.test(action)){await accionQuitar(action,btn);return}if(/^au-/.test(action)){await accionAuto(action,btn);return}if(/^(cuota|vence)-/.test(action)){await accionCuota(action,btn);return}
+async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const btn=e.target.closest('[data-do]');if(!btn)return;const action=btn.dataset.do;if(action.startsWith('recur-')){handleRecur(action,btn);return}if(/^yp-/.test(action)){await accionYaPague(action,btn);return}if(/^qa-/.test(action)){await accionQuitar(action,btn);return}if(/^au-/.test(action)){await accionAuto(action,btn);return}if(/^an-/.test(action)){await accionAnular(action,btn);return}if(/^(cuota|vence)-/.test(action)){await accionCuota(action,btn);return}
  if(action==='backdrop'){if(e.target===btn)closeModal();return}
  if(action==='close'){closeModal();return}
  if(action==='retry'){params.delete('fail');history.replaceState(null,'',`${location.pathname}?${params.toString()}`);await load({reset:true});return}
@@ -2968,8 +3097,10 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
   return;
  }
  if(action==='facturador-page'){facturadorView.page=Math.max(0,facturadorView.page+Number(btn.dataset.step||0));render({quiet:true,mainOnly:true});return}
- if(action==='route'){if(btn.dataset.route==='responder'){openModal('por-responder');return}if(btn.dataset.route==='iphone'){autoDe().error='';autoDe().nueva='';openModal('iphone');leeAuto();leeLlaves();return}state.route=btn.dataset.route;state.tab='more';if(state.route==='search')ensureFullHistory();render();window.scrollTo(0,0);return}
- if(action==='back-more'){navigationDirection=-1;state.route='';state.tab='more';render();return}
+ if(action==='route'){if(btn.dataset.route==='search'){abreBusqueda();return}if(btn.dataset.route==='responder'){openModal('por-responder');return}if(btn.dataset.route==='iphone'){autoDe().error='';autoDe().nueva='';openModal('iphone');leeAuto();leeLlaves();return}state.route=btn.dataset.route;state.tab='more';if(state.route==='search')ensureFullHistory();render();window.scrollTo(0,0);return}
+ if(action==='open-search'){abreBusqueda();return}
+ if(action==='search-account'){abreBusqueda(btn.dataset.id);return}
+ if(action==='back-more'){navigationDirection=-1;const vuelve=state.route==='search'?state.searchVuelve:null;state.route=vuelve?.route||'';state.tab=vuelve?.tab||'more';render();return}
  if(action==='filter-toggle'){state.financeFilterOpen=!state.financeFilterOpen;updateFilterMenuInPlace();return}
  if(action==='view-step'){const index=FINANCE_VIEWS.findIndex(([id])=>id===state.financeView);navigationDirection=Number(btn.dataset.step);state.financeView=FINANCE_VIEWS[(index+navigationDirection+FINANCE_VIEWS.length)%FINANCE_VIEWS.length][0];state.financeFilterOpen=false;if(['ano','personalizado'].includes(state.financeView))ensureFullHistory();updateFinancePeriodInPlace({subBodyOnly:true,animateSub:true});return}
  if(action==='view'){navigationDirection=Math.sign(FINANCE_VIEWS.findIndex(([id])=>id===btn.dataset.view)-FINANCE_VIEWS.findIndex(([id])=>id===state.financeView));state.financeView=btn.dataset.view;state.financeFilterOpen=false;if(['ano','personalizado'].includes(state.financeView))ensureFullHistory();updateFinancePeriodInPlace({subBodyOnly:true,animateSub:true});return}
@@ -3018,24 +3149,26 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
   state.searched=true;if(state.tab==='more'&&state.route==='search')updateSearchResultsInPlace();return;
  }
  if(action==='budget-search'){
-  state.tab='more';state.route='search';state.modal=null;
+  state.tab='more';state.route='search';state.modal=null;state.searchVuelve=null;
   state.search={query:'',type:'gasto',category:btn.dataset.id||'',from:`${state.month}-01`,to:monthEndOf(state.month),accountIds:accounts().map(a=>a.id)};
   state.searched=true;render();window.scrollTo({top:0,behavior:'instant'});return;
  }
- if(action==='card-pay'){prepareCardPayment(btn.dataset.id);return}
+ if(action==='card-monto'){state.entryDigits=String(btn.dataset.monto||'');state.pendingRequestId=null;render({modalOnly:true});return}
+ if(action==='card-pay'){prepareCardPayment(btn.dataset.id,null,propuestaTarjeta(btn.dataset.id));return}
  if(action==='card-config'){state.accountId=btn.dataset.id;state.pendingRequestId=null;openModal('card-config');return}
  if(action==='card-config-save'){await saveCardConfig();return}
  if(action==='entry'||action==='quick'){const type=action==='quick'?btn.dataset.type:'gasto';state.entryType=type;state.entryDigits='';state.entryNote='';state.entryLink=null;state.entryDate=core.businessDay(new Date());state.pendingRequestId=null;
   state.entryAccount=lastAccount(type)||state.entryAccount;state.entryCategory=entryCats().find(c=>c.tipo===type)?.id||'';
   if(type==='transferencia'){const a=account(state.entryAccount);state.entryDest=accounts().find(x=>x.id!==a?.id&&x.moneda===a?.moneda)?.id||''}openModal('entry');return}
  // 35.23 · «Repetir»: el mismo gasto o ingreso de siempre, con fecha de hoy y un monto que se puede cambiar antes de guardar.
- if(action==='movement-repeat'){const m=rows().find(x=>x.id===state.movementId);if(!m||!['gasto','ingreso'].includes(m.tipo)){note('Solo se repiten gastos e ingresos.');return}
+ // 36.18: tras eliminar, el mismo movimiento con su fecha para corregirlo (también una transferencia).
+ if(action==='movement-repeat'){const corrige=btn.dataset.from==='anulado',m=corrige?state.anula?.confirmado:rows().find(x=>x.id===state.movementId);if(!m||!['gasto','ingreso',...(corrige?['transferencia']:[])].includes(m.tipo)){note('Solo se repiten gastos e ingresos.');return}
   state.entryType=m.tipo;state.entryDigits=String(m.monto_centavos||'');state.entryNote=String(m.descripcion||'').slice(0,180);state.entryLink=null;state.entryAccount=m.cuenta_id;
-  state.entryCategory=m.categoria_id||entryCats().find(c=>c.tipo===m.tipo)?.id||'';state.entryDate=core.businessDay(new Date());state.pendingRequestId=null;openModal('entry');return}
+  state.entryCategory=m.categoria_id||entryCats().find(c=>c.tipo===m.tipo)?.id||'';state.entryDate=corrige?m.fecha:core.businessDay(new Date());if(m.tipo==='transferencia')state.entryDest=m.cuenta_destino_id;state.pendingRequestId=null;openModal('entry');return}
  // 13/11/2026 (dueño: «arreglar los compromisos y pagos recurrentes para usar más seguido en la PWA»): pagar desde la ficha.
  // Abre el gasto con el saldo y el concepto; el pago viaja con el id del compromiso y el servidor (posObligaciones →
  // finance-payment-projection) lo enlaza y baja el saldo. Aquí no se descuenta nada a mano.
- if(action==='debt-pay'){const {summary,allRows}=debtCatalog();const item=[...allRows,...summary.review].find(x=>x.id===btn.dataset.id);if(!item){note('Ese compromiso ya no está activo. Actualiza el libro.');return}const raw=item.raw||{};if(item.source==='tarjeta'){prepareCardPayment(raw.cuenta_tarjeta_id,raw.compromiso_id);return}const dispAmt=debtDisplayInfo(item).amount;const cents=Number.isSafeInteger(dispAmt)&&dispAmt>0?dispAmt:Number.isSafeInteger(item.outstanding)&&item.outstanding>0?item.outstanding:Number.isSafeInteger(Number(item.periodAmount))?Number(item.periodAmount):0;
+ if(action==='debt-pay'){const {summary,allRows}=debtCatalog();const item=[...allRows,...summary.review].find(x=>x.id===btn.dataset.id);if(!item){note('Ese compromiso ya no está activo. Actualiza el libro.');return}const raw=item.raw||{};if(item.source==='tarjeta'){prepareCardPayment(raw.cuenta_tarjeta_id,raw.compromiso_id,propuestaTarjeta(raw.cuenta_tarjeta_id));return}const toca=debtDueInfo(item).amount;const cents=Number.isSafeInteger(toca)&&toca>0?toca:0;
  state.entryType='gasto';state.entryDigits=cents>0?String(cents):'';state.entryNote=`Pago ${item.name}`.slice(0,180);state.entryDate=core.businessDay(new Date());state.pendingRequestId=null;
  state.entryLink=linkPayloadForItem(item);state.entryLinkDismissed=false;
  state.entryCategory=cats().find(c=>c.tipo==='gasto'&&/pago|servicio|compromis|gasto fijo|fijo/i.test(c.nombre||''))?.id||cats().find(c=>c.tipo==='gasto')?.id||'';openModal('entry');return}
@@ -3133,8 +3266,6 @@ async function handleClick(e){if(Date.now()<swipeSuppressClickUntil)return;const
   if(document.querySelector('[name="cuadre-modo"]')?.value==='saldo_a_favor'&&cents>0){motivo=motivoAFavor(reason);if(auto.interruptor(autoDe().estado,'cuadreTarjetaModos')==='si')modoTarjeta='saldo_a_favor'}}else cents=numericCents(text)}catch(e){note(e.message);return}
  if(!motivo){note('Escriba la evidencia del saldo verificado.');return}const expenseBlock=tarjeta?'':unrecordedExpenseBlock({unrecorded,timing});if(expenseBlock){note(expenseBlock);return}if(account(state.accountId)?.moneda!=='DOP'){note('Desde aquí solo se concilian cuentas en pesos (DOP).');return}
  const current=account(state.accountId),seen=current.reconciled_at;state.pendingRequestId ||= requestId();await commit('fin.account.reconcile',state.accountId,{cuentaId:state.accountId,saldoAntesCentavos:accountBalance(current),cuadreVisto:seen?new Date(seen.toDate?seen.toDate():seen).toISOString():'',saldoVisto:current.saldo_actual_centavos??null,saldoObjetivoCentavos:cents,...(modoTarjeta?{modoTarjeta}:{}),motivo,gastoNoDocumentado:unrecorded,requestId:state.pendingRequestId});return}
- if(action==='movement-edit'){openModal('movement-edit');return}
- if(action==='edit-preview'){note('No se guardó: editar movimientos todavía no está disponible.');return}
  if(action==='void-confirm'){if(!canCancelMovement(state.business)){const check=await refreshCancelAvailability(state.business);if(!check.ok||!canCancelMovement(state.business)){note(check.reason||'Anulación pausada hasta verificar la actualización de Caja.');return}}state.pendingRequestId=null;openModal('void');return}
  if(action==='void-save'){if(!canCancelMovement(state.business)){note('Anulación pausada hasta verificar la actualización de Caja.');return}const reason=document.querySelector('[name="void-reason"]')?.value?.trim();if(!reason){note('Indica el motivo de anulación.');return}state.pendingRequestId ||= requestId();await commit('fin.movement.cancel',state.movementId,{motivo:reason,requestId:state.pendingRequestId});return}
  if(action==='debt'){state.accountId=btn.dataset.id;openModal('debt');return}
@@ -3178,10 +3309,12 @@ function handleChange(e){const target=e.target,name=target.name;if(/^entry-/.tes
  case 'finance-custom-from':if(/^\d{4}-\d{2}-\d{2}$/.test(target.value)){state.customFrom=target.value;if(state.customFrom<`${initialMonth}-01`)ensureFullHistory();updateFinancePeriodInPlace({customResultsOnly:true,subBodyOnly:true});}break;
  case 'finance-custom-to':if(/^\d{4}-\d{2}-\d{2}$/.test(target.value)){state.customTo=target.value;updateFinancePeriodInPlace({customResultsOnly:true,subBodyOnly:true});}break;
  case 'theme':{const wantTheme=target.value;movTema(()=>setTheme(wantTheme));break}
- case 'search-type':state.search.type=target.value;break;
- case 'search-category':state.search.category=target.value;break;
- case 'from':state.search.from=target.value;break;case 'to':state.search.to=target.value;break;
- case 'account-toggle':state.search.accountIds=target.checked?[...new Set([...state.search.accountIds,target.value])]:state.search.accountIds.filter(x=>x!==target.value);{const accSpan=document.querySelector('[data-do="accounts-filter"] span');if(accSpan)accSpan.textContent=state.search.accountIds.length===accounts().length?'Todas las cuentas':`${state.search.accountIds.length} cuentas seleccionadas`;}break;
+ case 'search-type':state.search={...state.search,type:target.value};pintaResultados();break;
+ case 'search-category':state.search={...state.search,category:target.value};pintaResultados();break;
+ case 'search-account':if(target.value!=='varias')state.search={...state.search,accountIds:target.value?[target.value]:accounts().map(a=>a.id)};pintaResultados();break;
+ case 'from':state.search={...state.search,from:target.value};if(target.value<`${initialMonth}-01`)ensureFullHistory();pintaResultados();break;
+ case 'to':state.search={...state.search,to:target.value};pintaResultados();break;
+ case 'account-toggle':state.search.accountIds=target.checked?[...new Set([...state.search.accountIds,target.value])]:state.search.accountIds.filter(x=>x!==target.value);{const accSpan=document.querySelector('[data-do="accounts-filter"] span');if(accSpan)accSpan.textContent=state.search.accountIds.length===accounts().length?'Todas las cuentas':`${state.search.accountIds.length} cuentas seleccionadas`;}pintaCuentaElegida();pintaResultados();break;
  case 'entry-account':state.entryAccount=target.value;if(state.entryDest===target.value)state.entryDest=accounts().find(x=>x.id!==target.value&&x.moneda===account(target.value)?.moneda)?.id||'';state.pendingRequestId=null;render({modalOnly:true});break;
  case 'entry-dest':state.entryDest=target.value;if(state.entryLink?.cardAccountId!==target.value)state.entryLink=null;state.pendingRequestId=null;render({modalOnly:true});break;
  case 'entry-category':state.entryCategory=target.value;state.pendingRequestId=null;updateEntryCategoryBadge();break;
@@ -3206,7 +3339,7 @@ function handleChange(e){const target=e.target,name=target.name;if(/^entry-/.tes
  case 'debt-nota':state.commitmentForm.nota=target.value;state.pendingRequestId=null;break;
  case 'debt-delete-reason':state.debtDeleteReason=target.value;break;
 }}
-function handleInput(e){const n=e.target.name;if(e.target.dataset?.auMonto){autoDe().montos[e.target.dataset.auMonto]=e.target.value;return}if(n==='qa-fecha'){cambiaQuitar(e.target.value);return}if(/^yp-/.test(n||'')){if(['yp-monto','yp-fecha','yp-proxima'].includes(n))cambiaYaPague(n,e.target,false);return}if(/^(cuota|vence)-/.test(n||'')&&!['checkbox'].includes(e.target.type)&&n!=='cuota-modo'){cambiaCuota(n,e.target);return}if(n==='search-query')state.search.query=e.target.value;if(n==='debt-delete-reason')state.debtDeleteReason=e.target.value;if(n==='entry-note'){state.entryNote=e.target.value;state.pendingRequestId=null;if(state.entryType==='gasto'&&window.DcarelaCategoryLinker?.resolveClientExpenseCategory){const sel=document.getElementById('entry-category');const auto=window.DcarelaCategoryLinker.resolveClientExpenseCategory({categoria_id:'',descripcion:e.target.value},entryCats().filter(c=>c.tipo==='gasto'));if(auto?.matchedBy==='keyword'&&auto.categoria_id&&sel&&sel.value!==auto.categoria_id){state.entryCategory=auto.categoria_id;sel.value=auto.categoria_id;updateEntryCategoryBadge();}}updateEntryCommitmentHint();}const debtMap={'debt-nombre':'nombre','debt-acreedor':'acreedor','debt-keywords':'palabrasClave','debt-monto':'monto','debt-factura':'numeroFactura','debt-nota':'nota','debt-dia1':'diaMes1','debt-dia2':'diaMes2'};if(Object.hasOwn(debtMap,n)){state.commitmentForm[debtMap[n]]=e.target.value;state.pendingRequestId=null;}}
+function handleInput(e){const n=e.target.name;if(e.target.dataset?.auMonto){autoDe().montos[e.target.dataset.auMonto]=e.target.value;return}if(n==='qa-fecha'){cambiaQuitar(e.target.value);return}if(/^yp-/.test(n||'')){if(['yp-monto','yp-fecha','yp-proxima'].includes(n))cambiaYaPague(n,e.target,false);return}if(/^(cuota|vence)-/.test(n||'')&&!['checkbox'].includes(e.target.type)&&n!=='cuota-modo'){cambiaCuota(n,e.target);return}if(n==='an-otro'&&state.anula)state.anula={...state.anula,otro:e.target.value,error:''};if(n==='search-query'){state.search={...state.search,query:e.target.value};pintaResultados()}if(n==='debt-delete-reason')state.debtDeleteReason=e.target.value;if(n==='entry-note'){state.entryNote=e.target.value;state.pendingRequestId=null;if(state.entryType==='gasto'&&window.DcarelaCategoryLinker?.resolveClientExpenseCategory){const sel=document.getElementById('entry-category');const auto=window.DcarelaCategoryLinker.resolveClientExpenseCategory({categoria_id:'',descripcion:e.target.value},entryCats().filter(c=>c.tipo==='gasto'));if(auto?.matchedBy==='keyword'&&auto.categoria_id&&sel&&sel.value!==auto.categoria_id){state.entryCategory=auto.categoria_id;sel.value=auto.categoria_id;updateEntryCategoryBadge();}}updateEntryCommitmentHint();}const debtMap={'debt-nombre':'nombre','debt-acreedor':'acreedor','debt-keywords':'palabrasClave','debt-monto':'monto','debt-factura':'numeroFactura','debt-nota':'nota','debt-dia1':'diaMes1','debt-dia2':'diaMes2'};if(Object.hasOwn(debtMap,n)){state.commitmentForm[debtMap[n]]=e.target.value;state.pendingRequestId=null;}}
 let signingIn=false,seenAuthUid;
 async function handleSubmit(e){
  if(e.target.id==='ventas-search'){

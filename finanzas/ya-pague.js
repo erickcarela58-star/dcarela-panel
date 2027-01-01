@@ -1,7 +1,7 @@
 // «Ya lo pagué» en la lista de Compromisos. Puro: busca qué cargo puede ser ese pago, arma los envíos con las operaciones que ya
 // existen (`pwaFinancePendientes`, Bancos, registro y pagos recurrentes) y pinta la hoja. No escribe nada por sí mismo.
-import { admiteCuota, cuotaEnPanel, compromisoDe, cuentasPara, cuadreDe, versionDe, venceDe, idDe } from './cuotas.js?v=36.17';
-import { reciboDe } from './conciliar-datos.js?v=36.17';
+import { admiteCuota, cuotaEnPanel, compromisoDe, cuentasPara, cuadreDe, versionDe, venceDe, idDe } from './cuotas.js?v=36.18';
+import { reciboDe } from './conciliar-datos.js?v=36.18';
 
 export const DIAS = 10;
 const PARECIDO = 0.1;            // «monto parecido»: hasta un 10 % de diferencia
