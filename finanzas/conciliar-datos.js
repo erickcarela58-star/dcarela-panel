@@ -1,8 +1,8 @@
 // «Conciliar con una lista» · puente entre los datos de la app y las reglas (`conciliar-core.js`). Puro: recibe datos, devuelve datos.
 // Los recurrentes se cambian con las mismas funciones de «Pagos recurrentes» (recurrentes-ui.js); lo de `pwaFinancePendientes` se manda por
 // `pendientesServidor` (data-source.js) y aquí solo se traduce: qué dice el servidor que se puede y qué respondió.
-import { esFecha } from './conciliar-texto.js?v=36.18';
-import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.18';
+import { esFecha } from './conciliar-texto.js?v=36.19';
+import { guardaDefinicion, pausaDefinicion, quitaDefinicion, restauraDefinicion, defDesdeCampos } from './recurrentes-ui.js?v=36.19';
 
 const entero = v => (v === null || v === undefined || v === '' ? null : Number.isSafeInteger(Number(v)) ? Number(v) : null);
 const dia = f => { const t = String(f?.toDate ? f.toDate().toISOString() : f || '').slice(0, 10); return esFecha(t) ? t : ''; };
@@ -26,7 +26,7 @@ export function cuentaDe(a, saldo, { esTurno = false, turno = 0 } = {}) {
   const corte = a.reconciled_balance_centavos === null || a.reconciled_balance_centavos === undefined ? null : ms(a.reconciled_at);
   return { id: String(a.id), nombre: a.nombre || a.banco || 'Cuenta', banco: a.banco || '', tipo: a.tipo || 'banco', moneda: a.moneda || 'DOP', saldo: entero(saldo),
     // `esCaja` = el dinero del turno. `recibeVentas` = la cuenta a donde van esas ventas; `turno` = lo del turno que ya está dentro de su saldo.
-    esCaja, recibeVentas: a.tipo === 'efectivo' && a.ligada_ventas === true && !esCaja, turno,
+    esCaja, recibeVentas: a.tipo === 'efectivo' && a.ligada_ventas === true && (a.moneda || 'DOP') === 'DOP' && !esCaja, turno,
     corteMs: corte, corteIso: Number.isFinite(corte) ? new Date(corte).toISOString() : null };
 }
 const ENLACES = ['obligacion_id', 'obligacionId', 'compromiso_id', 'compromisoId'];

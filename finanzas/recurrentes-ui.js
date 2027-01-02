@@ -3,6 +3,7 @@
 // Las definiciones se comparten por el servidor (recurrentes-nube.js); aquí se guarda la copia del teléfono. Los emparejamientos y las
 // decisiones siguen solo en este teléfono, con los movimientos que la PWA ya conoce (ver reorganizacion/RECURRENTES-SERVIDOR.md).
 
+import { leeCentavos } from './montos.js?v=36.19';
 const esc = x => String(x ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
 
 export const ESTADO_TXT = {
@@ -86,9 +87,8 @@ export function asientosDesdeMovimientos(movs, cuentaMoneda = () => 'DOP') {
 
 // ---- Lectura del formulario
 const centavos = t => {
-  const s = String(t ?? '').replace(/RD\$|US\$|\s/g, '').replace(/,/g, '');
-  const m = /^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(s);
-  return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0') || 0) : null;
+  const c = leeCentavos(t, { dolares: true });
+  return c === null || c < 0 ? null : c;
 };
 export function defDesdeCampos(c, base = {}) {
   const rango = String(c.modoMonto || 'fijo') === 'rango';

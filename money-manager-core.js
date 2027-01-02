@@ -701,6 +701,10 @@
     const allItemsInScope = [...native, ...legacy, ...planned];
     let rows = excludeCoveredByMovements ? nonZeroPreferred.filter(item => {
       if (!item.due || item.due > range.to) return true;
+      // 36.19: con un abono anotado a ESTA cuota, mientras falte dinero la fila sigue; el gasto del abono no la tapa.
+      if (item.source === "compromiso" && number(item.raw?.pago_periodo_centavos) > 0
+        && String(item.raw.pago_periodo_vencimiento || "").slice(0, 10) === item.due
+        && obligationDueAmount(item, estadosTarjeta, asOf).amount > 0) return true;
       const kw = extractCommitmentKeywords(item);
       const itemGroup = kw.groups[0] || kw.tokens[0] || "";
       const normType = lower(item.type).normalize("NFD").replace(/[\u0300-\u036f]/g, "");

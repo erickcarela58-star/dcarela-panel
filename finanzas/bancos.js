@@ -4,7 +4,8 @@
 // solas en el servidor (apagado de fábrica); aquí se ven marcadas. «Cobros por confirmar» (antes «Por confirmar») son ventas de la Caja cobradas por
 // transferencia de otro banco: NADA que ver con las compras de tarjeta; esas, si no se descontaron solas, están en «Pendientes» con su motivo.
 // Aquí no hay montos ni nombres en consola: los errores se muestran en pantalla y no se escriben en el registro.
-import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.18';
+import { leeCentavos } from './montos.js?v=36.19';
+import { leeEstadoDeCuenta, lotes } from './bancos-archivos.js?v=36.19';
 
 const BRANCH = 'dcarela';
 const TIPOS = [['compra', 'Compra'], ['retiro', 'Retiro'], ['deposito', 'Depósito'], ['transferencia_recibida', 'Transferencia recibida'],
@@ -38,11 +39,7 @@ export function pesos(centavos, moneda = 'DOP') {
   return `${signo}${moneda === 'USD' ? 'US$' : 'RD$'} ${enteros}.${dec}`;
 }
 // «1,250.50» escrito por el dueño -> centavos.
-export function aCentavos(texto) {
-  const t = String(texto ?? '').replace(/RD\$|US\$|\s/g, '').replace(/,/g, '');
-  const m = /^(-?)(\d{1,11})(?:\.(\d{1,2}))?$/.exec(t);
-  return m ? (m[1] ? -1 : 1) * (Number(m[2]) * 100 + Number((m[3] || '').padEnd(2, '0') || 0)) : null;
-}
+export const aCentavos = texto => leeCentavos(texto, { dolares: true });
 
 // ---- Cuerpos de las peticiones: la forma exacta que acepta la entrada y el servidor (cualquier campo de más o de menos se rechaza).
 

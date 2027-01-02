@@ -3,6 +3,7 @@
 // y los textos en palabras del dueño. Regla del dueño: nada se registra por inferencia; leer una foto solo PROPONE y él confirma.
 // Cantidades = texto decimal («2.5», hasta 6 decimales); dinero = centavos enteros. Cero claves, cero datos reales.
 
+import { leeCentavos } from './montos.js?v=36.19';
 export const BRANCH = 'dcarela';
 export const MAX_CANTIDAD = '100000';
 export const MAX_COSTO = 100_000_000;
@@ -40,8 +41,11 @@ export function valorEnCentavos(cantidad, centavos) {
 export function leeCantidad(texto) {
   let t = String(texto ?? '').trim().replace(/\s/g, '');
   if (!t) return null;
-  if (t.includes('.') && t.includes(',')) t = t.replace(/,/g, '');
-  else if (t.includes(',')) t = /^-?\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
+  if (t.includes('.') && t.includes(',')) {
+    if (t.lastIndexOf(',') < t.lastIndexOf('.')) t = t.replace(/,/g, '');
+    else if (/^-?[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); // «1.500,75»
+    else return null;
+  } else if (t.includes(',')) t = /^-?[1-9]\d{0,2}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
   if (!esDecimal(t)) return null;
   return normaDecimal(t);
 }
@@ -60,9 +64,8 @@ export function pesos(centavos) {
 }
 // «1,250.50» → 125050. Vacío o inválido → null. Hasta 2 decimales.
 export function aCentavos(texto) {
-  const t = String(texto ?? '').replace(/RD\$|\s/gi, '').replace(/,/g, '');
-  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(t);
-  return m ? Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0') || 0) : null;
+  const c = leeCentavos(texto);
+  return c === null || c < 0 || c > 99_999_999_999 ? null : c;
 }
 export const centavosATexto = c => (Number.isSafeInteger(c) && c >= 0 ? `${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}` : '');
 

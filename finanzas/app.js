@@ -1,26 +1,27 @@
 import '../nube-sdk/compat.mjs';
-import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses,canQueue,readQueue,readSales,dismissQueued,queueAction,canUsePendientes,pendientesServidor,autoServidor} from './data-source.js?v=36.18';
-import * as cuotas from './cuotas.js?v=36.18';
-import * as auto from './auto.js?v=36.18';
-import * as yaPague from './ya-pague.js?v=36.18';
-import * as quitarAviso from './quitar-aviso.js?v=36.18';
-import {resumenCola,textoCinta,tarjetaCola,sinRepetirBanco,enEspera} from './cola-nube.js?v=36.18';
-import {newVentasView,ventasHtml,leeBusqueda,mesesDe,mesesEnVista} from './ventas-caja.js?v=36.18';
-import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.18';
-import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.18';
-import {situacion as situacionTarjeta,htmlBloque as htmlTarjetas,htmlCuadre,saldoDesdeBanco,revisaDiferencia,aFavorConfirmado,motivoAFavor} from './tarjetas.js?v=36.18';
-import {fixture as demoFixture} from './demo-data.js?v=36.18';
-import {monta as montaBancos,cuerpo as cuerpoBanco,aCentavos} from './bancos.js?v=36.18';
-import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.18';
-import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.18';
-import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.18';
-import * as recurUi from './recurrentes-ui.js?v=36.18';
-import * as recurNube from './recurrentes-nube.js?v=36.18';
-import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.18';
-import * as conDatos from './conciliar-datos.js?v=36.18';
-import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.18';
-import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.18';
-const APP_VERSION='36.18';
+import {loadFinance,loadFullFinanceHistory,loadFiscalBookDownload,loadFacturadorSales,commitAction,getTerminalReceipt,loadLiveConnectivity,isLive,canRegister,canRegisterOnServer,canSaveRecurring,isOfficialFinance,canReviewPosCuts,canCancelMovement,refreshCancelAvailability,getFinanceAvailability,readFinanceHealth,financeHealthKey,sessionBusinesses,canQueue,readQueue,readSales,dismissQueued,queueAction,canUsePendientes,pendientesServidor,autoServidor} from './data-source.js?v=36.19';
+import * as cuotas from './cuotas.js?v=36.19';
+import * as auto from './auto.js?v=36.19';
+import * as yaPague from './ya-pague.js?v=36.19';
+import * as quitarAviso from './quitar-aviso.js?v=36.19';
+import {resumenCola,textoCinta,tarjetaCola,sinRepetirBanco,enEspera} from './cola-nube.js?v=36.19';
+import {newVentasView,ventasHtml,leeBusqueda,mesesDe,mesesEnVista} from './ventas-caja.js?v=36.19';
+import {facturadorCustomerName,filterFacturadorSales,summarizeFacturadorSales} from './facturador-sales.mjs?v=36.19';
+import {unrecordedExpenseBlock,unrecordedExpenseFieldsHtml} from './reconcile-guard.js?v=36.19';
+import {situacion as situacionTarjeta,htmlBloque as htmlTarjetas,htmlCuadre,saldoDesdeBanco,revisaDiferencia,aFavorConfirmado,motivoAFavor} from './tarjetas.js?v=36.19';
+import {fixture as demoFixture} from './demo-data.js?v=36.19';
+import {monta as montaBancos,cuerpo as cuerpoBanco,aCentavos} from './bancos.js?v=36.19';
+import { leeCentavos } from './montos.js?v=36.19';
+import {monta as montaInventario,pintaInicio as pintaInventarioInicio,reiniciaInicio as reiniciaInventarioInicio} from './inventario.js?v=36.19';
+import {comprimeEnNavegador,subeFoto as subeFotoInventario} from './inventario-foto.js?v=36.19';
+import {escanerDisponible,creaEscaner} from './inventario-escaner.js?v=36.19';
+import * as recurUi from './recurrentes-ui.js?v=36.19';
+import * as recurNube from './recurrentes-nube.js?v=36.19';
+import {monta as montaConciliar,rechazoSeguro} from './conciliar.js?v=36.19';
+import * as conDatos from './conciliar-datos.js?v=36.19';
+import {presets as motionPresets,reducedMotion as motionReduced,springProgress as appleSpringProgress,stop as motionStop,stopInside as motionStopInside,motion as appleMotion,reveal as motionReveal,pop as motionPop,glassExpand as motionGlassExpand,revealText as motionRevealText,enterScreen as motionEnterScreen,count as motionCount} from './apple-motion.mjs?v=36.19';
+import {iniciarMovimiento,partirDinero,entrada as movEntrada,abrirHoja as movAbrirHoja,cerrarHoja as movCerrarHoja,montarHoja as movMontarHoja,toastEntrada as movToastEntrada,toastSalida as movToastSalida,entradaFilas as movFilas,liberarModal as movLiberar,sincronizarSegmentados as movSegmentos,marcarNavegacion as movNav,navReciente as movNavReciente,salidaPantalla as movSalida,senalarError as movError,tonoAviso as movTono,destacarNuevo as movNuevo,cambiarTema as movTema,salidaFab as movSalidaFab,sacudir as movSacudir,bump as movBump} from './movimiento.js?v=36.19';
+const APP_VERSION='36.19';
 const OFFICIAL_PWA=new URL('https://panel.dcarelacompufoto.com/finanzas/');
 const emulatorWritesAllowed=()=>isLive && ['localhost','127.0.0.1'].includes(location.hostname)
  && String(window.__DCARELA_FIREBASE_CONFIG?.projectId||'').startsWith('demo-')
@@ -630,12 +631,12 @@ function pintaResultados(){
  window.dispatchEvent(new CustomEvent('dcarela:finanzas-rendered',{detail:{tab:state.tab,route:state.route,theme:state.theme,modal:state.modal,business:state.business,financeView:state.financeView,searchResultsOnly:true}}));
 }
 function searchResults(){if(!state.searched)return `<div class="card"><div class="empty">Seleccione los filtros y pulse Buscar movimientos.</div></div>`;
- const q=state.search.query.trim().toLocaleLowerCase('es');const found=rows().filter(m=>{
+ const texto=state.search.query.trim(),q=sinAcento(texto);const found=rows().filter(m=>{
   const d=m.fecha||'';if(d<state.search.from||d>state.search.to)return false;
   if(state.search.type&&m.tipo!==state.search.type)return false;
   if(state.search.category&&m.categoria_id!==state.search.category)return false;
   if(state.search.accountIds.length===0||(!state.search.accountIds.includes(m.cuenta_id)&&!state.search.accountIds.includes(m.cuenta_destino_id)))return false;
-  return money.matchesAmount(q,m.monto_centavos)||[m.descripcion,m.nota,m.payee,cat(m.categoria_id)?.nombre,account(m.cuenta_id)?.nombre,account(m.cuenta_destino_id)?.nombre].some(v=>String(v||'').toLocaleLowerCase('es').includes(q));
+  return money.matchesAmount(texto,m.monto_centavos)||[m.descripcion,m.nota,m.payee,cat(m.categoria_id)?.nombre,account(m.cuenta_id)?.nombre,account(m.cuenta_destino_id)?.nombre].some(v=>sinAcento(v).includes(q));
  }).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
  const aviso=state.historyLoading?'<p class="soft-note" role="status">Cargando movimientos anteriores…</p>':state.historyError?'<p class="soft-note" role="status">No se pudieron cargar los movimientos anteriores: el resultado puede estar incompleto.</p>':'';
  return `${aviso}<div class="section-head"><h2>Resultados</h2><small>${found.length} ${found.length===1?'movimiento':'movimientos'}</small></div>${found.length>100?'<p class="soft-note">Se muestran los 100 más recientes. Escriba más para encontrar el que busca.</p>':''}${found.length?groupedByDate(found.slice(0,100)):'<div class="card"><div class="empty">No se encontraron movimientos con esos filtros.</div></div>'}`}
@@ -696,7 +697,7 @@ function bancosContexto(){return {puedeRegistrar:canWriteOnServer(),cuentasFinan
 function renderInventario(){return `<main class="page" id="main" data-inventario-page>${routeHead('Inventario','Qué queda y registro desde el teléfono; la Caja registra, usted confirma')}<div id="inventarioHost" class="inv-host"></div></main>`}
 // Servidor ficticio del modo demostración: uno por carga de la página, así la tarjeta del Resumen y la pantalla ven lo mismo.
 let inventarioDemo=null;
-const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.18')).creaServidorDemo());
+const inventarioDemoSrv=async()=>inventarioDemo||(inventarioDemo=(await import('./inventario-demo.js?v=36.19')).creaServidorDemo());
 const inventarioUid=()=>isLive?(window.DcarelaFirebase?.getCurrentUser?.()?.uid||''):'demo';
 const inventarioPedir=body=>isLive?window.DcarelaFirebase.assistantRequest(body):inventarioDemoSrv().then(x=>x.pedir(body));
 function inventarioDeps(){
@@ -2347,7 +2348,7 @@ function closeModal(){
 }
 function openTab(t){if(state.tab===t&&!state.route&&!state.modal){window.scrollTo({top:0,behavior:reducedMotion()?'instant':'smooth'});return;}swipeStart=null;swipeSuppressClickUntil=0;const tabs=['home','finance','debts','facturador','more'];navigationDirection=Math.sign(tabs.indexOf(t)-tabs.indexOf(state.tab));state.tab=t;state.route='';state.modal=null;window.scrollTo({top:0,behavior:'instant'});render()}
 // «12500,50» es coma decimal; la coma solo se quita cuando separa miles (12,500). Lo demás se rechaza.
-const numericCents=v=>{let t=String(v??'').trim();if(/^-?\d+,\d{1,2}$/.test(t))t=t.replace(',','.');else if(/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t))t=t.replace(/,/g,'');if(!/^-?\d+(?:\.\d{1,2})?$/.test(t))throw new Error('Introduzca un importe válido con hasta dos decimales.');const neg=t[0]==='-';const [a,b='']=t.replace(/^-/, '').split('.');const parsed=Number(a)*100+Number((b+'00').slice(0,2));if(!Number.isSafeInteger(parsed))throw new Error('Importe fuera de rango.');return neg?-parsed:parsed};
+const numericCents=v=>{const c=leeCentavos(v);if(c===null)throw new Error('Introduzca un importe válido con hasta dos decimales.');return c};
 function requestId(){return globalThis.crypto?.randomUUID?.()||`ui-${Date.now()}-${Math.random().toString(16).slice(2)}`}
 // ---------------- dudas al registrar: el banco ya descontó algo parecido (contrato 1.3, solo si el servidor lo anuncia)
 const admiteDudas=()=>!canRegister()&&canRegisterOnServer()&&!conCola()&&autoDe().negocio===state.business&&autoDe().estado?.registro_admite_dudas===true;
@@ -2500,6 +2501,15 @@ function recurCompute(){
  if(!core2)return {data,resumen:new Map(),proximo:new Map(),ultimo:new Map(),nuevos:[]};
  const asientos=recurUi.asientosDesdeMovimientos(active(),id=>account(id)?.moneda);
  const defs=data.items.map(d=>core2.normalizaRecurrente(d).recurrente||null).filter(Boolean);
+ // 36.19: si el gasto que marcó un período se eliminó, ese período vuelve a deberse. Solo con la fila anulada a la vista: que falte no dice nada.
+ // Al restaurarlo se retira esa huella (no las decisiones del dueño), salvo que otro pago ya cubra el período.
+ const anulados=new Set(rows().filter(m=>m.estado==='anulado').map(m=>String(m.id))),vivos=new Set(active().map(m=>String(m.id)));
+ const quitados=core2.vigentes(data.registros).filter(x=>anulados.has(x.asientoId)).map(x=>x.estado==='requiere_revision'?core2.resuelveRevision(x,'descartar',{ahora:today}):core2.deshacer(x,{ahora:today,motivo:'movimiento_eliminado'})).filter(x=>x.registro);
+ if(quitados.length){data.registros=[...data.registros,...quitados.map(x=>({...x.registro,motivo:'movimiento_eliminado'}))];data.auditoria=[...data.auditoria,...quitados.map(x=>x.auditoria)];store.guardar(data);}
+ const cubierto=h=>core2.vigentes(data.registros).some(x=>x.recurrenteId===h.recurrenteId&&x.periodo===h.periodo&&x.asientoId!==h.asientoId&&String(x.estado).startsWith('pagado'));
+ // De una en una: con dos gastos restaurados del mismo período, el segundo ya lo encuentra cubierto.
+ const vuelven=data.registros.filter(x=>x.motivo==='movimiento_eliminado'&&vivos.has(x.asientoId)).filter(x=>{if(cubierto(x))return false;data.registros=data.registros.filter(y=>y!==x);return true;});
+ if(vuelven.length){data.auditoria=[...data.auditoria,...vuelven.map(x=>({version:x.version,en:today,tipo:'restaurar',recurrenteId:x.recurrenteId,periodo:x.periodo,asientoId:x.asientoId,accion:'restaurar',motivo:'movimiento_restaurado'}))];store.guardar(data);}
  const r=core2.concilia({recurrentes:defs,asientos,registros:data.registros,hoy:today,ahora:today});
  if(r.nuevos.length){data.registros=[...data.registros,...r.nuevos];data.auditoria=[...data.auditoria,...r.auditoria];store.guardar(data);}
  const vig=core2.vigentes(data.registros);

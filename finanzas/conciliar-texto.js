@@ -35,7 +35,7 @@ const MONEDAS = { __proto__: null, pesos: 'DOP', peso: 'DOP', rd: 'DOP', dop: 'D
 
 // «37,800» y «37.800» son treinta y siete mil ochocientos; «12,50» y «12.50» son doce con cincuenta; «1,250.50» y «1.250,50» también se leen. Devuelve centavos o null.
 export function leeNumero(t) {
-  const s = String(t ?? '').replace(/\s/g, '');
+  const s = String(t ?? '').trim();
   if (/^\d{1,9}$/.test(s)) return Number(s) * 100;
   if (/^[1-9]\d{0,2}(?:,\d{3})+$|^[1-9]\d{0,2}(?:\.\d{3})+$/.test(s)) return aCent(s.replace(/[.,]/g, ''), '');
   let m = /^(\d{1,3}(?:,\d{3})+|\d{1,9})\.(\d{1,2})$/.exec(s) || /^(\d{1,3}(?:\.\d{3})+|\d{1,9}),(\d{1,2})$/.exec(s);

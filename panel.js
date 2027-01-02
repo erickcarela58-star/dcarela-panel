@@ -26,7 +26,7 @@
     document.body?.classList.add("is-embedded");
   }
   const THEME_KEY = "dcarela.ui.theme";
-  const APP_BUILD = "1.0.128";
+  const APP_BUILD = "1.0.129";
   const financeCore = window.DcarelaFinanceCore;
   const moneyManagerCore = window.DcarelaMoneyManagerCore;
 
@@ -1769,15 +1769,19 @@
   }
 
   const pesoInput = cents => (numero(cents) / 100).toFixed(2);
-  const centavosInput = value => {
-    const parsed = Number(String(value ?? "").trim().replace(",", "."));
-    if (!Number.isFinite(parsed) || parsed < 0) throw new Error("Escribe un monto valido.");
-    return Math.round(parsed * 100);
-  };
+  // 36.19: las mismas reglas que la PWA (finanzas/montos.js, que panel.html carga como módulo).
   const centavosConSignoInput = value => {
-    const parsed = Number(String(value ?? "").trim().replace(",", "."));
-    if (!Number.isFinite(parsed)) throw new Error("Escribe un monto valido.");
-    return Math.round(parsed * 100);
+    const leer = window.DcarelaLeeCentavos;
+    if (!leer) throw new Error("No se cargo el lector de montos. Recarga la pagina.");
+    const texto = String(value ?? "").trim();
+    const cents = texto ? leer(texto) : 0;
+    if (cents === null) throw new Error("Escribe un monto valido.");
+    return cents;
+  };
+  const centavosInput = value => {
+    const cents = centavosConSignoInput(value);
+    if (cents < 0) throw new Error("Escribe un monto valido.");
+    return cents;
   };
   const decimalInput = value => {
     const parsed = Number(String(value ?? "").trim().replace(",", "."));
@@ -2220,19 +2224,13 @@
   }
 
   function diferenciaIngresadaCentavos() {
-    const raw = String($("recDiferencia").value || "").trim().replace(",", ".");
-    if (!raw) return 0;
-    const parsed = Number(raw);
-    if (!Number.isFinite(parsed)) throw new Error("La diferencia conocida no es un numero valido.");
-    return Math.round(parsed * 100);
+    try { return centavosConSignoInput($("recDiferencia").value || ""); }
+    catch { throw new Error("La diferencia conocida no es un numero valido."); }
   }
 
   function diferenciaExplicadaCentavos() {
-    const raw = String($("recDiferenciaExplicada").value || "").trim().replace(",", ".");
-    if (!raw) return 0;
-    const parsed = Number(raw);
-    if (!Number.isFinite(parsed)) throw new Error("La parte explicada no es un numero valido.");
-    return Math.round(parsed * 100);
+    try { return centavosConSignoInput($("recDiferenciaExplicada").value || ""); }
+    catch { throw new Error("La parte explicada no es un numero valido."); }
   }
 
   function terminalVenta(event, devices) {
@@ -3156,11 +3154,19 @@
       || (salePayments.length === 1 && salePayments[0].metodo === "efectivo" && saleRemaining() === 0);
     $("saleCashReceivedField").classList.toggle("oculto", !simpleCash);
     if (!simpleCash) return;
-    const due = saleExactTotals().total + centavosInput($("saleTip").value || "0");
-    if (document.activeElement !== $("saleCashReceived") && centavosInput($("saleCashReceived").value || "0") < due) {
-      $("saleCashReceived").value = pesoInput(due);
+    let due, received;
+    try {
+      due = saleExactTotals().total + centavosInput($("saleTip").value || "0");
+      if (document.activeElement !== $("saleCashReceived") && centavosInput($("saleCashReceived").value || "0") < due) {
+        $("saleCashReceived").value = pesoInput(due);
+      }
+      received = centavosInput($("saleCashReceived").value || "0");
+    } catch (error) {
+      // A medio escribir no se deja una devuelta vieja a la vista.
+      $("saleChange").textContent = error.message;
+      $("saleChange").classList.add("error");
+      return;
     }
-    const received = centavosInput($("saleCashReceived").value || "0");
     const change = received - due;
     $("saleChange").textContent = change >= 0 ? `Devuelta: ${money(change)}` : `Faltan: ${money(-change)}`;
     $("saleChange").classList.toggle("error", change < 0);
@@ -3312,14 +3318,14 @@
       saleBankAccounts = (accounts || []).filter(account => {
         const type = String(account.tipo || "").toLowerCase();
         const state = String(account.estado || "activa").toLowerCase();
-        return type === "banco" && state === "activa" && account.oculta !== true;
+        return type === "banco" && state === "activa" && account.oculta !== true && financeCore.accountCurrency(account) === "DOP";
       }).sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es"));
       $("saleBankAccount").innerHTML = '<option value="">Seleccionar</option>' + saleBankAccounts.map(account => `<option value="${esc(account.id)}">${esc(account.nombre)}</option>`).join("");
       return;
     }
-    const { data, error } = await sb.from("fin_cuentas").select("id,nombre,tipo,estado,oculta")
+    const { data, error } = await sb.from("fin_cuentas").select("id,nombre,tipo,estado,oculta,moneda")
       .eq("business_id", BUSINESS).eq("tipo", "banco").eq("estado", "activa").eq("oculta", false).order("nombre");
-    saleBankAccounts = error ? [] : (data || []);
+    saleBankAccounts = error ? [] : (data || []).filter(account => financeCore.accountCurrency(account) === "DOP");
     $("saleBankAccount").innerHTML = '<option value="">Seleccionar</option>' + saleBankAccounts.map(account => `<option value="${esc(account.id)}">${esc(account.nombre)}</option>`).join("");
   }
 
@@ -3883,6 +3889,8 @@
 
   function salePayload(inventoryOverride = null) {
     if (!saleCart.length) throw new Error("Agrega al menos un producto.");
+    // La línea conserva el último precio legible; lo que está escrito tiene que poderse leer antes de cobrar.
+    document.querySelectorAll('[data-sale-field="precio"]').forEach(input => centavosInput(input.value || "0"));
     const payments = collectSalePayments();
     const tip = centavosInput($("saleTip").value || "0");
     const cashOnly = payments.length === 1 && payments[0].metodo === "efectivo";
@@ -4434,14 +4442,14 @@
 
   async function cuentasCobroVentaWeb() {
     const { data, error } = await sb.from("fin_cuentas")
-      .select("id,nombre,tipo,estado,oculta")
+      .select("id,nombre,tipo,estado,oculta,moneda")
       .eq("business_id", BUSINESS)
       .eq("estado", "activa")
       .eq("oculta", false)
       .order("orden")
       .order("nombre");
     if (error) throw error;
-    return (data || []).filter(account => ["banco", "tarjeta_debito", "ahorro"].includes(account.tipo));
+    return (data || []).filter(account => ["banco", "tarjeta_debito", "ahorro"].includes(account.tipo) && financeCore.accountCurrency(account) === "DOP");
   }
 
   async function abrirVentaWeb() {
@@ -4538,11 +4546,13 @@
 
     const totalDraft = () => [...draft.values()].reduce((sum, line) => sum + calcularLineaVentaWeb(line.product, line.quantity).total, 0);
     const renderPaymentState = () => {
-      const distributed = [...document.querySelectorAll("[data-web-payment]")]
-        .reduce((sum, input) => sum + centavosInput(input.value || "0"), 0);
       const total = totalDraft();
-      $("webSalePaymentState").textContent = `Distribuido: ${money(distributed)} | pendiente: ${money(total - distributed)}`;
-      const transferAmount = centavosInput(document.querySelector('[data-web-payment="transferencia"]')?.value || "0");
+      try {
+        const distributed = [...document.querySelectorAll("[data-web-payment]")]
+          .reduce((sum, input) => sum + centavosInput(input.value || "0"), 0);
+        $("webSalePaymentState").textContent = `Distribuido: ${money(distributed)} | pendiente: ${money(total - distributed)}`;
+      } catch (error) { $("webSalePaymentState").textContent = error.message; }
+      const transferAmount = saleCentavosSeguro(document.querySelector('[data-web-payment="transferencia"]')?.value || "0");
       accountField.classList.toggle("oculto", methodSelect.value !== "transferencia" && !(methodSelect.value === "mixto" && transferAmount > 0));
     };
     const updatePaymentMode = () => {
@@ -4595,7 +4605,7 @@
     $("webSaleFillCash").addEventListener("click", () => {
       const other = [...document.querySelectorAll("[data-web-payment]")]
         .filter(input => input.dataset.webPayment !== "efectivo")
-        .reduce((sum, input) => sum + centavosInput(input.value || "0"), 0);
+        .reduce((sum, input) => sum + saleCentavosSeguro(input.value || "0"), 0);
       document.querySelector('[data-web-payment="efectivo"]').value = pesoInput(Math.max(0, totalDraft() - other));
       renderPaymentState();
     });
@@ -5384,8 +5394,9 @@
     const accounts = (finStateCache?.accounts || []).filter(account => !account.oculta && account.estado !== "eliminada");
     if (!accounts.length) { toast("Agrega una cuenta financiera antes de registrar un gasto."); return; }
     const defaultAccount = item.cuentaId || item.cuenta_id || finStateCache?.preferences?.cuenta_gasto_default_id
-      || accounts.find(account => account.tipo === "efectivo" && account.ligada_ventas)?.id
-      || accounts.find(account => account.tipo === "efectivo")?.id || accounts[0].id;
+      || accounts.find(account => account.tipo === "efectivo" && account.ligada_ventas && financeCore.accountCurrency(account) === "DOP")?.id
+      || accounts.find(account => account.tipo === "efectivo" && financeCore.accountCurrency(account) === "DOP")?.id
+      || accounts.find(account => financeCore.accountCurrency(account) === "DOP")?.id || accounts[0].id;
     const accountOptions = accounts.map(account => `<option value="${esc(account.id)}"${selected(defaultAccount, account.id)}>${esc(account.nombre)} · ${financeCore.formatAccountMoney(account, finAccountBalance(account), money)}</option>`).join("");
     abrirEditor(expense ? "Editar gasto" : "Nuevo gasto", "El cambio quedara auditado y se sincronizara con todas las cajas.", `
       <label><span>Categoria</span><select name="categoriaId" required>${categoryOptions(state.categories, item.categoriaId)}</select></label>
@@ -5558,8 +5569,9 @@
     const hasCategories = state.categories.length > 0;
     const accounts = (finStateCache?.accounts || []).filter(account => !account.oculta && account.estado !== "eliminada");
     const defaultAccount = finStateCache?.preferences?.cuenta_gasto_default_id
-      || accounts.find(account => account.tipo === "efectivo" && account.ligada_ventas)?.id
-      || accounts.find(account => account.tipo === "efectivo")?.id || accounts[0]?.id || "";
+      || accounts.find(account => account.tipo === "efectivo" && account.ligada_ventas && financeCore.accountCurrency(account) === "DOP")?.id
+      || accounts.find(account => account.tipo === "efectivo" && financeCore.accountCurrency(account) === "DOP")?.id
+      || accounts.find(account => financeCore.accountCurrency(account) === "DOP")?.id || accounts[0]?.id || "";
     const accountOptions = `<option value="">Selecciona la cuenta si se registra como gasto</option>${accounts.map(account => `<option value="${esc(account.id)}"${selected(defaultAccount, account.id)}>${esc(account.nombre)}</option>`).join("")}`;
     abrirEditor("Nuevo recibo de pago", "Emite un comprobante para nomina, servicios u otros pagos y deja espacio para la firma del beneficiario.", `
       <label><span>Beneficiario</span><input name="beneficiario" required maxlength="180"></label>
@@ -7392,7 +7404,7 @@
 
   function simpleFinanceRows(items, accounts, categories, currencies) {
     return items.map(item => {
-      const code = String(item.moneda || currencies[item.cuenta_id] || "DOP").toUpperCase();
+      const code = financeCore.accountCurrency({ moneda: item.moneda || currencies[item.cuenta_id] });
       const source = moneyManagerCore.sourceOf(item);
       const category = categories.get(item.categoria_id) || item.categoria || MM_SOURCE_LABEL[source] || source;
       return `<div class="simple-finance-row"><span><strong>${esc(item.descripcion || item.payee || "Movimiento")}</strong><small>${esc(category)} · ${esc(accounts.get(item.cuenta_id) || "Sin cuenta")}</small></span><em class="${esc(item.tipo)}">${item.tipo === "gasto" ? "−" : item.tipo === "ingreso" ? "+" : "↔"}${simpleAmount(item.monto_centavos,code)}</em></div>`;
@@ -7470,7 +7482,7 @@
           .some(value => normalize(value).includes(query));
       }).sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
       const currencies = Object.fromEntries(finStateCache.accounts.map(item => [item.id, financeCore.accountCurrency(item)]));
-      const dop = matched.filter(item => String(item.moneda || currencies[item.cuenta_id] || "DOP").toUpperCase() === "DOP");
+      const dop = matched.filter(item => financeCore.accountCurrency({ moneda: item.moneda || currencies[item.cuenta_id] }) === "DOP");
       const summary = financeCore.summarizeMovements(dop, from, to);
       totals.innerHTML = `<span>Entradas <strong>${money(summary.ingresos_centavos)}</strong></span><span>Salidas <strong>${money(summary.gastos_centavos)}</strong></span><span>Resultado <strong>${money(summary.ingresos_centavos - summary.gastos_centavos)}</strong></span>`;
       totals.hidden = false;
@@ -9403,6 +9415,12 @@
       } catch { /* conserva el ultimo valor valido mientras se escribe */ }
     });
     on("saleCart", "change", event => {
+      // Un precio que no se puede leer no se queda en pantalla como si fuera el que se cobra.
+      if (event.target.dataset.saleField === "precio") {
+        try { centavosInput(event.target.value || "0"); }
+        catch (error) { toast(error.message); renderSaleCart(); }
+        return;
+      }
       if (!event.target.matches("[data-sale-wholesale]")) return;
       const line = saleCart[Number(event.target.dataset.saleWholesale)];
       if (!line) return;
@@ -9417,7 +9435,7 @@
     on("saleCashChips", "click", event => {
       const chip = event.target.closest("button");
       if (!chip) return;
-      const due = saleExactTotals().total + centavosInput($("saleTip")?.value || "0");
+      const due = saleExactTotals().total + saleCentavosSeguro($("saleTip")?.value || "0");
       if (chip.dataset.action === "exact") {
         $("saleCashReceived").value = pesoInput(due);
       } else if (chip.dataset.action === "clear") {

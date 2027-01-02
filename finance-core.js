@@ -179,6 +179,25 @@
       .map(value => String(value).trim().toLocaleLowerCase("es"));
   }
 
+  // Dice si una venta quedó anulada. Con id en la anulación se compara solo por id: el folio se repite entre cajas y en
+  // ventas corregidas. El folio solo vale para las anulaciones antiguas que no traen id.
+  function cancelledSaleMatcher(cancellations) {
+    const clean = values => values.filter(value => value !== null && value !== undefined && String(value).trim())
+      .map(value => String(value).trim().toLocaleLowerCase("es"));
+    const ids = new Set(), folios = new Set();
+    for (const event of cancellations || []) {
+      const payload = eventPayload(event);
+      const own = clean([event?.entity_id, payload.ventaId, payload.venta_id, payload.saleId, payload.sale_id]);
+      if (own.length) own.forEach(id => ids.add(id));
+      else clean([payload.folio]).forEach(folio => folios.add(folio));
+    }
+    return sale => {
+      const payload = eventPayload(sale);
+      return clean([sale?.id, sale?.event_id, sale?.entity_id, payload.id, payload.ventaId, payload.venta_id, payload.saleId, payload.sale_id])
+        .some(id => ids.has(id)) || clean([payload.folio]).some(folio => folios.has(folio));
+    };
+  }
+
   function saleDeduplicationIdentifiers(event) {
     const payload = eventPayload(event);
     const keys = [event?.id, event?.event_id, event?.entity_id, payload.id, payload.ventaId,
@@ -292,6 +311,8 @@
 
   function salePaymentAccount(payment, accounts, options = {}) {
     const active = (accounts || []).filter(account => !account?.oculta && account?.estado !== "eliminada");
+    // Las ventas son en pesos: lo que se elige solo (sin cuenta escrita en la venta) nunca cae en otra moneda.
+    const enPesos = active.filter(account => accountCurrency(account) === "DOP");
     const method = normalizePaymentMethod(payment?.method);
     if (method === "credito" || method === "sin_asignar") return null;
     const explicitId = String(payment?.account_id || "").trim();
@@ -305,14 +326,14 @@
         && ["tarjeta", "credito", "debito", "tarjeta_credito", "tarjeta_debito"].includes(method))) return exact.id;
     }
     if (method === "efectivo") {
-      return active.find(account => account.tipo === "efectivo" && account.ligada_ventas)?.id
-        || active.find(account => account.tipo === "efectivo")?.id || null;
+      return enPesos.find(account => account.tipo === "efectivo" && account.ligada_ventas)?.id
+        || enPesos.find(account => account.tipo === "efectivo")?.id || null;
     }
     if (["transferencia", "cheque", "deposito", "tarjeta", "tarjeta_debito", "tarjeta_credito", "debito"].includes(method)) {
       const preferred = String(options.transferAccountId || options.cardAccountId || options.saleAccountId || "").trim();
-      if (preferred && active.some(account => String(account.id) === preferred && account.tipo === "banco")) return preferred;
-      return active.find(account => account.tipo === "banco" && /popular/i.test(String(account.nombre || "")))?.id
-        || active.find(account => account.tipo === "banco")?.id || null;
+      if (preferred && enPesos.some(account => String(account.id) === preferred && account.tipo === "banco")) return preferred;
+      return enPesos.find(account => account.tipo === "banco" && /popular/i.test(String(account.nombre || "")))?.id
+        || enPesos.find(account => account.tipo === "banco")?.id || null;
     }
     // El credito queda pendiente en la cuenta del cliente; no entra al banco
     // hasta que se cobre como abono. Las tarjetas/cheques ya se liquidan en
@@ -469,7 +490,9 @@
   }
 
   function accountCurrency(account) {
-    const code = String(account?.moneda || 'DOP').trim().toUpperCase();
+    const code = String(account?.moneda || 'DOP').trim().toUpperCase().replace(/\s+/g, ' ');
+    // Los pesos escritos a mano («RD$», «Pesos», «D.O.P.») siguen siendo pesos.
+    if (/^(?:D\.?O\.?P\.?\$?|R\.?D\.? ?\$?|PESOS?(?: DOMINICANOS?| RD\$?)?)\.?$/.test(code)) return 'DOP';
     return /^[A-Z]{3}$/.test(code) ? code : 'UNVERIFIED';
   }
   function formatAccountMoney(account, cents, formatDop = null) {
@@ -737,6 +760,7 @@
     summarizeMovements,
     eventPayload,
     saleIdentifiers,
+    cancelledSaleMatcher,
     saleDeduplicationIdentifiers,
     deduplicateSales,
     saleAmount,

@@ -1,4 +1,4 @@
-const APP_BUILD = "2027.01.01.1.0.128.0";
+const APP_BUILD = "2027.01.01.1.0.129.0";
 const CACHE = `dcarela-pos-shell-${APP_BUILD}`;
 const SHELL = [
   `./tool-layout-core.js?v=${APP_BUILD}`,
@@ -12,6 +12,7 @@ const SHELL = [
   `./ticket-termico.js?v=${APP_BUILD}`,
   `./panel-sale-pending.js?v=${APP_BUILD}`,
   `./finance-core.js?v=${APP_BUILD}`,
+  `./finanzas/montos.js?v=${APP_BUILD}`,
   `./device-health-core.js?v=${APP_BUILD}`,
   `./finance-revision-core.js?v=${APP_BUILD}`,
   `./virtual-cash-core.js?v=${APP_BUILD}`,

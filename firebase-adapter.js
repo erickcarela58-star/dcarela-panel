@@ -797,9 +797,16 @@
   }
 
   function accountForSalePayment(payment, accounts) {
-    const id = window.DcarelaFinanceCore.salePaymentAccount({ method: payment.metodo,
+    const core = window.DcarelaFinanceCore;
+    const id = core.salePaymentAccount({ method: payment.metodo,
       account_id: payment.cuentaFinancieraId, account_name: payment.cuentaFinancieraNombre }, accounts);
-    return accounts.find(account => account.id === id) || null;
+    const account = accounts.find(account => account.id === id) || null;
+    // Solo al cobrar una venta nueva; las ya guardadas se leen como estén.
+    const moneda = account ? core.accountCurrency(account) : 'DOP';
+    if (moneda !== 'DOP') {
+      throw new Error(`La cuenta ${account.nombre} es en ${moneda === 'UNVERIFIED' ? 'una moneda sin verificar' : moneda} y esta venta es en pesos. Elige una cuenta en pesos.`);
+    }
+    return account;
   }
 
   function financeSaleMovementPayload({ movement, account, sale, payment, folio, ledgerEventId }) {
@@ -1324,7 +1331,7 @@
         transaction.set(ref, {
           business_id: ctx.businessId, nombre: text(data.nombre, 120),
           tipo: text(data.tipo, 40) || 'otra', grupo: text(data.grupo, 120) || null,
-          moneda: text(data.moneda, 8) || 'DOP', saldo_inicial_centavos: nextInitial,
+          moneda: window.DcarelaFinanceCore.accountCurrency(data) === 'DOP' ? 'DOP' : text(data.moneda, 8), saldo_inicial_centavos: nextInitial,
           saldo_actual_centavos: oldCurrent + (nextInitial - oldInitial),
           incluir_en_total: data.incluirEnTotal === true, ligada_ventas: data.ligadaVentas === true,
           oculta: data.oculta === true, estado: 'activa', orden: Number(data.orden || 0),
@@ -1380,8 +1387,9 @@
         const accountDoc = await transaction.get(accountRef);
         if (!accountDoc.exists || accountDoc.data().business_id !== ctx.businessId) throw new Error('La cuenta financiera no existe.');
         assertManualDopAccount(accountDoc.data());
-        if (['saldo_actual_centavos', 'saldo_inicial_centavos', 'reconciled_at', 'reconciled_balance_centavos', 'updated_at', 'moneda']
-          .some(key => accountDoc.data()[key] !== snapshot[key])) throw new Error('La cuenta cambio durante la verificacion. Actualiza y reintenta.');
+        if (['saldo_actual_centavos', 'saldo_inicial_centavos', 'reconciled_at', 'reconciled_balance_centavos', 'updated_at']
+          .some(key => accountDoc.data()[key] !== snapshot[key])
+          || window.DcarelaFinanceCore.accountCurrency(accountDoc.data()) !== window.DcarelaFinanceCore.accountCurrency(snapshot)) throw new Error('La cuenta cambio durante la verificacion. Actualiza y reintenta.');
         const plan = window.DcarelaFinanceCore.planAccountReconciliation({ ...accountDoc.data(), id: accountId }, journal,
           { target, cutoff, createdAt, id: movementId, reason,
             unrecordedExpense: data.gastoNoDocumentado === true,
@@ -2453,7 +2461,9 @@
     },
 
     async getFinanceAccounts(businessId = 'dcarela') {
-      return this.getCollection('fin_accounts', [['business_id', '==', businessId]]);
+      const rows = await this.getCollection('fin_accounts', [['business_id', '==', businessId]]);
+      const core = window.DcarelaFinanceCore;
+      return rows.map(a => (a.moneda && core?.accountCurrency(a) === 'DOP' ? { ...a, moneda: 'DOP' } : a));
     },
 
     async getFinanceCategories(businessId = 'dcarela') {
@@ -2570,9 +2580,8 @@
       documents.forEach(item => merged.set(financeMovementKey(item), item));
       const ledger = [...merged.values()];
       const cancellations = events.filter(event => event.event_type === 'VentaCancelada');
-      const cancelled = new Set(cancellations.flatMap(core.saleIdentifiers));
-      const sales = core.deduplicateSales(events.filter(e => e.event_type === 'VentaCobrada'
-        && !core.saleIdentifiers(e).some(id => cancelled.has(id))));
+      const isCancelled = core.cancelledSaleMatcher(cancellations);
+      const sales = core.deduplicateSales(events.filter(e => e.event_type === 'VentaCobrada' && !isCancelled(e)));
       const rows = core.uniqueFinanceMovements([...ledger,
         ...core.projectOperationsAsMovements(events, accounts, ledger, { businessId, transferAccountId }),
         ...core.projectSalePaymentsAsMovements(sales, accounts, {businessId,transferAccountId})
@@ -2742,8 +2751,10 @@
         const accountsSnapshot = await ctx.d.collection('fin_accounts')
           .where('business_id', '==', ctx.businessId).get();
         const cashAccounts = accountsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        const cashAccount = cashAccounts.find(account => account.tipo === 'efectivo' && account.ligada_ventas)
-          || cashAccounts.find(account => account.tipo === 'efectivo');
+        // La Caja trabaja en pesos: una cuenta en dólares no recibe sus entradas ni salidas.
+        const enPesos = account => account.tipo === 'efectivo' && window.DcarelaFinanceCore.accountCurrency(account) === 'DOP';
+        const cashAccount = cashAccounts.find(account => enPesos(account) && account.ligada_ventas)
+          || cashAccounts.find(enPesos);
         if (!cashAccount) throw new Error('Configura una cuenta financiera de tipo Efectivo antes de registrar entradas o salidas de caja.');
         payload.cuentaId = cashAccount.id;
         await eventTransaction(ctx, id, type, async transaction => {
